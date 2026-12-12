@@ -49,6 +49,13 @@
       "time": 45.75,
       "deaths": 5,
       "verdict": "OK"
+    },
+    "Gale Cliffs": {
+      "hash": "98c1aeb0",
+      "plan": "N11 L16 R26 N15 R21 N10 R15 N4 R9 N4",
+      "time": 13.1,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

@@ -272,4 +272,33 @@ const level7: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7];
+const level8: LevelDef = {
+  name: 'Gale Cliffs',
+  subtitle: 'Ride the gust',
+  theme: 'sky',
+  start: [2, 21],
+  star: [222, -20.4],
+  bounds: { x0: -6, x1: 232 },
+  killY: -32,
+  terrain: [
+    surf(-12, 20).to(8, 20).curve(46, 0).to(52, 0).easeIn(62, 3).solid(-50),
+    surf(92, -4).easeOut(114, -6).to(126, -6).curve(152, -18).to(156, -18).easeIn(164, -15.5).solid(-50),
+    surf(186, -18).easeOut(206, -21).to(236, -21).solid(-50),
+  ],
+  objects: [
+    { type: 'sign', x: 4, y: 20, text: 'wait for the gust →' },
+    { type: 'water', x0: 62, x1: 92, y0: -32, y1: -26 },
+    { type: 'wind', x0: 60, x1: 94, y0: -26, y1: 26, force: 16, period: 7, on: 0.25, phase: 0 },
+    { type: 'checkpoint', x: 120, y: -6 },
+    { type: 'water', x0: 164, x1: 186, y0: -32, y1: -26 },
+    { type: 'wind', x0: 162, x1: 188, y0: -26, y1: 6, force: 16, period: 5, on: 0.3, phase: 0.5 },
+    { type: 'gem', x: 30, y: 9 },
+    { type: 'gem', x: 73, y: 6.1 },
+    { type: 'gem', x: 104, y: -3.2 },
+    { type: 'gem', x: 140, y: -9 },
+    { type: 'gem', x: 178, y: -11.2 },
+    { type: 'gem', x: 228, y: -20.2 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8];

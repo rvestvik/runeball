@@ -23,3 +23,7 @@ Verified: build ✓ · verify 7/7 ✓ · browser: watch(1) shows rumble 0.1–0.
 New `wind` object: a box that pushes the ball sideways (`force` m/s²). It can gust on a deterministic cycle (`period`, `on`, `phase`, smooth 0.3 s ramps on world time). It draws as two-tone streaks behind the terrain that fade with the gust. Frozen Peaks (holding → used to win) now has a −20 headwind gusting over both ice jumps, with different periods (7 s and 5.5 s), so each jump needs its own wait for a lull. A sign on the stone rest platform hints at it.
 Verified: build ✓ · verify 7/7 ✓ · check 4: OK (learner 3/3, replays [144, 103, 703], hold→ fails x=66.8, casual 4/40) · check all: no UNSOLVED (5, 6 still TOO_EASY)
 Note: weaker wind (−14) leaked, since a faster run-in powered through. The design note in levels/index.ts records this.
+
+## 2026-12-12 · new-level · 8 Gale Cliffs
+Two jumps that are too long to clear on your own. A tailwind (+16) gusts over each gap, every 7 s with 25% on and every 5 s with 30% on, so you have to time the launch to ride the gust. Wait on the start plateau for gap 1, then brake on the flat after the checkpoint for gap 2. The landings start low (−4, −18) so a gust-assisted flight clears the edge instead of clipping its corner.
+Verified: build ✓ · verify 8/8 ✓ · check 8: OK (learner 3/3, replays [75, 220, 57], hold→ fails x=91.5, casual 2/40)
