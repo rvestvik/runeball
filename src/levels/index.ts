@@ -559,4 +559,38 @@ const level15: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15];
+// 16: trampoline pumping. Each bounce returns 1.12× the fall speed, so bouncing in place builds height;
+// the trick is to stop on the mat (rolling in fast just throws you into the spikes), pump, and steer
+// over the wall from the top of a bounce. The second wall is one bounce taller.
+const level16: LevelDef = {
+  name: 'Spring Yard',
+  subtitle: 'Bounce in place, then go',
+  theme: 'day',
+  start: [2, 1],
+  star: [75, 13.6],
+  bounds: { x0: -8, x1: 85 },
+  killY: -14,
+  terrain: [
+    surf(-14, 0).to(5, 0).notch(9, 6).to(13.5, 0).solid(-30),
+    surf(13.5, 6).to(28, 6).notch(32, 6).to(36.5, 6).solid(-30, 'stone'),
+    // the second wall is a bounce taller
+    surf(36.5, 13).to(90, 13).solid(-30, 'stone'),
+  ],
+  objects: [
+    { type: 'trampoline', x: 9, y: -0.6, width: 6 },
+    { type: 'spikes', x: 12.75, y: 0, width: 1.5 },
+    { type: 'trampoline', x: 32, y: 5.4, width: 6 },
+    { type: 'spikes', x: 35.75, y: 6, width: 1.5 },
+    { type: 'sign', x: 1, y: 0, text: 'bounce in place ↕' },
+    { type: 'gem', x: 9.1, y: 5.8 },
+    { type: 'gem', x: 13.4, y: 7 },
+    { type: 'gem', x: 22, y: 7 },
+    { type: 'gem', x: 34.9, y: 12.4 },
+    { type: 'gem', x: 52, y: 14.1 },
+    // pump one bounce more for this one
+    { type: 'gem', x: 10.8, y: 8.8 },
+    { type: 'gem', x: -5, y: 0.6 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16];

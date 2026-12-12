@@ -132,3 +132,11 @@ Verified: build ✓ · tsc ✓ · verify 15/15 ✓ · margin all runs on every l
 ## 2026-12-12 · polish · Midnight Drift's bumper hop made forgiving
 `margin` scored Midnight Drift's line at 0%: even one idle 0.1 s chunk after the plan killed the run, because four small bumpers in a −4 breeze amplified tiny approach differences. I swept variants with check + margin: r 1.2 bumpers gave 25%, no breeze 33%, three bigger bumpers (r 1.1, power 17, 11 m apart) with no breeze 54%. The last is now in place, and its remaining tight spots are all ≤5.6 s, in the ice climb, where lull timing is the intended skill. The hop gem was moved onto the new arc; the ice-climb gust is unchanged.
 Verified: build ✓ · verify 15/15 ✓ · check 11: OK (learner 3/3, replays [44, 223, 111], hold→ fails x=103.4, casual 1/40) · margin 11: 0% → 54% (±0.1 s) · bot run takes 6/7 gems
+
+## 2026-12-12 · new-level · 16 Spring Yard
+A new skill: trampoline pumping. Each bounce returns 1.12× the fall speed, so bouncing in place builds height (peaks 4 → 5 → 6 → 7 → 8 m). Rolling onto the mat fast just bounces you into a spike strip and wall. You have to stop on the mat, pump, and steer right off the top of a bounce. The second wall (on the upper ledge, with its own notched trampoline) is a bounce taller. Tuning:
+- The ball drifted off a 4 m mat before it got high enough, so the mat is now 6 m.
+- An 8 m ledge 5 m away was unreachable from the apex, so the ledge is now 6 m high and 1.5 m past the mat.
+- One gate was TOO_EASY (16 replays), so the second gate was added.
+- The high gem was moved onto the drifting pumped arc and confirmed collectable.
+Verified: build ✓ · verify 16/16 ✓ · check 16: OK (learner 3/3, replays [106, 82, 3388], hold→ fails x=13.0, casual 0/40) · margin 33% (±0.1 s) · bot run 5/7 gems; the high gem (extra pumping) and back gem confirmed reachable
