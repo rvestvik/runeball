@@ -303,4 +303,41 @@ const level8: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8];
+const level9: LevelDef = {
+  name: 'Glacier Ferry',
+  subtitle: 'No brakes, so time the ferry',
+  theme: 'snow',
+  start: [2, 11],
+  star: [196, -9],
+  bounds: { x0: -6, x1: 206 },
+  killY: -20,
+  terrain: [
+    surf(-12, 10).to(6, 10).solid(-40, 'stone'),
+    // ice bowl: you can't stop in it, so rock up to the rim and leave just as the ferry docks
+    surf(6, 10).curve(20, 0).to(24, 0).curve(38, 10).to(40, 10).solid(-40, 'ice'),
+    surf(52, 10).to(64, 10).solid(-40, 'stone'),
+    surf(64, 10).curve(100, -6).to(104, -6).easeIn(112, -3.5).solid(-40, 'ice'),
+    surf(128, -4.5).easeOut(146, -8).to(160, -8).solid(-40, 'stone'),
+    block(167.6, 168.4, -40, -8),
+    surf(174, -9.6).to(210, -9.6).solid(-40, 'stone'),
+  ],
+  objects: [
+    { type: 'sign', x: 3, y: 10, text: 'ice: no brakes!' },
+    { type: 'sign', x: 30, y: 4, text: '← rock →' },
+    { type: 'water', x0: 40, x1: 52, y0: -20, y1: -14 },
+    { type: 'mover', from: [42.05, 9.75], to: [49.95, 9.75], width: 4, period: 5, phase: 0 },
+    { type: 'checkpoint', x: 58, y: 10 },
+    { type: 'water', x0: 112, x1: 128, y0: -20, y1: -14 },
+    { type: 'checkpoint', x: 154, y: -8 },
+    { type: 'seesaw', x: 168, y: -7.6, length: 10, limit: 0.25 },
+    { type: 'gem', x: 22, y: 1 },
+    { type: 'gem', x: 38.5, y: 13 },
+    { type: 'gem', x: 46, y: 11.2 },
+    { type: 'gem', x: 84, y: 1.6 },
+    { type: 'gem', x: 120, y: 1.2 },
+    { type: 'gem', x: 168, y: -6.4 },
+    { type: 'gem', x: 186, y: -8.6 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9];

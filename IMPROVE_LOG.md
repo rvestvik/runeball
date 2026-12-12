@@ -44,3 +44,7 @@ Verified: build ✓ · verify 8/8 ✓ · browser: faked a 6-level "all beaten" s
 ## 2026-12-12 · rework · 5 Sky Lifts: two tight lifts
 Holding → used to win because it reached the "wait for it…" lift in sync. Changes: that lift's phase is shifted (1.2); a second lift gap (x 103–113, 4.3 s period, so one wait can't sync both) now splits the summit plateau, with a waiting dip like the first; both lifts use a new optional mover `dwell` of 0.04 (the default stays 0.18, so level 7 is unchanged). With the old long dwell, checkpoint retries and the learner's pause-and-go starting plans kept getting lucky.
 Verified: build ✓ · verify 8/8 ✓ · check 5: OK (learner 3/3, replays [135, 42, 37], hold→ fails x=73.5, casual 2/40) · check all: no UNSOLVED (6 still TOO_EASY)
+
+## 2026-12-12 · new-level · 9 Glacier Ferry
+An ice bowl you can't brake in. Holding → just sloshes below the rim, so you rock (← / →) to build height and leave the rim as the ferry (5 s mover) docks. Then an ice ski jump over water, and a seesaw down to the star. The platform after the seesaw is lower than the seesaw's low end, since a higher one was an unclimbable wall (first check: UNSOLVED at x=173.5). Gems were moved onto the bot's line; one sits above the bowl rim as an off-line bonus.
+Verified: build ✓ · verify 9/9 ✓ · check 9: OK (learner 3/3, replays [96, 72, 47], hold→ fails x=35.3, casual 0/40) · bot run takes 6/7 gems

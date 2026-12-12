@@ -56,6 +56,13 @@
       "time": 13.1,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Glacier Ferry": {
+      "hash": "7455df08",
+      "plan": "R13 N10 R17 N5 R11 N3 R2 N1 R50 N1",
+      "time": 15.07,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }
