@@ -341,6 +341,9 @@ export class Renderer {
         case 'conveyor':
           if (e.x + e.width / 2 > viewX0 && e.x - e.width / 2 < viewX1) this.drawConveyor(e, world.time);
           break;
+        case 'glass':
+          if (!e.broken && e.x + e.width / 2 > viewX0 && e.x - e.width / 2 < viewX1) this.drawGlass(e);
+          break;
         case 'mud':
           if (e.x + e.width / 2 > viewX0 && e.x - e.width / 2 < viewX1) this.drawMud(e, time);
           break;
@@ -942,6 +945,41 @@ export class Renderer {
     ctx.fillStyle = '#b8bec7';
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
+  }
+
+  /** glass pane: a pale translucent slab with a frame, diagonal glints, and a white flash when tapped */
+  private drawGlass(e: Extract<Ent, { kind: 'glass' }>) {
+    const ctx = this.ctx;
+    const x0 = e.x - e.width / 2;
+    const w = e.width;
+    const h = e.height;
+    ctx.save();
+    ctx.fillStyle = `rgba(150,215,245,${0.62 + 0.35 * e.hit})`;
+    ctx.fillRect(x0, e.y, w, h);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.09;
+    ctx.strokeRect(x0, e.y, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 0.05;
+    ctx.strokeRect(x0 + 0.06, e.y + 0.06, w - 0.12, h - 0.12);
+    // glints: short diagonal streaks clipped to the pane
+    ctx.beginPath();
+    ctx.rect(x0, e.y, w, h);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 0.08;
+    const long = Math.max(w, h);
+    for (let d = 0.4; d < long; d += 1.6) {
+      const ax = w >= h ? x0 + d : x0;
+      const ay = w >= h ? e.y : e.y + d;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax + 0.6, ay + 0.6);
+      ctx.moveTo(ax + 0.25, ay);
+      ctx.lineTo(ax + 0.6, ay + 0.35);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 

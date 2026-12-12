@@ -43,6 +43,12 @@ export type ObjDef =
    * and whatever speed you carry in bleeds away over a few metres
    */
   | { type: 'mud'; x: number; y: number; width: number }
+  /**
+   * glass: a solid pane, centred on `x` with its bottom at `y`, that shatters when the ball hits it at
+   * `strength` m/s or more along the contact normal (default 13). Upright panes need a fast run;
+   * glass floors break under a hard landing
+   */
+  | { type: 'glass'; x: number; y: number; width: number; height: number; strength?: number }
   /** loop-the-loop whose bottom touches the floor at (x, y) */
   | { type: 'loop'; x: number; y: number; r: number };
 

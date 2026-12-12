@@ -698,4 +698,34 @@ const level19: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19];
+// 20: breakable glass. A pane shatters only at 14.5 m/s, which a short run from the start can't reach:
+// swing up the hill behind you first. Past it, a sharp ledge drops to a glass floor over spikes that
+// breaks at 11 m/s: fly off the edge fast and you land through it, so brake and roll down the ramp.
+const level20: LevelDef = {
+  name: 'Glasshouse',
+  subtitle: 'Smash in, tiptoe out',
+  theme: 'day',
+  start: [10, 0.6],
+  star: [85, -3.4],
+  bounds: { x0: -24, x1: 92 },
+  killY: -16,
+  terrain: [
+    surf(-30, 8).to(-22, 8).curve(-4, 0).to(30, 0).to(36, -4).to(36.2, -12).to(48, -12).to(48.2, -4).to(95, -4).solid(-30),
+  ],
+  objects: [
+    { type: 'glass', x: 17, y: 0, width: 0.7, height: 3.5, strength: 14.5 },
+    { type: 'spikes', x: 42.1, y: -12, width: 11.6 },
+    { type: 'glass', x: 42.1, y: -4.3, width: 12, height: 0.3, strength: 11 },
+    { type: 'sign', x: 6, y: 0, text: 'too slow to smash? swing back ←' },
+    { type: 'sign', x: 26, y: 0, text: 'glass floor: ease off!' },
+    { type: 'gem', x: -8, y: 2.4 },
+    { type: 'gem', x: 21.8, y: 1.1 },
+    { type: 'gem', x: 33.5, y: 0.2 },
+    { type: 'gem', x: 45.6, y: -2.9 },
+    { type: 'gem', x: 66, y: -2.9 },
+    // off the line: high on the hill behind the start
+    { type: 'gem', x: -17, y: 6.6 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20];

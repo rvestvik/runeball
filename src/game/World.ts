@@ -8,6 +8,8 @@ const CONVEYOR_GRIP = 3;
 const CONVEYOR_ACCEL = 14;
 /** mud drag (1/s) on a ball rolling through it: speed decays as e^(-k·t), self-drive tops out ≈ 2 m/s */
 const MUD_DRAG = 3;
+/** share of its speed the ball keeps after punching through a pane */
+const GLASS_KEEP = 0.8;
 
 export type Ent =
   | { kind: 'crate'; body: pl.Body; size: number }
@@ -31,6 +33,7 @@ export type Ent =
   | { kind: 'bumper'; x: number; y: number; r: number; power: number; hit: number }
   | { kind: 'conveyor'; body: pl.Body; x: number; y: number; width: number; speed: number }
   | { kind: 'mud'; x: number; y: number; width: number }
+  | { kind: 'glass'; body: pl.Body; x: number; y: number; width: number; height: number; strength: number; broken: boolean; brokeAt: number; hit: number }
   | { kind: 'wind'; x0: number; x1: number; y0: number; y1: number; force: number; period: number; on: number; phase: number; level: number };
 
 export type LoopPart = 'in' | 'main' | 'out';
@@ -49,7 +52,8 @@ export type FxTag =
   | { kind: 'hazard'; water?: boolean }
   | { kind: 'checkpoint'; ent: Extract<Ent, { kind: 'checkpoint' }> }
   | { kind: 'mushroom'; ent: Extract<Ent, { kind: 'mushroom' }> }
-  | { kind: 'bumper'; ent: Extract<Ent, { kind: 'bumper' }> };
+  | { kind: 'bumper'; ent: Extract<Ent, { kind: 'bumper' }> }
+  | { kind: 'glass'; ent: Extract<Ent, { kind: 'glass' }> };
 
 export type WorldEvent =
   | { type: 'gem'; ent: Extract<Ent, { kind: 'gem' }> }
@@ -58,6 +62,7 @@ export type WorldEvent =
   | { type: 'star' }
   | { type: 'mushroom'; ent: Extract<Ent, { kind: 'mushroom' }>; vx: number }
   | { type: 'bumper'; ent: Extract<Ent, { kind: 'bumper' }> }
+  | { type: 'glass'; ent: Extract<Ent, { kind: 'glass' }>; vx: number; vy: number; nx: number; ny: number }
   | { type: 'trampoline'; ent: Extract<Ent, { kind: 'trampoline' }>; vx: number; vy: number };
 
 interface Interp {
@@ -77,6 +82,7 @@ export class GameWorld {
   ball!: pl.Body;
   ents: Ent[] = [];
   events: WorldEvent[] = [];
+  private shattered: Extract<Ent, { kind: 'glass' }>[] = [];
   interp: Interp[] = [];
   time = 0;
   gemTotal = 0;
@@ -326,6 +332,16 @@ export class GameWorld {
         this.ents.push({ kind: 'conveyor', body, x: o.x, y: o.y, width: o.width, speed: o.speed });
         break;
       }
+      case 'glass': {
+        const body = pw.createBody({ type: 'static', position: pl.Vec2(o.x, o.y + o.height / 2) });
+        const ent = {
+          kind: 'glass' as const, body, x: o.x, y: o.y, width: o.width, height: o.height,
+          strength: o.strength ?? 13, broken: false, brokeAt: 0, hit: 0,
+        };
+        body.createFixture({ shape: pl.Box(o.width / 2, o.height / 2), friction: 0.4, userData: { kind: 'glass', ent } satisfies FxTag });
+        this.ents.push(ent);
+        break;
+      }
       case 'mud':
         this.ents.push({ kind: 'mud', x: o.x, y: o.y, width: o.width });
         break;
@@ -416,6 +432,11 @@ export class GameWorld {
     const fb = c.getFixtureB();
     const ta = tagOf(fa);
     const tb = tagOf(fb);
+    const glassTag = ta?.kind === 'glass' ? ta : tb?.kind === 'glass' ? tb : undefined;
+    if (glassTag) {
+      this.glassContact(c, glassTag.ent);
+      return;
+    }
     const loopTag = ta?.kind === 'loop' ? ta : tb?.kind === 'loop' ? tb : undefined;
     if (!loopTag) return;
     const other = loopTag === ta ? fb : fa;
@@ -432,6 +453,25 @@ export class GameWorld {
     }
     if (loopTag.part === 'in' && e.phase === 'A') c.setEnabled(false);
     if (loopTag.part === 'out' && e.phase === 'B') c.setEnabled(false);
+  }
+
+  /** glass: shatter on a hard enough hit (the ball sails on, a little slowed); a softer hit just taps it */
+  private glassContact(c: pl.Contact, e: Extract<Ent, { kind: 'glass' }>) {
+    if (e.broken) {
+      c.setEnabled(false);
+      return;
+    }
+    const n = c.getWorldManifold(null)?.normal;
+    if (!n) return;
+    const v = this.ball.getLinearVelocity();
+    const vn = Math.abs(v.x * n.x + v.y * n.y);
+    if (vn >= e.strength) {
+      e.broken = true;
+      e.brokeAt = this.time;
+      c.setEnabled(false);
+      this.shattered.push(e);
+      this.events.push({ type: 'glass', ent: e, vx: v.x, vy: v.y, nx: n.x, ny: n.y });
+    } else if (vn > 4) e.hit = Math.max(e.hit, Math.min(1, vn / e.strength));
   }
 
   private updateLoops() {
@@ -475,6 +515,8 @@ export class GameWorld {
         }
       } else if (e.kind === 'boost') {
         e.flash *= Math.exp(-dt * 4);
+      } else if (e.kind === 'glass') {
+        e.hit *= Math.exp(-dt * 5);
       } else if (e.kind === 'bumper') {
         e.hit *= Math.exp(-dt * 7);
       } else if (e.kind === 'wind') {
@@ -489,6 +531,13 @@ export class GameWorld {
     this.dragMud(dt);
     this.updateLoops();
     this.pw.step(dt, 8, 4);
+    // panes broken this step: drop their bodies, and the ball pays a little speed for punching through
+    for (const e of this.shattered) {
+      this.pw.destroyBody(e.body);
+      const v = this.ball.getLinearVelocity();
+      this.ball.setLinearVelocity(pl.Vec2(v.x * GLASS_KEEP, v.y * GLASS_KEEP));
+    }
+    this.shattered.length = 0;
   }
 
   /**

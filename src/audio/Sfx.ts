@@ -203,6 +203,13 @@ export class Sfx {
     this.noise(0.25, 0.18, 1200);
     [1500, 2100, 1750].forEach((f, i) => this.tone(f, f * 0.9, 0.08, 'triangle', 0.05, 0.05 + i * 0.05));
   }
+  glass(speed: number) {
+    // a bright smash: a high noise burst, then a scatter of falling tinkles
+    const v = Math.min(1, speed / 20);
+    this.noise(0.18, 0.3 + 0.15 * v, 5200);
+    this.tone(2600, 1800, 0.12, 'triangle', 0.08);
+    [3100, 2400, 3600, 2000, 2800].forEach((f, i) => this.tone(f, f * 0.85, 0.07, 'sine', 0.05, 0.04 + i * 0.045));
+  }
   fall() {
     // a cartoon falling whistle sliding down, then a distant thump
     this.tone(1300, 260, 0.6, 'sine', 0.09);

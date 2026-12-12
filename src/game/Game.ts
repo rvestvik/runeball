@@ -24,6 +24,7 @@ const GEM_COMBO_GAP = 1.6;
 const STAR_BURST_GAP = 0.45;
 /** impact particles per terrain look: a dust puff plus chips that arc and fall */
 /** shards of the ball (its gradient stops plus the rune line) */
+const GLASS_SHARDS = ['#d8f3ff', '#a8dcf5', '#ffffff', '#7cc4e8'] as const;
 const BALL_SHARDS = ['#ffc27a', '#ff7a3d', '#d9442a', '#fff1d6'] as const;
 
 const SURFACE_FX = {
@@ -328,6 +329,17 @@ export class Game {
           this.sfx.bump();
           this.particles.ring(b.x, b.y, '#ff9fd0');
           this.particles.sparkle(p.x - nx * BALL_R, p.y - ny * BALL_R, 8, '#ffd6ec', 4);
+          break;
+        }
+        case 'glass': {
+          // shards spray through along the ball's motion; the pane's outline dissolves into glitter
+          const e = ev.ent;
+          this.sfx.glass(Math.hypot(ev.vx, ev.vy));
+          this.particles.shatter(p.x, p.y, ev.vx * 0.8, ev.vy * 0.8, 22, GLASS_SHARDS);
+          this.particles.sparkle(e.x, e.y + e.height / 2, 14, '#e8f8ff', 4);
+          this.ctrl.squash = 0.25;
+          this.ctrl.squashAngle = Math.atan2(ev.ny, ev.nx);
+          this.cam.shake = Math.max(this.cam.shake, 0.25);
           break;
         }
         case 'hazard':
