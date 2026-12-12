@@ -16,6 +16,9 @@ interface TerrainVis {
   /** horizontal extent, for culling */
   minX: number;
   maxX: number;
+  /** snow levels: icicles under floating pieces (overhangs), plus a snow cap on top */
+  icicles?: { x: number; y: number; len: number; w: number }[];
+  cap?: P[];
   runs: P[][];
   tufts: { x: number; y: number; a: number; h: number; c: number }[];
   flowers: { x: number; y: number; c: string; s: number }[];
@@ -196,6 +199,23 @@ export class Renderer {
     this.sockY.clear();
     for (const e of world.ents) if (e.kind === 'wind') this.sockY.set(e, world.groundY(e.x0 - 1.2, e.y1));
     this.terrain = world.level.terrain.map((t, i) => this.buildTerrain(t, i));
+    if (world.level.theme === 'snow') {
+      world.level.terrain.forEach((t, i) => {
+        const minY = Math.min(...t.poly.map((p) => p[1]));
+        // only pieces that float clear of everything below have a visible underside. Icicles stay short
+        // (they don't collide) so a good jump visibly squeezes under them rather than through them
+        if (minY < world.level.killY + 3) return;
+        const vis = this.terrain[i];
+        const icicles: NonNullable<TerrainVis['icicles']> = [];
+        let k = 0;
+        for (let x = vis.minX + 0.15; x < vis.maxX - 0.1; x += 0.28 + hash(i * 31 + k * 1.7) * 0.22) {
+          const r = hash(i * 17 + k++ * 3.1);
+          icicles.push({ x, y: minY, len: 0.12 + r * r * 0.24, w: 0.1 + hash(k * 5.3 + i) * 0.08 });
+        }
+        vis.icicles = icicles;
+        vis.cap = t.poly.slice(0, t.topCount);
+      });
+    }
   }
 
   private buildTerrain(t: TerrainDef, idx: number): TerrainVis {
@@ -345,6 +365,55 @@ export class Renderer {
     ctx.fillRect(0, 0, w, h);
   }
 
+  /** icicles hanging under an overhang, a snow cap on its top, and the odd drip from the longest */
+  private drawIcicles(t: TerrainVis, time: number) {
+    const ctx = this.ctx;
+    const ice = t.icicles!;
+    ctx.fillStyle = '#d8f1ff';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.05;
+    ctx.beginPath();
+    for (const c of ice) {
+      ctx.moveTo(c.x - c.w, c.y + 0.02);
+      ctx.lineTo(c.x, c.y - c.len);
+      ctx.lineTo(c.x + c.w, c.y + 0.02);
+    }
+    ctx.fill();
+    ctx.stroke();
+    // a white glint down each icicle's left side
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 0.04;
+    ctx.beginPath();
+    for (const c of ice) {
+      ctx.moveTo(c.x - c.w * 0.45, c.y - 0.04);
+      ctx.lineTo(c.x - c.w * 0.1, c.y - c.len * 0.7);
+    }
+    ctx.stroke();
+    // drips (visual only, time-based)
+    ctx.fillStyle = 'rgba(190,230,255,0.85)';
+    for (let i = 0; i < ice.length; i++) {
+      const c = ice[i];
+      if (c.len < 0.28) continue;
+      const u = (time * 0.45 + hash(i * 7.3)) % 1;
+      if (u > 0.5) continue;
+      const fall = u * 2;
+      ctx.globalAlpha = 1 - fall;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y - c.len - 0.08 - fall * fall * 2.6, 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // snow cap
+    if (t.cap) {
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.42;
+      this.polyline(t.cap, 0, 0.1);
+      ctx.strokeStyle = '#f6fbff';
+      ctx.lineWidth = 0.3;
+      this.polyline(t.cap, 0, 0.1);
+    }
+  }
+
   private drawTerrain(time: number, x0: number, x1: number) {
     const ctx = this.ctx;
     for (const t of this.terrain) {
@@ -375,6 +444,7 @@ export class Renderer {
       ctx.strokeStyle = OUTLINE;
       ctx.lineWidth = 0.09;
       ctx.stroke(t.path);
+      if (t.icicles) this.drawIcicles(t, time);
 
       if (t.style === 'grass') {
         for (const run of t.runs) {

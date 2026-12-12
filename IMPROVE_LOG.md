@@ -119,3 +119,7 @@ Snow theme, mixing belts and ice. A +20 belt feeds an ice run (no brakes) to a s
 - The overhang height was found by sweeping apex vs. brake time.
 - One gate was TOO_EASY (learner 3–11 replays), so a second was added and the landing nudged out until the fastest seed needed 40.
 Verified: build ✓ · verify 15/15 ✓ · check 15: OK (learner 3/3, replays [40, 114, 416], hold→ fails x=57.3, casual 0/40) · bot run takes 5/6 gems; the back gem is reachable by rolling left · browser: renders, no console errors
+
+## 2026-12-12 · visuals · Icicle overhangs in snow levels
+In the snow theme, terrain pieces that float clear of the level, such as Cold Storage's two overhangs, now get a snow cap on top and a row of seeded icicles along their underside. The icicles have white glints, and the longest drip now and then (time-based, visual only). The overhangs now read as "icicles: don't clip them". A first pass hung icicles up to 1.1 m, but they don't collide and a good jump passes ~0.1 m under the block, so the ball appeared to fly *through* them; they're now capped at ~0.36 m so a good jump visibly squeezes under.
+Verified: build ✓ · tsc ✓ · verify 15/15 ✓ · browser: L15 has 2 decorated pieces, L4 (snow, no floating pieces) has none; the ball squeezes under the icicles on the bot's run; no console errors
