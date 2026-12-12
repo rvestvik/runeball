@@ -345,6 +345,16 @@ body.playing #btn-mute {
   paint-order: stroke fill;
   font-variant-numeric: tabular-nums;
 }
+.lvl:focus-visible,
+.btn:focus-visible,
+.icon-btn:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px var(--ink);
+}
+.lvl:focus-visible {
+  transform: translateY(-2px) rotate(-1deg);
+}
 .lvl.locked {
   filter: grayscale(0.9) brightness(0.85);
   cursor: not-allowed;

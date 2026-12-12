@@ -130,6 +130,9 @@ function buildLevelGrid() {
       .map((k) => (k < stars ? '<b>★</b>' : '★'))
       .join('')}</span><span class="best-time">${best ? fmt(best.time) : locked ? '' : 'new!'}</span>`;
     b.title = lv.subtitle;
+    b.dataset.index = String(i);
+    b.setAttribute('aria-label', `Level ${i + 1}: ${lv.name}${locked ? ' (locked)' : best ? `, ${best.stars} of 3 stars, best ${fmt(best.time)}` : ''}`);
+    if (locked) b.setAttribute('aria-disabled', 'true');
     b.addEventListener('click', () => {
       if (locked) return;
       sfx.unlock();
@@ -151,6 +154,8 @@ function openLevels() {
   buildLevelGrid();
   if (game.mode !== 'demo') game.load(LEVELS[nextLevel()], 0, 'demo');
   show('levels');
+  // keyboard: start on the next level to play
+  ($('level-grid').children[nextLevel()] as HTMLElement | undefined)?.focus();
 }
 
 // ---------- buttons ----------
@@ -204,9 +209,63 @@ input.onRestart = () => {
   if (game.mode === 'play' || game.mode === 'paused' || game.mode === 'won') startLevel(game.levelIndex);
 };
 
+// level select: arrow keys move between cards (by screen position, so it follows the grid's
+// column count at any width), Enter / Space start the focused level, Escape goes back
+function levelGridKeys(e: KeyboardEvent) {
+  const cards = [...$('level-grid').children] as HTMLElement[];
+  if (e.key === 'Escape') {
+    sfx.click();
+    show('title');
+    $('btn-levels').focus();
+    return;
+  }
+  const dirs: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  const d = dirs[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const cur = cards.indexOf(document.activeElement as HTMLElement);
+  if (cur < 0) {
+    cards[nextLevel()]?.focus();
+    return;
+  }
+  const rect = (el: HTMLElement) => el.getBoundingClientRect();
+  const c = rect(cards[cur]);
+  const cx = c.left + c.width / 2;
+  const cy = c.top + c.height / 2;
+  let best: HTMLElement | null = null;
+  let bestScore = Infinity;
+  for (const el of cards) {
+    if (el === cards[cur]) continue;
+    const r = rect(el);
+    const dx = r.left + r.width / 2 - cx;
+    const dy = r.top + r.height / 2 - cy;
+    // must lie in the pressed direction; prefer the nearest, strongly penalising sideways drift
+    const along = dx * d[0] + dy * d[1];
+    if (along <= 1) continue;
+    const across = Math.abs(dx * d[1]) + Math.abs(dy * d[0]);
+    const score = along + across * 3;
+    if (score < bestScore) {
+      bestScore = score;
+      best = el;
+    }
+  }
+  // left/right wrap through the list order at row ends
+  if (!best && d[1] === 0) best = cards[(cur + d[0] + cards.length) % cards.length];
+  if (best) {
+    best.focus();
+    sfx.click();
+  }
+}
+
 // keyboard shortcut from menus
 window.addEventListener('keydown', (e) => {
+  if (!$('levels').classList.contains('hidden')) {
+    levelGridKeys(e);
+    return;
+  }
   if (e.key !== 'Enter') return;
+  // a focused button handles Enter itself; the shortcut is only for when nothing is focused
+  if (document.activeElement instanceof HTMLButtonElement) return;
   if (!$('title').classList.contains('hidden')) $('btn-play').click();
   else if (!$('win').classList.contains('hidden')) $('btn-next').click();
 });
