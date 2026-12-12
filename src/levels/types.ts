@@ -11,7 +11,8 @@ export interface TerrainDef {
 export type ObjDef =
   | { type: 'crate'; x: number; y: number; size?: number }
   | { type: 'seesaw'; x: number; y: number; length: number; limit?: number }
-  | { type: 'mover'; from: P; to: P; width: number; period: number; phase?: number }
+  /** platform shuttling from → to; `dwell` is the share of each half-cycle it rests at an end (default 0.18) */
+  | { type: 'mover'; from: P; to: P; width: number; period: number; phase?: number; dwell?: number }
   | { type: 'mushroom'; x: number; y: number; power?: number }
   | { type: 'spikes'; x: number; y: number; width: number }
   | { type: 'water'; x0: number; x1: number; y0: number; y1: number }

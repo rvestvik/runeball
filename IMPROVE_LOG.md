@@ -40,3 +40,7 @@ Verified: build ✓ · verify 8/8 ✓ (identical times/deaths) · browser: parti
 ## 2026-12-12 · polish · Newly added levels unlock for finished saves; best times on level cards
 Bug: winning stored `unlocked = min(LEVELS.length-1, i+1)`, so a save that had beaten every level kept levels appended later (7, 8, …) locked forever. `unlocked` is now uncapped (clamped only where it's used as an index, via `nextLevel()`), and on load any save whose furthest-unlocked level already has a best result is moved forward and re-saved. Level cards also show your best time, or "new!" on an unlocked level you haven't beaten.
 Verified: build ✓ · verify 8/8 ✓ · browser: faked a 6-level "all beaten" save → level 7 unlocked ("new!"), 8 locked, times shown, repair persisted (unlocked 5→6); the original save was restored afterwards
+
+## 2026-12-12 · rework · 5 Sky Lifts: two tight lifts
+Holding → used to win because it reached the "wait for it…" lift in sync. Changes: that lift's phase is shifted (1.2); a second lift gap (x 103–113, 4.3 s period, so one wait can't sync both) now splits the summit plateau, with a waiting dip like the first; both lifts use a new optional mover `dwell` of 0.04 (the default stays 0.18, so level 7 is unchanged). With the old long dwell, checkpoint retries and the learner's pause-and-go starting plans kept getting lucky.
+Verified: build ✓ · verify 8/8 ✓ · check 5: OK (learner 3/3, replays [135, 42, 37], hold→ fails x=73.5, casual 2/40) · check all: no UNSOLVED (6 still TOO_EASY)

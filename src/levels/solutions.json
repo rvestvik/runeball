@@ -30,11 +30,11 @@
       "verdict": "OK"
     },
     "Sky Lifts": {
-      "hash": "f8b346c1",
-      "plan": "R27 N9 R43 N6 R24 N10",
-      "time": 15.22,
+      "hash": "9e71fcf3",
+      "plan": "R3 L6 R11 N6 R14 N5 L1 R8 L1 R11 N1 R3 N17 R2 N3 R8 N2 L11 R15 N9 R14 N1 R19 N6 R16 N4 R13",
+      "time": 20.95,
       "deaths": 0,
-      "verdict": "TOO_EASY"
+      "verdict": "OK"
     },
     "Sunset Ridge": {
       "hash": "66fcb009",

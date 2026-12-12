@@ -7,7 +7,7 @@ export const BALL_R = 0.5;
 export type Ent =
   | { kind: 'crate'; body: pl.Body; size: number }
   | { kind: 'seesaw'; body: pl.Body; length: number; pivot: P }
-  | { kind: 'mover'; body: pl.Body; from: P; to: P; width: number; period: number; phase: number }
+  | { kind: 'mover'; body: pl.Body; from: P; to: P; width: number; period: number; phase: number; dwell: number }
   | { kind: 'mushroom'; x: number; y: number; power: number; squish: number }
   | { kind: 'spikes'; x: number; y: number; width: number }
   | { kind: 'water'; x0: number; x1: number; y0: number; y1: number }
@@ -188,7 +188,7 @@ export class GameWorld {
           userData: { kind: 'solid' } satisfies FxTag,
         });
         this.track(body);
-        this.ents.push({ kind: 'mover', body, from: o.from, to: o.to, width: o.width, period: o.period, phase: o.phase ?? 0 });
+        this.ents.push({ kind: 'mover', body, from: o.from, to: o.to, width: o.width, period: o.period, phase: o.phase ?? 0, dwell: o.dwell ?? 0.18 });
         break;
       }
       case 'mushroom': {
@@ -417,7 +417,7 @@ export class GameWorld {
         const t = this.time + dt;
         // travel, then dwell at each end so the ball can board / leave
         const u = (((t / e.period + e.phase / 2) % 1) + 1) % 1;
-        const dwell = 0.18;
+        const dwell = e.dwell;
         const ease = (k: number) => (1 - Math.cos(Math.min(1, Math.max(0, k)) * Math.PI)) / 2;
         const s = u < 0.5 ? ease((u - dwell) / (0.5 - dwell)) : 1 - ease((u - 0.5 - dwell) / (0.5 - dwell));
         const tx = e.from[0] + (e.to[0] - e.from[0]) * s;
