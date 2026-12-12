@@ -480,4 +480,41 @@ const level13: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13];
+// 14: belts + gusts. You can't stand still on a forward belt, but holding ← against it only creeps:
+// that hover is how you wait for the lull before each ramp (jump into a gust and you drop short).
+// Two gates on different cycles keep random play from slipping through.
+const level14: LevelDef = {
+  name: 'Smelter Run',
+  subtitle: 'Hover on the belt, jump in the lull',
+  theme: 'factory',
+  start: [2, 1],
+  star: [140, -5.4],
+  bounds: { x0: -8, x1: 150 },
+  killY: -18,
+  terrain: [
+    surf(-14, 0).to(8, 0).solid(-30, 'stone'),
+    surf(8, -0.6).to(36, -0.6).solid(-30, 'stone'),
+    surf(36, 0).to(40, 0).to(44, 2.4).solid(-30, 'stone'),
+    surf(52, -3).to(60, -3).solid(-30, 'stone'),
+    surf(60, -3.6).to(84, -3.6).solid(-30, 'stone'),
+    surf(84, -3).to(88, -3).to(92, -0.6).solid(-30, 'stone'),
+    surf(100, -6).to(150, -6).solid(-30, 'stone'),
+  ],
+  objects: [
+    { type: 'conveyor', x: 22, y: 0, width: 28, speed: 12 },
+    { type: 'spikes', x: 48, y: -16, width: 8 },
+    { type: 'conveyor', x: 72, y: -3, width: 24, speed: 12 },
+    { type: 'spikes', x: 96, y: -16, width: 8 },
+    { type: 'wind', x0: 90, x1: 102, y0: -16, y1: 10, force: -30, period: 4.3, on: 0.76, phase: 0.6 },
+    { type: 'wind', x0: 42, x1: 54, y0: -12, y1: 14, force: -30, period: 5, on: 0.74, phase: 0.3 },
+    { type: 'sign', x: 5, y: 0, text: 'hold ← to wait' },
+    { type: 'gem', x: 16, y: 1 },
+    { type: 'gem', x: 45.5, y: 3.8 },
+    { type: 'gem', x: 70, y: -2 },
+    { type: 'gem', x: 95.3, y: -0.2 },
+    { type: 'gem', x: 130, y: -5.4 },
+    { type: 'gem', x: -5, y: 0.6 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14];

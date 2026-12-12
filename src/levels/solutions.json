@@ -91,6 +91,13 @@
       "time": 15.3,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Smelter Run": {
+      "hash": "2b7f8db0",
+      "plan": "R6 N1 R3 N1 R4 L2 R1 L8 R1 L8 N20 L20 R2 L27 R15 L1 R12 N15 L18 R26 N2",
+      "time": 21.52,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }
