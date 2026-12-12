@@ -517,4 +517,48 @@ const level14: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14];
+// 15: belts + ice. A 20 m/s belt feeds an ice run (no brakes) to a kicker; the gap needs speed but a
+// full-speed arc clips the icicle overhang. The only place to set your speed is on the belt, braking
+// against it with ←. Two such gates, so one lucky jump isn't enough.
+const level15: LevelDef = {
+  name: 'Cold Storage',
+  subtitle: 'Set your speed on the belt',
+  theme: 'snow',
+  start: [2, 1],
+  star: [145, -3.4],
+  bounds: { x0: -8, x1: 155 },
+  killY: -18,
+  terrain: [
+    surf(-14, 0).to(8, 0).solid(-30, 'stone'),
+    surf(8, -0.6).to(32, -0.6).solid(-30, 'stone'),
+    // ice run to a kicker: no brakes here, so the speed you leave the belt with is the speed you jump at
+    surf(32, 0).to(45, 0).solid(-30, 'ice'),
+    surf(45, 0).easeIn(52, 2.4).solid(-30, 'stone'),
+    // overhang above the gap: too fast arcs into it and drops; too slow falls short
+    // icicle overhang: a full-speed arc clips it and drops into the pit
+    block(54.5, 57, 4.4, 6),
+    surf(61.2, -2).to(68, -2).solid(-30, 'stone'),
+    // the same gate again, 60 m on and 2 m down: a lucky first jump isn't enough
+    surf(68, -2.6).to(92, -2.6).solid(-30, 'stone'),
+    surf(92, -2).to(105, -2).solid(-30, 'ice'),
+    surf(105, -2).easeIn(112, 0.4).solid(-30, 'stone'),
+    block(114.5, 117, 2.4, 4),
+    surf(121.8, -4).to(160, -4).solid(-30, 'stone'),
+  ],
+  objects: [
+    { type: 'conveyor', x: 20, y: 0, width: 24, speed: 20 },
+    { type: 'spikes', x: 56, y: -14, width: 8 },
+    { type: 'conveyor', x: 80, y: -2, width: 24, speed: 20 },
+    { type: 'spikes', x: 116, y: -16, width: 8 },
+    { type: 'sign', x: 5, y: 0, text: '← brake on the belt' },
+    { type: 'sign', x: 36, y: 0, text: 'ice: no brakes!' },
+    { type: 'gem', x: 20, y: 1 },
+    { type: 'gem', x: 55.8, y: 3.5 },
+    { type: 'gem', x: 80, y: -1 },
+    { type: 'gem', x: 116.4, y: 1.7 },
+    { type: 'gem', x: 135, y: -3.4 },
+    { type: 'gem', x: -5, y: 0.6 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15];

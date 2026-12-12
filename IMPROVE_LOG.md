@@ -110,3 +110,12 @@ Verified: build ✓ · tsc ✓ · verify 14/14 ✓ · browser (audio unlocked, w
 ## 2026-12-12 · polish · Keyboard menus everywhere; Space works on buttons
 Fixed: `Input` called preventDefault on Space globally, so Space never pressed a focused button. That includes the level-select cards (the earlier log entry claimed Space worked; only Enter had been tested). Space is now only swallowed when no button has focus. The title, pause and win panels are now keyboard-driven: opened from the keyboard, they focus their main button (Play / Resume / Next level); mouse and touch users get no stray focus ring. The arrow keys move between buttons, sharing the level grid's spatial `moveFocus`, and held keys from play are ignored so they can't jump the focus. Escape on the win screen opens the level select.
 Verified: build ✓ · tsc ✓ · verify 14/14 ✓ · browser with real keys: title ↓ → Play, Space plays; Esc → pause (Resume focused), ↓ → Restart, Space restarts; pause → Levels via ↓↓ Space; ↑ + Space on a card starts it; win screen focuses Next, ↓ reaches Levels, Esc → level select; no console errors
+
+## 2026-12-12 · new-level · 15 Cold Storage
+Snow theme, mixing belts and ice. A +20 belt feeds an ice run (no brakes) to a stone kicker over a spike pit. The gap needs speed, but a full-speed arc clips a stone overhang above it, so you set your speed on the belt by braking against it with ← and letting go at the right moment. The gate appears twice (60 m on, 2 m down). Tuning:
+- A narrow ledge failed, because landings keep rolling off the end.
+- A curved ice kicker launched nearly vertically, and ice on the ramp ate speed.
+- A sharp flat-to-ramp corner bounced the ball; an `easeIn` lip fixed it.
+- The overhang height was found by sweeping apex vs. brake time.
+- One gate was TOO_EASY (learner 3–11 replays), so a second was added and the landing nudged out until the fastest seed needed 40.
+Verified: build ✓ · verify 15/15 ✓ · check 15: OK (learner 3/3, replays [40, 114, 416], hold→ fails x=57.3, casual 0/40) · bot run takes 5/6 gems; the back gem is reachable by rolling left · browser: renders, no console errors
