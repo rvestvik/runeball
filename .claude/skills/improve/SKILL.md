@@ -59,7 +59,8 @@ Keep the scope finishable in one iteration.
    - If an intentional physics or mechanic change broke a solution, run `npm run bot -- learn <n>`.
    - If the level can't be learned again, the change broke the level: fix it or revert.
 3. **For a new or changed level, `npm run bot -- check <n>` must say `OK`.** It runs the learner on 3 seeds and compares against holding → and random "casual" play.
-   - **UNSOLVED:** find the blocking spot from the bot's best x, reproduce it with `npm run bot -- play <n> "<plan>"`, then check the physics notes. Often a gap is physically impossible: mushroom launches are capped at |vx| 7, trampoline launches at |vx| 12. Make it fair.
+   - While tuning, `npm run bot -- quick <n>` gives the hold→ and casual baselines in seconds, and where naive play gets stuck.
+   - **UNSOLVED:** find the blocking spot from the bot's best x, reproduce it with `npm run bot -- play <n> "<plan>"` or watch it with `npm run bot -- trace <n> "<plan>" --from <x>`, then check the physics notes. Often a gap is physically impossible: mushroom launches are capped at |vx| 7, trampoline launches at |vx| 12. Make it fair.
    - **TOO_EASY:** add a real skill element: braking for a speed window, waiting for timing, rocking for a run-up, routing, or a precise launch. Making the level longer doesn't count.
    - Repeat until `OK`. A "hard" note (not every seed solved) is acceptable.
    - `check` saves the best solution to `src/levels/solutions.json`.

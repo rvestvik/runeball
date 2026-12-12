@@ -22,6 +22,8 @@ npm run bot -- learn 7        # learn level 7 (1-based) and save the solution
 npm run bot -- check all      # difficulty verdict per level: OK / TOO_EASY / UNSOLVED
 npm run bot -- verify         # replay every saved solution (src/levels/solutions.json)
 npm run bot -- play 7 "R20 N5 L3"   # replay a plan: R/N/L runs of 0.1 s; after the plan it holds right
+npm run bot -- trace 7 --from 80 --to 130   # replay (saved plan by default) and print positions, deaths, gems
+npm run bot -- quick all      # fast baselines only: hold→, casual wins, and where naive play gets stuck
 ```
 
 A level is **OK** when the learner beats it but naive play doesn't: holding → must fail, random "casual" play must win less than 15% of the time, and the learner must need at least 25 replays. Levels marked `tutorial` may be easy.

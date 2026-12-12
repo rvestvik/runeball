@@ -69,3 +69,7 @@ Verified: build ✓ · verify 10/10 ✓ · check 10: OK (theme change, same resu
 ## 2026-12-12 · new-level · 11 Midnight Drift
 Night theme. A 14 m ice drop runs into a 10 m ice climb under a gusting headwind (−20, 6 s cycle, 50% on). Hit the climb in a lull, or you slide back into the ice valley and have to rock to rebuild speed. Then comes a bumper hop over spikes in a steady −4 breeze, with bumpers spaced tighter than in Bumper Bay to suit the slower run-up. The first tries were UNSOLVED (lull too short at 40%; bumpers too far apart at 9 m spacing for a ~10 m/s approach). Gems sit on the bot's line, plus a bonus behind the start.
 Verified: build ✓ · verify 11/11 ✓ · check 11: OK (learner 3/3, replays [474, 256, 197], hold→ fails x=103.8, casual 0/40) · bot run takes 6/7 gems
+
+## 2026-12-12 · bot · `trace` and `quick` commands
+Turned the throwaway harness used while tuning levels into real CLI commands. `npm run bot -- trace <n> [plan] [--every s] [--from x] [--to x]` replays a plan (the saved one by default) and prints sampled position/velocity in an x window, plus every death, gem and checkpoint. `npm run bot -- quick <n|all>` gives just the hold→ and casual baselines in seconds, plus a histogram of where naive play gets stuck (the level's real obstacles); tutorials are labelled, not flagged. `runPlan` gained an optional `onStep` hook. The README and the improve skill mention both.
+Verified: build ✓ · verify 11/11 ✓ · quick all matches check (only the tutorials win by holding →) · trace 11 shows gems/checkpoint/win correctly

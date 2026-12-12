@@ -4,6 +4,10 @@
 //   check  <n|all> [--budget 4000] [--seeds 3]               difficulty verdict (OK / TOO_EASY / UNSOLVED)
 //   verify                                                   replay every saved solution
 //   play   <n> [plan]                                        replay one plan and print the result
+//   trace  <n> [plan] [--every 0.25] [--from X] [--to X]     replay a plan, printing position/velocity samples,
+//                                                            deaths, gems and checkpoints (default: saved plan)
+//   quick  <n|all>                                           hold→ and casual-play baselines only (no learner):
+//                                                            a fast first look while tuning a level
 //
 // Levels are numbered from 1 like the in-game HUD. Solutions live in src/levels/solutions.json.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -11,7 +15,7 @@ import { availableParallelism } from 'node:os';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { LEVELS } from '../levels';
 import { learn, type LearnOpts, type LearnResult } from './learn';
-import { assess, DIFFICULTY, type Assessment } from './assess';
+import { assess, casualPlan, DIFFICULTY, type Assessment } from './assess';
 import { runPlan } from './sim';
 import { CHUNK, decodePlan, encodePlan, levelHash } from './plan';
 
@@ -195,6 +199,69 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
     return r.won ? 0 : 1;
   }
 
-  console.log(`usage: npm run bot -- <learn|check|verify|play> [level|all] [--budget N] [--seed N] [--seeds N] [--polish N] [--no-save]`);
+  if (cmd === 'trace') {
+    const [i] = levelsFor(pos[1]);
+    const text = pos.slice(2).join(' ') || store.levels[LEVELS[i].name]?.plan || '';
+    const every = Math.max(1, Math.round(+(flags.every ?? 0.25) * 60));
+    const from = +(flags.from ?? -Infinity);
+    const to = +(flags.to ?? Infinity);
+    let deaths = 0;
+    let gems = 0;
+    let respawn = '';
+    const r = runPlan(LEVELS[i], decodePlan(text), {
+      onStep(g) {
+        const b = g.world.ball;
+        const p = b.getPosition();
+        const v = b.getLinearVelocity();
+        const t = (g.steps / 60).toFixed(2);
+        if (g.deaths !== deaths) {
+          deaths = g.deaths;
+          console.log(`  ✗ death #${deaths} at t=${t} x=${fmt(p.x)} y=${fmt(p.y)}`);
+        }
+        if (g.gems !== gems) {
+          gems = g.gems;
+          console.log(`  ◆ gem ${gems}/${g.world.gemTotal} at t=${t} x=${fmt(p.x)}`);
+        }
+        const cp = g.world.ents.find((e) => e.kind === 'checkpoint' && e.active);
+        const key = cp && cp.kind === 'checkpoint' ? `${cp.x}` : '';
+        if (key !== respawn) {
+          respawn = key;
+          if (key) console.log(`  ⚑ checkpoint x=${key} at t=${t}`);
+        }
+        if (g.steps % every === 0 && b.isActive() && p.x >= from && p.x <= to) {
+          console.log(`t=${t} x=${fmt(p.x)} y=${fmt(p.y)} vx=${fmt(v.x)} vy=${fmt(v.y)}`);
+        }
+      },
+    });
+    console.log(`${r.won ? 'WON' : r.end.toUpperCase()} in ${fmt(r.steps / 60)}s · deaths ${r.deaths} · gems ${r.gems}/${r.gemTotal} · max x ${fmt(r.maxX)}`);
+    return r.won ? 0 : 1;
+  }
+
+  if (cmd === 'quick') {
+    const idx = levelsFor(pos[1]);
+    for (const i of idx) {
+      const lv = LEVELS[i];
+      const hold = runPlan(lv, []);
+      const fails: number[] = [];
+      let wins = 0;
+      for (let k = 0; k < DIFFICULTY.casualTrials; k++) {
+        const r = runPlan(lv, casualPlan(k + 1));
+        if (r.won) wins++;
+        else fails.push(Math.round(r.maxX));
+      }
+      const easy = hold.won || wins / DIFFICULTY.casualTrials >= DIFFICULTY.maxCasualWinRate;
+      // where naive play gets stuck, most common first: the level's real obstacles
+      const stuck = new Map<number, number>();
+      for (const x of fails) stuck.set(Math.round(x / 5) * 5, (stuck.get(Math.round(x / 5) * 5) ?? 0) + 1);
+      const top = [...stuck].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([x, n]) => `x≈${x}×${n}`).join(' ');
+      console.log(
+        `${easy && !lv.tutorial ? '✗' : '·'} ${i + 1} · ${lv.name}${lv.tutorial ? ' (tutorial)' : ''}: hold→ ${hold.won ? 'WINS' : `fails x=${fmt(hold.maxX)}`} · casual ${wins}/${DIFFICULTY.casualTrials}` +
+          (top ? ` · stuck at ${top}` : ''),
+      );
+    }
+    return 0;
+  }
+
+  console.log(`usage: npm run bot -- <learn|check|verify|play|trace|quick> [level|all] [--budget N] [--seed N] [--seeds N] [--polish N] [--no-save]`);
   return cmd ? 1 : 0;
 }

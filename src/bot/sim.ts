@@ -13,6 +13,8 @@ export interface RunOpts {
   maxTime?: number;
   /** give up when the ball has made no rightward progress for this long (s) */
   stallTime?: number;
+  /** called after every fixed step (tooling: traces) */
+  onStep?: (game: Game) => void;
 }
 
 export interface RunResult {
@@ -41,6 +43,7 @@ export function runPlan(level: LevelDef, plan: Act[], o: RunOpts = {}): RunResul
   let end: RunResult['end'] = 'timeout';
   while (game.steps < maxSteps) {
     game.step();
+    o.onStep?.(game);
     if (game.mode === 'won') {
       end = 'won';
       break;
