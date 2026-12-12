@@ -884,6 +884,32 @@ export class Renderer {
       ctx.lineWidth = 0.07 + 0.05 * lv;
       ctx.stroke();
     }
+    // a few birds riding the wind (tall zones only): they glide downwind at a steady pace and flap
+    // harder while it gusts, so the zone reads as moving air even when its streaks fade
+    if (h >= 3) {
+      const birds = Math.max(1, Math.min(4, Math.round((w * h) / 70)));
+      const bs = 4 + Math.abs(e.force) * 0.25;
+      ctx.strokeStyle = 'rgba(45,42,38,0.75)';
+      ctx.lineWidth = 0.12;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < birds; i++) {
+        const r1 = hash(i * 5.3 + e.x0);
+        const r2 = hash(i * 9.1 + e.y0);
+        const span = w + 4;
+        const t = (time * bs * (0.8 + r2 * 0.4) + r1 * span) % span;
+        const x = dir > 0 ? e.x0 - 2 + t : e.x1 + 2 - t;
+        if (x < viewX0 - 1 || x > viewX1 + 1) continue;
+        const y = e.y0 + 0.8 + r2 * (h - 1.6) + Math.sin(time * 0.9 + i * 2.3) * 0.35;
+        const flap = Math.sin(time * (4 + 8 * lv) + i * 1.7);
+        const ws = 0.6 + r1 * 0.25; // half wingspan
+        const tip = 0.16 + 0.28 * flap;
+        ctx.moveTo(x - ws, y + tip);
+        ctx.quadraticCurveTo(x - ws * 0.45, y + 0.16 + flap * 0.06, x, y);
+        ctx.quadraticCurveTo(x + ws * 0.45, y + 0.16 + flap * 0.06, x + ws, y + tip);
+      }
+      ctx.stroke();
+    }
     ctx.restore();
   }
 

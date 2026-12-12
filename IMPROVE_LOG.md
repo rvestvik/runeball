@@ -210,3 +210,7 @@ Verified: build ✓ · verify 21/21 ✓ · check 21: OK (learner 3/3, replays [4
 ## 2026-12-12 · polish · Level select fits on wide screens
 With 21 levels, the fixed 3-column grid made the level panel 1115 px tall on a 1600×798 window. It scrolled inside itself, so the title and the first rows were cut off, while most of the screen width sat unused. On wide screens the levels panel now widens and the grid gets more columns: 5 from 900 px, and 7 from 1240 px (21 levels = 3 neat rows). Phones keep 2 columns and mid sizes 3. Arrow-key navigation is spatial, so it works unchanged.
 Verified: build ✓ · verify 21/21 ✓ · browser (1600 px): 7 columns, panel 564/564 (no scroll), all 21 tiles visible, arrow keys move focus across the grid
+
+## 2026-12-12 · visuals · Birds ride the wind
+Wind zones were only faint streaks, which wash out when a gust drops and are easy to miss on pale skies. Kite Yard's whole trick is a band of wind high over a pit. Tall zones (≥ 3 m) now carry one to four bird silhouettes gliding downwind at a steady pace, so they never jump when the gust changes. They bob gently and flap faster while the wind is blowing. They're clipped to the zone, culled outside the view, and drawn as a single path. Visual only.
+Verified: build ✓ · tsc ✓ · verify 21/21 ✓ · browser: L19 band shows 4 flapping birds alongside the streaks, no console errors
