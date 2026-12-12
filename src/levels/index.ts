@@ -79,7 +79,7 @@ const level2: LevelDef = {
 
 const level3: LevelDef = {
   name: 'Timber Woods',
-  subtitle: 'Cross, tip and loop',
+  subtitle: 'Cross, loop, then time the swings',
   theme: 'forest',
   start: [2, 1],
   star: [194, -10.4],
@@ -98,8 +98,11 @@ const level3: LevelDef = {
     { type: 'sign', x: 82, y: -14, text: 'loop →' },
     { type: 'boost', x: 88, y: -14 },
     { type: 'loop', x: 102, y: -14, r: 4 },
+    { type: 'sign', x: 114, y: -14, text: 'time the swings…' },
     { type: 'boost', x: 119, y: -14, power: 28 },
     { type: 'water', x0: 134, x1: 148, y0: -24, y1: -18 },
+    { type: 'pendulum', x: 137, y: 2, length: 9, radius: 1.3, angle: 0.9 },
+    { type: 'pendulum', x: 145, y: 0, length: 7, radius: 1.3, angle: -0.9 },
     { type: 'crate', x: 182, y: -11.5, size: 1 },
     { type: 'crate', x: 182, y: -10.5, size: 1 },
     { type: 'crate', x: 182, y: -9.5, size: 1 },

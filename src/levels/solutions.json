@@ -16,11 +16,11 @@
       "verdict": "TOO_EASY"
     },
     "Timber Woods": {
-      "hash": "f5383b50",
-      "plan": "R1 N1 R16 L1 N1 R45 L1",
-      "time": 14.57,
+      "hash": "90020bc2",
+      "plan": "N9 L26 R71 L8 R2 N7 L12 N38 L3 N1 L6 R1 L3 R12 L12 R5 N13 L2 N12 R18 N7",
+      "time": 28.33,
       "deaths": 0,
-      "verdict": "TOO_EASY"
+      "verdict": "OK"
     },
     "Frozen Peaks": {
       "hash": "57e2c6cb",
