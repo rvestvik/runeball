@@ -452,7 +452,7 @@ const level12: LevelDef = {
 const level13: LevelDef = {
   name: 'Conveyor Works',
   subtitle: 'Back up before the belt',
-  theme: 'sunset',
+  theme: 'factory',
   start: [3, 1],
   star: [150, -1.4],
   bounds: { x0: -30, x1: 160 },

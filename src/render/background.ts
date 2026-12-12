@@ -4,7 +4,7 @@ export interface Theme {
   sky: [string, string, string];
   sun: string;
   sunPos: [number, number]; // fraction of screen
-  layers: { color: string; tree: string; trunk: string; f: number; base: number; amp: number; freq: number; trees: 'round' | 'pine' | 'none'; spacing: number; scale: number }[];
+  layers: { color: string; tree: string; trunk: string; f: number; base: number; amp: number; freq: number; trees: 'round' | 'pine' | 'factory' | 'none'; spacing: number; scale: number }[];
   haze: string;
   cloud: string;
   /** night themes: a moon instead of the sun, a starfield, and a tint laid over the world */
@@ -75,6 +75,19 @@ export const THEMES: Record<LevelDef['theme'], Theme> = {
       { color: '#3a3a82', tree: '#33337a', trunk: '#33337a', f: 0.12, base: 0.62, amp: 3.5, freq: 0.06, trees: 'none', spacing: 9, scale: 0.7 },
       { color: '#2c2c6a', tree: '#25255e', trunk: '#25255e', f: 0.28, base: 0.72, amp: 2.2, freq: 0.1, trees: 'round', spacing: 6, scale: 0.8 },
       { color: '#1f1f52', tree: '#191946', trunk: '#191946', f: 0.5, base: 0.82, amp: 1.6, freq: 0.14, trees: 'pine', spacing: 5, scale: 1.2 },
+    ],
+  },
+  // smoggy industrial dusk: sawtooth-roofed sheds and smoking chimneys (`trunk` is the smoke colour)
+  factory: {
+    sky: ['#5d6078', '#c98f63', '#f0cf9c'],
+    sun: '#ffdca0',
+    sunPos: [0.3, 0.3],
+    haze: 'rgba(214,160,112,0.3)',
+    cloud: '#c9b2a0',
+    layers: [
+      { color: '#a08a8a', tree: '#9a8384', trunk: 'rgba(205,185,170,0.5)', f: 0.12, base: 0.5, amp: 0.6, freq: 0.06, trees: 'factory', spacing: 8, scale: 1.1 },
+      { color: '#79666f', tree: '#715e68', trunk: 'rgba(190,170,160,0.6)', f: 0.28, base: 0.6, amp: 0.5, freq: 0.1, trees: 'factory', spacing: 11, scale: 1.5 },
+      { color: '#54474f', tree: '#4a3e46', trunk: '#4a3e46', f: 0.5, base: 0.7, amp: 0.8, freq: 0.14, trees: 'pine', spacing: 7, scale: 1 },
     ],
   },
   sunset: {
@@ -180,6 +193,7 @@ export function drawBackground(
         const py = yAt(u) + 4;
         const s = unit * L.scale * (0.7 + hash(k * 9.7 + li) * 0.6);
         if (L.trees === 'round') roundTree(ctx, px, py, s, L.tree, L.trunk);
+        else if (L.trees === 'factory') factory(ctx, px, py, s, L.tree, L.trunk, k * 7 + li * 131, time);
         else pineTree(ctx, px, py, s, L.tree);
       }
     }
@@ -198,6 +212,53 @@ export function drawBackground(
       ctx.fillRect(0, 0, w, h);
     }
   }
+}
+
+/** a factory silhouette: a shed (sawtooth or flat roof) with lit windows, maybe a smoking chimney */
+function factory(ctx: CanvasRenderingContext2D, x: number, base: number, s: number, color: string, smoke: string, seed: number, time: number) {
+  const bw = s * (3 + hash(seed) * 3);
+  const bh = s * (1.6 + hash(seed + 1) * 1.6);
+  const top = base - bh;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, base);
+  ctx.lineTo(x, top);
+  if (hash(seed + 2) < 0.6) {
+    // sawtooth roof
+    const n = 2 + Math.floor(hash(seed + 3) * 3);
+    const tw = bw / n;
+    for (let i = 0; i < n; i++) {
+      ctx.lineTo(x + tw * i, top - s * 0.7);
+      ctx.lineTo(x + tw * (i + 1), top);
+    }
+  } else ctx.lineTo(x + bw, top);
+  ctx.lineTo(x + bw, base);
+  ctx.closePath();
+  ctx.fill();
+  // a row of warm windows
+  ctx.fillStyle = 'rgba(255,214,140,0.55)';
+  const wy = top + bh * 0.3;
+  for (let wx = x + s * 0.4; wx < x + bw - s * 0.5; wx += s * 0.75) {
+    if (hash(seed + wx * 0.37) < 0.35) continue;
+    ctx.fillRect(wx, wy, s * 0.35, s * 0.3);
+  }
+  if (hash(seed + 4) < 0.35) return;
+  // chimney with smoke rising and drifting right
+  const cx = x + bw * (0.6 + hash(seed + 5) * 0.3);
+  const cw = s * 0.45;
+  const ch = s * (1.6 + hash(seed + 6) * 1.6);
+  ctx.fillStyle = color;
+  ctx.fillRect(cx, top - ch, cw, ch + 1);
+  ctx.fillStyle = smoke;
+  for (let i = 0; i < 5; i++) {
+    const u = (time * 0.25 + i / 5 + hash(seed + 7)) % 1;
+    const r = cw * (0.5 + u * 1.6);
+    ctx.globalAlpha = 1 - u;
+    ctx.beginPath();
+    ctx.arc(cx + cw / 2 + u * s * 1.8, top - ch - u * s * 3.2, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 }
 
 /** twinkling stars in the upper sky; they drift very slightly with the camera */
