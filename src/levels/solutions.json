@@ -77,6 +77,13 @@
       "time": 12.88,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Clockwork Grove": {
+      "hash": "739b8197",
+      "plan": "R34 N6 R34 N9 R10 N1 L1 R1 N11 R7 N13 R27 N2",
+      "time": 15.55,
+      "deaths": 1,
+      "verdict": "OK"
     }
   }
 }

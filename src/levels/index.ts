@@ -414,4 +414,36 @@ const level11: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11];
+// 12: bumpers + pendulum, a combination no other level uses. Bumpers alone are a one-try hop
+// (the learner solves it on its first replay without the swing); the log makes it a timing gate.
+const level12: LevelDef = {
+  name: 'Clockwork Grove',
+  subtitle: 'Bounce between the swings',
+  theme: 'forest',
+  start: [2, 9],
+  star: [120, -3.4],
+  bounds: { x0: -6, x1: 130 },
+  killY: -16,
+  terrain: [
+    surf(-12, 8).to(6, 8).curve(16, 0).to(22, 0).solid(-30),
+    surf(22, -8).to(58, -8).solid(-30, 'stone'),
+    surf(58, -4).to(135, -4).solid(-30),
+  ],
+  objects: [
+    { type: 'spikes', x: 40, y: -8, width: 36 },
+    { type: 'bumper', x: 30, y: -3 },
+    { type: 'bumper', x: 39, y: -2 },
+    { type: 'bumper', x: 48, y: -3 },
+    // the log swings right through the bounce arcs: wait for it to pass before dropping in
+    { type: 'pendulum', x: 39, y: 13, length: 10, radius: 1.3, angle: 1 },
+    { type: 'sign', x: 3, y: 8, text: 'mind the swing…' },
+    { type: 'gem', x: 21.8, y: 0.6 },
+    { type: 'gem', x: 33.8, y: 0.9 },
+    { type: 'gem', x: 43, y: 3 },
+    { type: 'gem', x: 64, y: -2.6 },
+    { type: 'gem', x: 30, y: 4.3 },
+    { type: 'gem', x: -3.5, y: 8.6 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12];
