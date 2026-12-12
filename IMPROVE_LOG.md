@@ -171,3 +171,7 @@ Throttle control. Peat islands sit over a spike bog, and they step up and down. 
 - 4 m pads were TOO_EASY (7 replays): 2.5 m pads plus bigger height steps fixed it.
 The mud ends up as a brake more than a full stop.
 Verified: build ✓ · verify 18/18 ✓ · check 18: OK (learner 3/3, replays [138, 543, 504], hold→ fails x=18.3, casual 0/40) · margin 56% · gems: bot line 6/7, back gem reachable
+
+## 2026-12-12 · bot · margin shows where the line breaks
+`runPlan` now records every death's position and time (`deathAt`). `margin` adds a summary line, "failed nudges end at x≈95×18 x≈55×9 …", bucketing each failed ±0.1/0.2 s nudge by where it ends: the first death *after* the nudge (the saved line may die earlier on its own; the first version wrongly blamed that), else the stall x. `margin <n> --why` lists each tight spot with its sooner/later failure ("5.2s N→R: sooner dies x54.0 · later dies x33.2"). This replaces the throwaway script used for the Bumper Bay fix. First findings: Bumper Bay's remaining fragility is the pit bumper (x≈95), Cold Storage's is the second gate (x 115–120), Spring Yard's is the upper trampoline (x≈35). README and the improve skill mention it.
+Verified: build ✓ · tsc ✓ · verify 18/18 ✓ · check 18 unchanged (learner 3/3, [138, 543, 504]) · margin output checked on L10/15/16

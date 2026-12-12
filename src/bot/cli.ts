@@ -10,7 +10,8 @@
 //                                                            a fast first look while tuning a level
 //   margin <n|all>                                           how forgiving the saved line is: every input change
 //                                                            nudged ±0.1 s / ±0.2 s, how many still win, and the
-//                                                            tight spots where both 0.1 s nudges fail
+//                                                            tight spots where both 0.1 s nudges fail, plus where
+//                                                            the failed nudges die (`--why`: one line per tight spot)
 //
 // Levels are numbered from 1 like the in-game HUD. Solutions live in src/levels/solutions.json.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -292,13 +293,34 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
       };
       const wins = { 1: 0, 2: 0 };
       const tight: string[] = [];
+      const why: string[] = [];
+      // where failed nudges end: the first death after the nudge (the saved line may die earlier on its own),
+      // else the furthest x of the stall/timeout. Bucketed to 5 m for the summary
+      const fails = new Map<number, number>();
+      const failAt = (r: ReturnType<typeof runPlan>, from: number) => {
+        const d = r.deathAt.find((e) => e.t >= from);
+        if (d) return { x: d.x, s: `dies x${fmt(d.x)} (t${fmt(d.t)})` };
+        return { x: r.maxX, s: `${r.end} at x${fmt(r.maxX)}` };
+      };
+      const NAMES = { [-1]: 'L', 0: 'N', 1: 'R' } as Record<number, string>;
       for (const cut of cuts) {
         const ok: Record<number, boolean> = {};
+        const notes: Record<number, string> = {};
         for (const d of [-2, -1, 1, 2]) {
-          ok[d] = runPlan(lv, shifted(cut, d)).won;
+          const r = runPlan(lv, shifted(cut, d));
+          ok[d] = r.won;
           if (ok[d]) wins[Math.abs(d) as 1 | 2]++;
+          else {
+            const f = failAt(r, (cut + Math.min(0, d)) / 10);
+            const b = Math.round(f.x / 5) * 5;
+            fails.set(b, (fails.get(b) ?? 0) + 1);
+            notes[d] = f.s;
+          }
         }
-        if (!ok[-1] && !ok[1]) tight.push(`${fmt(cut / 10)}s`);
+        if (!ok[-1] && !ok[1]) {
+          tight.push(`${fmt(cut / 10)}s`);
+          why.push(`    ${fmt(cut / 10)}s ${NAMES[acts[cut - 1]]}→${NAMES[acts[cut]]}: sooner ${notes[-1]} · later ${notes[1]}`);
+        }
       }
       const n = cuts.length * 2;
       const pct = (w: number) => `${Math.round((100 * w) / Math.max(1, n))}%`;
@@ -306,6 +328,11 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
         `${tight.length ? '!' : '·'} ${i + 1} · ${lv.name}: ${cuts.length} input changes · ±0.1s wins ${pct(wins[1])} · ±0.2s wins ${pct(wins[2])}` +
           (tight.length ? ` · tight at ${tight.slice(0, 6).join(', ')}${tight.length > 6 ? ' …' : ''}` : ''),
       );
+      if (fails.size) {
+        const top = [...fails].sort((a, b) => b[1] - a[1]).slice(0, 4);
+        console.log(`    failed nudges end at ${top.map(([x, n]) => `x≈${x}×${n}`).join(' ')}`);
+      }
+      if (flags.why) for (const l of why) console.log(l);
     }
     return 0;
   }

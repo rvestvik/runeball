@@ -27,6 +27,8 @@ export interface RunResult {
   lastDeathStep: number;
   gems: number;
   gemTotal: number;
+  /** where the ball was on the step before each death, in order */
+  deathAt: { x: number; y: number; t: number }[];
 }
 
 export function runPlan(level: LevelDef, plan: Act[], o: RunOpts = {}): RunResult {
@@ -41,7 +43,11 @@ export function runPlan(level: LevelDef, plan: Act[], o: RunOpts = {}): RunResul
   let lastDeathStep = -1;
   let deaths = 0;
   let end: RunResult['end'] = 'timeout';
+  const deathAt: RunResult['deathAt'] = [];
+  let last = { x: 0, y: 0 };
   while (game.steps < maxSteps) {
+    const bp = ball().getPosition();
+    last = { x: bp.x, y: bp.y };
     game.step();
     o.onStep?.(game);
     if (game.mode === 'won') {
@@ -49,6 +55,7 @@ export function runPlan(level: LevelDef, plan: Act[], o: RunOpts = {}): RunResul
       break;
     }
     if (game.deaths !== deaths) {
+      deathAt.push({ x: last.x, y: last.y, t: game.steps * STEP });
       deaths = game.deaths;
       lastDeathStep = game.steps;
     }
@@ -74,6 +81,7 @@ export function runPlan(level: LevelDef, plan: Act[], o: RunOpts = {}): RunResul
     lastDeathStep,
     gems: game.gems,
     gemTotal: game.world.gemTotal,
+    deathAt,
   };
 }
 

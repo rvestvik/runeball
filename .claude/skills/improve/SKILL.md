@@ -60,7 +60,7 @@ Keep the scope finishable in one iteration.
    - If the level can't be learned again, the change broke the level: fix it or revert.
 3. **For a new or changed level, `npm run bot -- check <n>` must say `OK`.** It runs the learner on 3 seeds and compares against holding → and random "casual" play.
    - While tuning, `npm run bot -- quick <n>` gives the hold→ and casual baselines in seconds, and where naive play gets stuck.
-   - `npm run bot -- margin <n>` shows how forgiving the saved line is (input changes nudged ±0.1 s). A very low score (under ~30%) means human players face a knife-edge: consider widening that window. It measures the bot's line, not every possible line.
+   - `npm run bot -- margin <n>` shows how forgiving the saved line is (input changes nudged ±0.1 s). A very low score (under ~30%) means human players face a knife-edge: consider widening that window. It measures the bot's line, not every possible line. Its "failed nudges end at x≈…" line shows *where* the line breaks; `margin <n> --why` lists each tight spot's sooner/later failure.
    - **UNSOLVED:** find the blocking spot from the bot's best x, reproduce it with `npm run bot -- play <n> "<plan>"` or watch it with `npm run bot -- trace <n> "<plan>" --from <x>`, then check the physics notes. Often a gap is physically impossible: mushroom launches are capped at |vx| 7, trampoline launches at |vx| 12. Make it fair.
    - **TOO_EASY:** add a real skill element: braking for a speed window, waiting for timing, rocking for a run-up, routing, or a precise launch. Making the level longer doesn't count.
    - Repeat until `OK`. A "hard" note (not every seed solved) is acceptable.
