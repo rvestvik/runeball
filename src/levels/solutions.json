@@ -140,6 +140,13 @@
       "time": 8.07,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Crystal Spring": {
+      "hash": "1bd47a92",
+      "plan": "N1 R2 N1 R18 L1 R16 N19 L10 R2 L1 R11 N3 R8 N2 R1 N1",
+      "time": 12.25,
+      "deaths": 1,
+      "verdict": "OK"
     }
   }
 }

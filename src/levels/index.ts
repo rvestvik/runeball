@@ -728,4 +728,33 @@ const level20: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20];
+// 21: trampoline + glass. A glass bridge 5.5 m up spans the spike pit beside the mat. A plain bounce
+// can't reach it, a few pumps land on it softly, and a few too many come down hard enough (10 m/s)
+// to smash through. The pump-in-place skill of Spring Yard, with a ceiling on how hard you go.
+const level21: LevelDef = {
+  name: 'Crystal Spring',
+  subtitle: 'Pump just enough',
+  theme: 'sky',
+  start: [1, 0.6],
+  star: [60, 6.1],
+  bounds: { x0: -8, x1: 68 },
+  killY: -14,
+  terrain: [
+    surf(-14, 0).to(5, 0).notch(9, 6).to(13, 0).to(13.2, -8).to(30, -8).to(30.2, 5.5).to(75, 5.5).solid(-30),
+  ],
+  objects: [
+    { type: 'trampoline', x: 9, y: -0.6, width: 6 },
+    { type: 'spikes', x: 21.6, y: -8, width: 16.8 },
+    { type: 'glass', x: 22.1, y: 5.2, width: 16, height: 0.3, strength: 10 },
+    { type: 'sign', x: 2.5, y: 0, text: 'pump just enough ↕' },
+    { type: 'gem', x: 9.1, y: 4.6 },
+    { type: 'gem', x: 8.3, y: 6.3 },
+    { type: 'gem', x: 17.1, y: 7.4 },
+    { type: 'gem', x: 40, y: 6.6 },
+    // off the line: behind the start, and one pump too many (land off the mat to start over)
+    { type: 'gem', x: -5, y: 0.6 },
+    { type: 'gem', x: 8.6, y: 8.2 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21];
