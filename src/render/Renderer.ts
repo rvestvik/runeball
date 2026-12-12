@@ -10,7 +10,7 @@ const OUTLINE = '#2d2a26';
 
 interface TerrainVis {
   path: Path2D;
-  style: 'grass' | 'stone';
+  style: 'grass' | 'stone' | 'ice';
   topY: number;
   runs: P[][];
   tufts: { x: number; y: number; a: number; h: number; c: number }[];
@@ -42,12 +42,14 @@ export class Renderer {
   private terrain: TerrainVis[] = [];
   private dirt: CanvasPattern | null = null;
   private stone: CanvasPattern | null = null;
+  private ice: CanvasPattern | null = null;
   private world: GameWorld | null = null;
 
   constructor(public canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
     this.dirt = this.makeDirt();
     this.stone = this.makeStone();
+    this.ice = this.makeIce();
   }
 
   resize() {
@@ -119,6 +121,37 @@ export class Renderer {
     return p;
   }
 
+  private makeIce(): CanvasPattern | null {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d')!;
+    const gr = g.createLinearGradient(0, 0, 64, 64);
+    gr.addColorStop(0, '#bfe6f7');
+    gr.addColorStop(1, '#93cfee');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    // cracks
+    g.strokeStyle = 'rgba(255,255,255,0.55)';
+    g.lineWidth = 1.2;
+    for (let i = 0; i < 5; i++) {
+      let x = hash(i * 3.3) * 64;
+      let y = hash(i * 7.1) * 64;
+      g.beginPath();
+      g.moveTo(x, y);
+      for (let k = 0; k < 3; k++) {
+        x += (hash(i * 11 + k) - 0.5) * 30;
+        y += (hash(i * 13 + k) - 0.5) * 30;
+        g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(255,255,255,0.35)';
+    for (let i = 0; i < 14; i++) g.fillRect(hash(i + 31) * 64, hash(i + 17) * 64, 4, 1.5);
+    const p = this.ctx.createPattern(c, 'repeat');
+    p?.setTransform(new DOMMatrix().scale(0.03, -0.03));
+    return p;
+  }
+
   private makeStone(): CanvasPattern | null {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
@@ -177,7 +210,8 @@ export class Renderer {
     const tufts: TerrainVis['tufts'] = [];
     const flowers: TerrainVis['flowers'] = [];
     let seed = idx * 1000;
-    if ((t.style ?? 'grass') === 'grass') {
+    const st = t.style ?? 'grass';
+    if (st === 'grass' || st === 'ice') {
       for (const run of runs) {
         for (let i = 0; i < run.length - 1; i++) {
           const [x0, y0] = run[i];
@@ -189,7 +223,7 @@ export class Renderer {
             const x = x0 + (x1 - x0) * (d / len);
             const y = y0 + (y1 - y0) * (d / len);
             tufts.push({ x, y: y + 0.1, a: a + (hash(seed) - 0.5) * 0.5, h: 0.18 + hash(seed + 0.5) * 0.22, c: hash(seed + 0.7) });
-            if (hash(seed * 1.7) > 0.965) {
+            if (st === 'grass' && hash(seed * 1.7) > 0.965) {
               flowers.push({ x, y: y + 0.12, c: FLOWER_COLORS[Math.floor(hash(seed * 3.3) * FLOWER_COLORS.length)], s: 0.8 + hash(seed * 2.1) * 0.5 });
             }
           }
@@ -222,6 +256,7 @@ export class Renderer {
       if (e.kind === 'pendulum') this.drawPendulumRope(e, alpha);
     }
 
+    for (const e of world.ents) if (e.kind === 'loop') this.drawLoop(e, false);
     this.drawTerrain(time, viewX0, viewX1);
 
     for (const e of world.ents) {
@@ -252,11 +287,18 @@ export class Renderer {
         case 'pendulum':
           this.drawPendulum(e, alpha);
           break;
+        case 'trampoline':
+          this.drawTrampoline(e);
+          break;
+        case 'boost':
+          this.drawBoost(e, time);
+          break;
       }
     }
 
     this.drawStar(world.level.star, time);
     if (ball.visible) this.drawBall(world, ball);
+    for (const e of world.ents) if (e.kind === 'loop') this.drawLoop(e, true);
     for (const e of world.ents) if (e.kind === 'water') this.drawWater(e, time);
     particles.draw(ctx);
 
@@ -273,16 +315,21 @@ export class Renderer {
     const ctx = this.ctx;
     for (const t of this.terrain) {
       // fill
-      ctx.fillStyle = (t.style === 'stone' ? this.stone : this.dirt) ?? '#b5774a';
+      ctx.fillStyle = (t.style === 'stone' ? this.stone : t.style === 'ice' ? this.ice : this.dirt) ?? '#b5774a';
       ctx.fill(t.path);
       // depth shading
       ctx.save();
       ctx.clip(t.path);
       const g = ctx.createLinearGradient(0, t.topY, 0, t.topY - 9);
-      g.addColorStop(0, 'rgba(60,30,10,0)');
-      g.addColorStop(1, 'rgba(50,25,10,0.55)');
+      if (t.style === 'ice') {
+        g.addColorStop(0, 'rgba(40,90,140,0)');
+        g.addColorStop(1, 'rgba(30,70,120,0.45)');
+      } else {
+        g.addColorStop(0, 'rgba(60,30,10,0)');
+        g.addColorStop(1, 'rgba(50,25,10,0.55)');
+      }
       ctx.fillStyle = g;
-      ctx.fillRect(x0, t.topY - 30, x1 - x0, 31);
+      ctx.fillRect(x0, t.topY - 200, x1 - x0, 201);
       // inner top shadow under grass
       if (t.style === 'grass') {
         ctx.strokeStyle = 'rgba(70,35,15,0.35)';
@@ -343,6 +390,34 @@ export class Renderer {
           ctx.fillStyle = '#ffb703';
           ctx.beginPath();
           ctx.arc(fx, fy, 0.05 * f.s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (t.style === 'ice') {
+        // snow-dusted, glossy cap
+        for (const run of t.runs) {
+          if (run[run.length - 1][0] < x0 || run[0][0] > x1) continue;
+          ctx.strokeStyle = OUTLINE;
+          ctx.lineWidth = 0.4;
+          this.polyline(run, 0, 0.02);
+          ctx.strokeStyle = '#e8f7ff';
+          ctx.lineWidth = 0.28;
+          this.polyline(run, 0, 0.04);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 0.08;
+          this.polyline(run, 0, 0.12);
+        }
+        // glints sliding along the surface
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        for (const tf of t.tufts) {
+          if (tf.x < x0 || tf.x > x1) continue;
+          const tw = Math.sin(time * 3 + tf.c * 40);
+          if (tw < 0.85) continue;
+          const r = (tw - 0.85) * 1.2;
+          ctx.beginPath();
+          ctx.moveTo(tf.x - r, tf.y);
+          ctx.lineTo(tf.x, tf.y + r * 0.3);
+          ctx.lineTo(tf.x + r, tf.y);
+          ctx.lineTo(tf.x, tf.y - r * 0.3);
           ctx.fill();
         }
       } else {
@@ -532,6 +607,142 @@ export class Renderer {
     ctx.ellipse(0, 0, 0.75, 0.4, 0, Math.PI * 0.6, Math.PI * 0.85);
     ctx.stroke();
     ctx.restore();
+  }
+
+  private drawTrampoline(e: Extract<Ent, { kind: 'trampoline' }>) {
+    const ctx = this.ctx;
+    const hw = e.width / 2;
+    const sq = e.squish;
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.07;
+    // legs
+    ctx.fillStyle = '#4b5563';
+    for (const lx of [-hw + 0.2, hw - 0.2]) {
+      this.roundRect(lx - 0.08, 0, 0.16, 0.5, 0.05);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // springs
+    const matY = 0.5 - sq * 0.22;
+    ctx.strokeStyle = '#c0c8d0';
+    ctx.lineWidth = 0.05;
+    const n = Math.max(3, Math.round(e.width / 0.7));
+    for (let i = 0; i < n; i++) {
+      const sx = -hw + 0.35 + (i * (e.width - 0.7)) / (n - 1);
+      ctx.beginPath();
+      for (let k = 0; k <= 6; k++) {
+        const yy = 0.4 + ((matY - 0.4) * k) / 6;
+        ctx.lineTo(sx + (k % 2 ? 0.08 : -0.08), yy);
+      }
+      ctx.stroke();
+    }
+    // frame
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.07;
+    this.roundRect(-hw, 0.32, e.width, 0.14, 0.07);
+    ctx.fillStyle = '#2f80ed';
+    ctx.fill();
+    ctx.stroke();
+    // mat (dips in the middle when squished)
+    ctx.beginPath();
+    ctx.moveTo(-hw + 0.1, matY);
+    ctx.quadraticCurveTo(0, matY - sq * 0.5, hw - 0.1, matY);
+    ctx.lineTo(hw - 0.1, matY + 0.2);
+    ctx.quadraticCurveTo(0, matY + 0.2 - sq * 0.5, -hw + 0.1, matY + 0.2);
+    ctx.closePath();
+    ctx.fillStyle = '#ff9f1c';
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 0.03;
+    ctx.beginPath();
+    ctx.moveTo(-hw + 0.3, matY + 0.14);
+    ctx.quadraticCurveTo(0, matY + 0.14 - sq * 0.5, hw - 0.3, matY + 0.14);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private drawBoost(e: Extract<Ent, { kind: 'boost' }>, time: number) {
+    const ctx = this.ctx;
+    const hw = e.width / 2;
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.scale(e.dir, 1);
+    this.roundRect(-hw, -0.05, e.width, 0.16, 0.06);
+    ctx.fillStyle = '#3a3340';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.06;
+    ctx.stroke();
+    const glow = 0.5 + 0.5 * e.flash;
+    ctx.fillStyle = `rgba(255,200,60,${0.25 + 0.4 * e.flash})`;
+    this.roundRect(-hw - 0.1, 0.06, e.width + 0.2, 0.5 + e.flash * 0.6, 0.2);
+    ctx.fill();
+    // chevrons scroll in the boost direction
+    ctx.save();
+    this.roundRect(-hw, -0.05, e.width, 0.7, 0.06);
+    ctx.clip();
+    const step = 0.6;
+    const off = (time * 3) % step;
+    ctx.strokeStyle = `rgba(255,225,107,${0.6 + 0.4 * glow})`;
+    ctx.lineWidth = 0.1;
+    for (let x = -hw - step + off; x < hw + step; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0.42);
+      ctx.lineTo(x + 0.2, 0.22);
+      ctx.lineTo(x, 0.02);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
+  /** loop track: the ring behind everything, plus a front lip over the ball on the lower half */
+  private drawLoop(e: Extract<Ent, { kind: 'loop' }>, front: boolean) {
+    const ctx = this.ctx;
+    const R = e.r + 0.18;
+    if (!front) {
+      // support pillars
+      ctx.fillStyle = '#7b8794';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.07;
+      for (const sx of [-0.5, 0.5]) {
+        this.roundRect(e.cx + sx * e.r * 0.9 - 0.15, e.y - 0.1, 0.3, e.r * 0.9, 0.08);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // thick rail band
+      ctx.lineWidth = 0.5;
+      ctx.strokeStyle = OUTLINE;
+      ctx.beginPath();
+      ctx.arc(e.cx, e.cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 0.36;
+      ctx.strokeStyle = '#9aa3ad';
+      ctx.stroke();
+      ctx.lineWidth = 0.08;
+      ctx.strokeStyle = '#d8dee4';
+      ctx.beginPath();
+      ctx.arc(e.cx, e.cy, R - 0.1, 0, Math.PI * 2);
+      ctx.stroke();
+      // bolts
+      ctx.fillStyle = '#4b5563';
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(e.cx + Math.cos(a) * R, e.cy + Math.sin(a) * R, 0.06, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // translucent outer lip on the lower arcs so the ball looks "inside" the track
+      ctx.strokeStyle = 'rgba(70,80,95,0.55)';
+      ctx.lineWidth = 0.14;
+      ctx.beginPath();
+      ctx.arc(e.cx, e.cy, R + 0.2, -Math.PI * 0.95, -Math.PI * 0.05);
+      ctx.stroke();
+    }
   }
 
   private drawSpikes(e: Extract<Ent, { kind: 'spikes' }>) {
@@ -774,10 +985,10 @@ export class Renderer {
     ctx.fillStyle = '#8a5a33';
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 0.07;
-    this.roundRect(-0.09, 0, 0.18, 1.4, 0.05);
+    this.roundRect(-0.14, 0, 0.28, 2.6, 0.07);
     ctx.fill();
     ctx.stroke();
-    ctx.scale(1 / 40, -1 / 40);
+    ctx.scale(1 / 22, -1 / 22);
     ctx.font = '600 22px Fredoka, "Baloo 2", system-ui, sans-serif';
     const tw = ctx.measureText(e.text).width;
     const bw = tw + 36;

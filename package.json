@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "bot": "node tools/bot.mjs"
   },
   "dependencies": {
     "planck": "^1.5.1"

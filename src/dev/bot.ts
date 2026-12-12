@@ -1,9 +1,23 @@
 // Dev-only autoplayer used for smoke-testing level completability.
 import type { Game } from '../game/Game';
+import { LEVELS } from '../levels';
+import solutions from '../levels/solutions.json';
+import { decodePlan, levelHash, pilotFor } from '../bot/plan';
 
 export function installBot(game: Game, start: (i: number) => void) {
   const kd = (k: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k }));
   const ku = (k: string) => window.dispatchEvent(new KeyboardEvent('keyup', { key: k }));
+  // expose for console poking: game.mode = 'paused' freezes a frame without the overlay
+  (window as unknown as Record<string, unknown>).game = game;
+  // watch(n): replay the learning bot's saved solution for level n (1-based), see `npm run bot`
+  (window as unknown as Record<string, unknown>).watch = (n: number) => {
+    const lv = LEVELS[n - 1];
+    const sol = (solutions.levels as Record<string, { plan: string; hash: string; time: number }>)[lv?.name];
+    if (!sol) return `no saved solution for level ${n}; run: npm run bot -- learn ${n}`;
+    start(n - 1);
+    game.autopilot = pilotFor(decodePlan(sol.plan));
+    return `replaying ${lv.name} (${sol.time}s${sol.hash !== levelHash(lv) ? ', level changed since it was solved' : ''})`;
+  };
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   (window as unknown as Record<string, unknown>).bot = async (lvl: number, secs = 40, at?: [number, number]) => {
     start(lvl);
@@ -26,15 +40,6 @@ export function installBot(game: Game, start: (i: number) => void) {
         log.push(`die@${p.x.toFixed(1)},${p.y.toFixed(1)}`);
       }
       lastDead = dead;
-      if (game.ctrl.grounded) {
-        const ahead = w.groundY(p.x + 2.2, p.y + 3);
-        const wall = w.groundY(p.x + 1.2, p.y + 3);
-        const stuck = Math.abs(w.ball.getLinearVelocity().x) < 0.6 && performance.now() - t0 > 600;
-        if (ahead < p.y - 3 || wall > p.y - 0.1 || stuck) {
-          kd(' ');
-          setTimeout(() => ku(' '), 350);
-        }
-      }
     }
     ku('ArrowRight');
     const p = game.world.ball.getPosition();

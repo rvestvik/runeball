@@ -46,6 +46,18 @@ export const THEMES: Record<LevelDef['theme'], Theme> = {
       { color: '#74c266', tree: '#58ad52', trunk: '#6b4f2f', f: 0.45, base: 0.95, amp: 1.2, freq: 0.12, trees: 'round', spacing: 11, scale: 1 },
     ],
   },
+  snow: {
+    sky: ['#6aa8e0', '#b9dcf5', '#f2f9ff'],
+    sun: '#fffdf0',
+    sunPos: [0.78, 0.15],
+    haze: 'rgba(242,249,255,0.4)',
+    cloud: '#ffffff',
+    layers: [
+      { color: '#dbe9f5', tree: '#c9dcec', trunk: '#c9dcec', f: 0.12, base: 0.6, amp: 4.5, freq: 0.06, trees: 'none', spacing: 9, scale: 0.7 },
+      { color: '#c2d9ec', tree: '#7fa7a0', trunk: '#7fa7a0', f: 0.28, base: 0.7, amp: 2.4, freq: 0.1, trees: 'pine', spacing: 3, scale: 0.9 },
+      { color: '#eef6fc', tree: '#4f7f72', trunk: '#4f7f72', f: 0.5, base: 0.82, amp: 1.6, freq: 0.14, trees: 'pine', spacing: 4.5, scale: 1.25 },
+    ],
+  },
   sunset: {
     sky: ['#5b4fb8', '#ff8f6b', '#ffd38a'],
     sun: '#ffe3a1',
@@ -122,7 +134,7 @@ export function drawBackground(
   // clouds
   drawClouds(ctx, theme, w, h, camX, ppm, time, 0.06, 0.18, 0.75);
 
-  const unit = ppm * 0.55; // background layers use a slightly smaller scale
+  const unit = Math.max(ppm * 0.9, h / 40); // background keeps a readable scale when zoomed out
   for (let li = 0; li < theme.layers.length; li++) {
     const L = theme.layers[li];
     const seed = li * 13.37 + 2;
@@ -166,7 +178,7 @@ export function drawBackground(
 }
 
 function drawClouds(ctx: CanvasRenderingContext2D, theme: Theme, w: number, h: number, camX: number, ppm: number, time: number, f: number, yMin: number, yMax: number) {
-  const unit = ppm * 0.6;
+  const unit = Math.max(ppm, h / 36);
   const spacing = 11;
   const ox = camX * f + time * 0.25;
   const u0 = ox - w / 2 / unit - 6;

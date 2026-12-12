@@ -23,6 +23,29 @@ export class Surface {
     }
     return this;
   }
+  /** quadratic: flat at the start, steepest at the end (ramp lips, kickers) */
+  easeIn(x: number, y: number, steps = 12): this {
+    const [x0, y0] = this.last;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      this.pts.push([x0 + (x - x0) * t, y0 + (y - y0) * t * t]);
+    }
+    return this;
+  }
+  /** quadratic: steepest at the start, flat at the end (landing slopes, run-outs) */
+  easeOut(x: number, y: number, steps = 12): this {
+    const [x0, y0] = this.last;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      this.pts.push([x0 + (x - x0) * t, y0 + (y - y0) * (1 - (1 - t) * (1 - t))]);
+    }
+    return this;
+  }
+  /** flat run with a 0.6 m pocket at cx for a flush trampoline: place it at (cx, y - 0.6) */
+  notch(cx: number, w: number): this {
+    const y = this.last[1];
+    return this.to(cx - w / 2, y).to(cx - w / 2, y - 0.6).to(cx + w / 2, y - 0.6).to(cx + w / 2, y);
+  }
   /** cosine hill from current point to x, peaking h above, ending at same height */
   hill(x: number, h: number, steps = 18): this {
     const [x0, y0] = this.last;
@@ -44,7 +67,7 @@ export class Surface {
 export const surf = (x: number, y: number) => new Surface(x, y);
 
 /** Floating island with rounded, tapered underside. */
-export function island(x0: number, x1: number, y: number, depth = 1.6): TerrainDef {
+export function island(x0: number, x1: number, y: number, depth = 1.6, style: TerrainDef['style'] = 'grass'): TerrainDef {
   const top: P[] = [
     [x0, y],
     [x1, y],
@@ -57,7 +80,7 @@ export function island(x0: number, x1: number, y: number, depth = 1.6): TerrainD
     const d = Math.sin(t * Math.PI) ** 0.8 * depth;
     under.push([x, y - 0.25 - d]);
   }
-  return { poly: [...top, [x1, y - 0.25], ...under, [x0, y - 0.25]], topCount: 2 };
+  return { poly: [...top, [x1, y - 0.25], ...under, [x0, y - 0.25]], topCount: 2, style };
 }
 
 /** Rectangular stone pillar/block. */

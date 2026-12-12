@@ -495,8 +495,8 @@ body.playing #btn-mute {
 }
 .tbtn {
   pointer-events: auto;
-  width: clamp(68px, 15vmin, 96px);
-  height: clamp(68px, 15vmin, 96px);
+  width: clamp(80px, 19vmin, 120px);
+  height: clamp(80px, 19vmin, 120px);
   border-radius: 50%;
   border: 3px solid rgba(45, 42, 38, 0.75);
   background: rgba(255, 248, 234, 0.55);
@@ -515,11 +515,6 @@ body.playing #btn-mute {
   stroke-width: 3.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-.tbtn.jump {
-  width: clamp(80px, 18vmin, 112px);
-  height: clamp(80px, 18vmin, 112px);
-  background: rgba(255, 210, 63, 0.7);
 }
 .tbtn.pressed {
   transform: translateY(3px) scale(0.95);

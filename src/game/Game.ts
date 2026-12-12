@@ -4,11 +4,15 @@ import { BallController } from './Ball';
 import { Camera } from './Camera';
 import { Particles } from '../render/Particles';
 import { Renderer, type BallVis } from '../render/Renderer';
-import type { Input } from '../input/Input';
+
 import type { Sfx } from '../audio/Sfx';
 import type { LevelDef } from '../levels/types';
 
 const DT = 1 / 60;
+const MAX_SPEED = 45;
+const TRAMP_GAIN = 1.12;
+const TRAMP_MAX = 36;
+const TRAMP_VX = 12;
 
 export type Mode = 'demo' | 'play' | 'paused' | 'won';
 
@@ -17,19 +21,36 @@ export interface GameHooks {
   onWin(time: number, gems: number, gemTotal: number): void;
 }
 
+/** What the game reads from the player each step (the keyboard Input, or a bot). */
+export interface Controls {
+  left: boolean;
+  right: boolean;
+  reset(): void;
+}
+
+/** -1 = left, 0 = nothing, 1 = right */
+export type Act = -1 | 0 | 1;
+
 export class Game {
   world!: GameWorld;
   ctrl = new BallController();
   cam = new Camera();
   particles = new Particles();
-  renderer: Renderer;
+  /** null when running headless (bot / tests) */
+  renderer: Renderer | null = null;
   mode: Mode = 'demo';
   levelIndex = 0;
+  /** when set, drives the ball instead of the player: called once per fixed step */
+  autopilot: ((step: number) => Act) | null = null;
+  /** fixed steps simulated since load() */
+  steps = 0;
+  deaths = 0;
+  private pilot: Controls = { left: false, right: false, reset() {} };
   private acc = 0;
   private last = 0;
   private clock = 0;
-  private runTime = 0;
-  private gems = 0;
+  runTime = 0;
+  gems = 0;
   private respawn: [number, number] = [0, 0];
   private deadTimer = 0;
   private prevV = { x: 0, y: 0 };
@@ -38,17 +59,22 @@ export class Game {
   private winTimer = 0;
   private demoT = 0;
   private mushroomCd = 0;
+  private trampCd = 0;
+  private boostCd = 0;
 
+  /** pass canvas = null for a headless game: no rendering, no animation loop; drive it with step() */
   constructor(
-    canvas: HTMLCanvasElement,
-    private input: Input,
+    canvas: HTMLCanvasElement | null,
+    private input: Controls,
     private sfx: Sfx,
     private hooks: GameHooks,
   ) {
-    this.renderer = new Renderer(canvas);
+    if (!canvas) return;
+    const renderer = new Renderer(canvas);
+    this.renderer = renderer;
     const onResize = () => {
-      this.renderer.resize();
-      this.cam.resize(this.renderer.w, this.renderer.h);
+      renderer.resize();
+      this.cam.resize(renderer.w, renderer.h);
     };
     window.addEventListener('resize', onResize);
     onResize();
@@ -62,8 +88,18 @@ export class Game {
     for (const e of this.world.ents) {
       if (e.kind === 'sign' || e.kind === 'checkpoint') e.y = this.world.groundY(e.x, e.y + 0.5);
     }
-    this.renderer.setWorld(this.world);
+    this.renderer?.setWorld(this.world);
     this.ctrl.reset();
+    // everything that affects the simulation is reset so runs replay identically
+    this.autopilot = null;
+    this.steps = 0;
+    this.deaths = 0;
+    this.acc = 0;
+    this.prevV = { x: 0, y: 0 };
+    this.rollDust = 0;
+    this.mushroomCd = 0;
+    this.trampCd = 0;
+    this.boostCd = 0;
     this.particles.list.length = 0;
     this.respawn = [...level.start];
     this.runTime = 0;
@@ -85,7 +121,8 @@ export class Game {
     let dt = this.last ? now - this.last : DT;
     this.last = now;
     if (dt > 0.25) dt = 0.25;
-    if (!this.world) return;
+    if (!this.world || !this.renderer) return;
+    const renderer = this.renderer;
     this.clock += dt;
 
     if (this.mode !== 'paused') {
@@ -108,9 +145,11 @@ export class Game {
       this.demoT += dt;
       const span = lv.bounds.x1 - lv.bounds.x0;
       const x = lv.bounds.x0 + span * (0.5 - 0.5 * Math.cos(this.demoT * 0.04));
-      this.cam.update(dt, x, this.world.groundY(x, 12) + 2.5, 0, this.renderer.w, this.renderer.h, lv.bounds.x0, lv.bounds.x1, lv.killY + 2);
+      this.cam.update(dt, x, this.world.groundY(x, 12) + 2.5, 0, renderer.w, renderer.h, lv.bounds.x0, lv.bounds.x1, lv.killY + 2);
     } else if (this.mode !== 'paused') {
-      this.cam.update(dt, bx.x, bx.y, v.x, this.renderer.w, this.renderer.h, lv.bounds.x0, lv.bounds.x1, lv.killY + 2);
+      const speed = Math.hypot(v.x, v.y);
+      const air = this.ctrl.grounded ? 0 : bx.y - this.world.groundY(bx.x, bx.y);
+      this.cam.update(dt, bx.x, bx.y, v.x, renderer.w, renderer.h, lv.bounds.x0, lv.bounds.x1, lv.killY + 2, speed, air, v.y);
     }
 
     const vis: BallVis = {
@@ -122,10 +161,25 @@ export class Game {
       visible: this.deadTimer <= 0 && this.mode !== 'demo',
       trail: this.trail,
     };
-    this.renderer.render(this.world, this.cam, this.particles, vis, alpha, this.clock);
+    renderer.render(this.world, this.cam, this.particles, vis, alpha, this.clock);
+  }
+
+  /** advance one fixed physics step (1/60 s); used by the render loop and by headless bots */
+  step() {
+    this.fixed(DT);
+  }
+
+  private get ctl(): Controls {
+    return this.autopilot ? this.pilot : this.input;
   }
 
   private fixed(dt: number) {
+    if (this.autopilot) {
+      const a = this.autopilot(this.steps);
+      this.pilot.left = a < 0;
+      this.pilot.right = a > 0;
+    }
+    this.steps++;
     const w = this.world;
     const ball = w.ball;
     const pa = this.mode === 'play' && this.deadTimer <= 0;
@@ -136,11 +190,11 @@ export class Game {
     }
 
     this.mushroomCd -= dt;
-    if (pa) this.ctrl.step(dt, w, this.input);
-    if (this.ctrl.jumped) {
-      this.sfx.jump();
-      const p = ball.getPosition();
-      this.particles.dust(p.x, p.y - BALL_R, 6, 0.8);
+    this.trampCd -= dt;
+    this.boostCd -= dt;
+    if (pa) {
+      this.ctrl.step(dt, w, this.ctl);
+      this.applyBoosts();
     }
 
     w.step(dt);
@@ -174,16 +228,36 @@ export class Game {
             this.mushroomCd = 0.15;
             // keep travel direction even if we hit the side of the mushroom
             const side = p.y < ev.ent.y + 0.9;
-            const vx = side ? Math.sign(ev.vx || 1) * Math.max(Math.abs(ev.vx), 2.5) : ball.getLinearVelocity().x;
+            const held = (this.ctl.right ? 1 : 0) - (this.ctl.left ? 1 : 0);
+            const raw = side ? ev.vx : ball.getLinearVelocity().x;
+            const sgn = held !== 0 ? held : Math.sign(raw || 1);
+            const vx = side || held !== 0 ? sgn * Math.max(Math.abs(raw), 2.5) : raw;
             if (side) ball.setPosition(pl.Vec2(p.x, Math.max(p.y, ev.ent.y + 1.15)));
-            ball.setLinearVelocity(pl.Vec2(vx, ev.ent.power));
+            // launches are mostly vertical so fast approaches don't slam into walls
+            ball.setLinearVelocity(pl.Vec2(Math.max(-7, Math.min(7, vx)), ev.ent.power));
             ev.ent.squish = 1;
             this.ctrl.squash = -0.3;
             this.ctrl.squashAngle = Math.PI / 2;
-            this.ctrl.jumping = false;
             this.sfx.boing();
             this.particles.sparkle(ev.ent.x, ev.ent.y + 1, 8, '#ffd6dc', 3);
           }
+          break;
+        }
+        case 'trampoline': {
+          const t = ev.ent;
+          // only the mat is springy; hitting the frame from the side is just a wall
+          if (this.trampCd > 0 || p.y < t.y + 0.75) break;
+          this.trampCd = 0.15;
+          const vy = Math.min(TRAMP_MAX, Math.max(t.power, -ev.vy * TRAMP_GAIN));
+          // the mat grips: horizontal speed is tamed so bounce chains stay steerable
+          const vx = Math.max(-TRAMP_VX, Math.min(TRAMP_VX, ev.vx));
+          ball.setLinearVelocity(pl.Vec2(vx, vy));
+          t.squish = 1;
+          this.ctrl.squash = -0.3;
+          this.ctrl.squashAngle = Math.PI / 2;
+          this.sfx.boing(1 + Math.min(1, vy / TRAMP_MAX) * 0.6);
+          this.particles.sparkle(p.x, t.y + 0.7, 10, '#c9f0ff', 4);
+          if (vy > 22) this.cam.shake = 0.15;
           break;
         }
         case 'hazard':
@@ -201,11 +275,15 @@ export class Game {
       const v = ball.getLinearVelocity();
       if (p.y < w.level.killY) this.die(false);
 
+      // keep crazy speeds in check so the ball never tunnels through terrain
+      const sp = Math.hypot(v.x, v.y);
+      if (sp > MAX_SPEED) ball.setLinearVelocity(pl.Vec2((v.x / sp) * MAX_SPEED, (v.y / sp) * MAX_SPEED));
+
       // impacts -> squash, dust, sound
       const dvx = v.x - this.prevV.x;
       const dvy = v.y - this.prevV.y;
       const imp = Math.hypot(dvx, dvy);
-      if (imp > 4.5 && !this.ctrl.jumped) {
+      if (imp > 4.5) {
         const ang = Math.atan2(dvy, dvx);
         this.ctrl.squash = Math.min(0.3, imp / 40);
         this.ctrl.squashAngle = ang;
@@ -227,7 +305,7 @@ export class Game {
       // trail
       this.trail.push({ x: p.x, y: p.y });
       const speed = Math.hypot(v.x, v.y);
-      const maxTrail = speed > 9 ? 8 : speed > 6 ? 4 : 0;
+      const maxTrail = speed > 22 ? 14 : speed > 9 ? 8 : speed > 6 ? 4 : 0;
       while (this.trail.length > maxTrail) this.trail.shift();
 
       this.hooks.onHud(this.runTime, this.gems, w.gemTotal);
@@ -249,8 +327,37 @@ export class Game {
     }
   }
 
+  /** boost pads: on contact, push the ball to at least the pad's speed along the ground */
+  private applyBoosts() {
+    const w = this.world;
+    const ball = w.ball;
+    const p = ball.getPosition();
+    for (const e of w.ents) {
+      if (e.kind !== 'boost') continue;
+      if (Math.abs(p.x - e.x) > e.width / 2 || p.y < e.y - 0.2 || p.y > e.y + 1.4) continue;
+      const v = ball.getLinearVelocity();
+      // tangent of the ground (or flat if airborne just above the pad)
+      const n = this.ctrl.grounded ? this.ctrl.groundN : { x: 0, y: 1 };
+      const tx = n.y * e.dir;
+      const ty = -n.x * e.dir;
+      const along = v.x * tx + v.y * ty;
+      if (along < e.power) {
+        ball.setLinearVelocity(pl.Vec2(v.x + tx * (e.power - along), v.y + ty * (e.power - along)));
+        ball.setAngularVelocity((-e.dir * e.power) / BALL_R);
+        if (this.boostCd <= 0) {
+          this.boostCd = 0.4;
+          e.flash = 1;
+          this.sfx.whoosh();
+          this.particles.sparkle(p.x, p.y, 12, '#ffe16b', 5);
+          this.cam.shake = 0.12;
+        }
+      }
+    }
+  }
+
   private die(water: boolean) {
     if (this.deadTimer > 0) return;
+    this.deaths++;
     const p = this.world.ball.getPosition();
     if (water) {
       this.sfx.splash();

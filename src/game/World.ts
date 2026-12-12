@@ -15,10 +15,17 @@ export type Ent =
   | { kind: 'checkpoint'; x: number; y: number; active: boolean; wave: number }
   | { kind: 'bridge'; planks: pl.Body[]; plankW: number; x0: number; x1: number; y: number }
   | { kind: 'pendulum'; body: pl.Body; anchor: P; length: number; radius: number }
-  | { kind: 'sign'; x: number; y: number; text: string };
+  | { kind: 'sign'; x: number; y: number; text: string }
+  | { kind: 'trampoline'; x: number; y: number; width: number; power: number; squish: number }
+  | { kind: 'boost'; x: number; y: number; width: number; dir: 1 | -1; power: number; flash: number }
+  | { kind: 'loop'; x: number; y: number; r: number; cx: number; cy: number; phase: 'A' | 'B' };
+
+export type LoopPart = 'in' | 'main' | 'out';
 
 export type FxTag =
-  | { kind: 'ground' }
+  | { kind: 'ground'; ice?: boolean }
+  | { kind: 'trampoline'; ent: Extract<Ent, { kind: 'trampoline' }> }
+  | { kind: 'loop'; ent: Extract<Ent, { kind: 'loop' }>; part: LoopPart }
   | { kind: 'ball' }
   | { kind: 'solid' }
   | { kind: 'gem'; ent: Extract<Ent, { kind: 'gem' }> }
@@ -32,7 +39,8 @@ export type WorldEvent =
   | { type: 'checkpoint'; ent: Extract<Ent, { kind: 'checkpoint' }> }
   | { type: 'hazard'; water: boolean }
   | { type: 'star' }
-  | { type: 'mushroom'; ent: Extract<Ent, { kind: 'mushroom' }>; vx: number };
+  | { type: 'mushroom'; ent: Extract<Ent, { kind: 'mushroom' }>; vx: number }
+  | { type: 'trampoline'; ent: Extract<Ent, { kind: 'trampoline' }>; vx: number; vy: number };
 
 interface Interp {
   body: pl.Body;
@@ -61,10 +69,12 @@ export class GameWorld {
 
     for (const t of level.terrain) {
       const pts = dedupe(t.poly).map(([x, y]) => pl.Vec2(x, y));
+      const ice = t.style === 'ice';
       this.ground.createFixture({
         shape: pl.Chain(pts, true),
-        friction: 0.9,
-        userData: { kind: 'ground' } satisfies FxTag,
+        // friction mixes as sqrt(a·b) with the ball's 1.0, so ice ends up ≈ 0.03
+        friction: ice ? 0.001 : 0.9,
+        userData: (ice ? { kind: 'ground', ice: true } : { kind: 'ground' }) satisfies FxTag,
       });
     }
     // invisible side walls
@@ -88,6 +98,7 @@ export class GameWorld {
     this.createBall(level.start);
 
     this.pw.on('begin-contact', (c) => this.onBegin(c));
+    this.pw.on('pre-solve', (c) => this.onPreSolve(c));
   }
 
   createBall([x, y]: P) {
@@ -103,7 +114,7 @@ export class GameWorld {
       shape: pl.Circle(BALL_R),
       density: 1,
       friction: 1,
-      restitution: 0.32,
+      restitution: 0.58,
       userData: { kind: 'ball' } satisfies FxTag,
     });
     this.track(this.ball);
@@ -138,8 +149,8 @@ export class GameWorld {
         const body = pw.createBody({ type: 'dynamic', position: pl.Vec2(o.x, o.y) });
         body.createFixture({
           shape: pl.Box(size / 2, size / 2),
-          density: 0.25,
-          friction: 0.3,
+          density: 0.15,
+          friction: 0.25,
           userData: { kind: 'solid' } satisfies FxTag,
         });
         this.track(body);
@@ -280,6 +291,38 @@ export class GameWorld {
       case 'sign':
         this.ents.push({ kind: 'sign', x: o.x, y: o.y, text: o.text });
         break;
+      case 'trampoline': {
+        const width = o.width ?? 3;
+        const ent = { kind: 'trampoline' as const, x: o.x, y: o.y, width, power: o.power ?? 14, squish: 0 };
+        this.ground.createFixture({
+          shape: pl.Box(width / 2, 0.3, pl.Vec2(o.x, o.y + 0.3)),
+          friction: 0.6,
+          userData: { kind: 'trampoline', ent } satisfies FxTag,
+        });
+        this.ents.push(ent);
+        break;
+      }
+      case 'boost':
+        this.ents.push({ kind: 'boost', x: o.x, y: o.y, width: o.width ?? 3, dir: o.dir ?? 1, power: o.power ?? 26, flash: 0 });
+        break;
+      case 'loop': {
+        const ent = { kind: 'loop' as const, x: o.x, y: o.y, r: o.r, cx: o.x, cy: o.y + o.r, phase: 'A' as const as 'A' | 'B' };
+        // angles in degrees, counter-clockwise from +x; the ball runs the loop CCW (enters moving right)
+        const arc = (a0: number, a1: number, part: LoopPart) => {
+          const n = Math.max(4, Math.round(((a1 - a0) / 360) * 64));
+          const pts: pl.Vec2[] = [];
+          for (let i = 0; i <= n; i++) {
+            const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180;
+            pts.push(pl.Vec2(ent.cx + Math.cos(a) * o.r, ent.cy + Math.sin(a) * o.r));
+          }
+          this.ground.createFixture({ shape: pl.Chain(pts, false), friction: 0.9, userData: { kind: 'loop', ent, part } satisfies FxTag });
+        };
+        arc(-90, -15, 'out');
+        arc(-15, 195, 'main');
+        arc(195, 270, 'in');
+        this.ents.push(ent);
+        break;
+      }
     }
   }
 
@@ -309,6 +352,47 @@ export class GameWorld {
       case 'mushroom':
         this.events.push({ type: 'mushroom', ent: other.ent, vx: this.ball.getLinearVelocity().x });
         break;
+      case 'trampoline': {
+        const v = this.ball.getLinearVelocity();
+        this.events.push({ type: 'trampoline', ent: other.ent, vx: v.x, vy: v.y });
+        break;
+      }
+    }
+  }
+
+  /** loops: one-way arcs so the ball can get in, go round once, and get out */
+  private onPreSolve(c: pl.Contact) {
+    const fa = c.getFixtureA();
+    const fb = c.getFixtureB();
+    const ta = tagOf(fa);
+    const tb = tagOf(fb);
+    const loopTag = ta?.kind === 'loop' ? ta : tb?.kind === 'loop' ? tb : undefined;
+    if (!loopTag) return;
+    const other = loopTag === ta ? fb : fa;
+    if (other.getBody() !== this.ball) {
+      c.setEnabled(false);
+      return;
+    }
+    const e = loopTag.ent;
+    const p = this.ball.getPosition();
+    const d = Math.hypot(p.x - e.cx, p.y - e.cy);
+    if (d > e.r) {
+      c.setEnabled(false);
+      return;
+    }
+    if (loopTag.part === 'in' && e.phase === 'A') c.setEnabled(false);
+    if (loopTag.part === 'out' && e.phase === 'B') c.setEnabled(false);
+  }
+
+  private updateLoops() {
+    const p = this.ball.getPosition();
+    for (const e of this.ents) {
+      if (e.kind !== 'loop') continue;
+      const dx = p.x - e.cx;
+      const dy = p.y - e.cy;
+      const d = Math.hypot(dx, dy);
+      if (d > e.r + 1) e.phase = 'A';
+      else if (d < e.r && e.phase === 'A' && dy > e.r * 0.25 && dx < -e.r * 0.15) e.phase = 'B';
     }
   }
 
@@ -324,15 +408,22 @@ export class GameWorld {
     for (const e of this.ents) {
       if (e.kind === 'mover') {
         const t = this.time + dt;
-        const s = (1 - Math.cos(((t / e.period) * 2 + e.phase) * Math.PI)) / 2;
+        // travel, then dwell at each end so the ball can board / leave
+        const u = (((t / e.period + e.phase / 2) % 1) + 1) % 1;
+        const dwell = 0.18;
+        const ease = (k: number) => (1 - Math.cos(Math.min(1, Math.max(0, k)) * Math.PI)) / 2;
+        const s = u < 0.5 ? ease((u - dwell) / (0.5 - dwell)) : 1 - ease((u - 0.5 - dwell) / (0.5 - dwell));
         const tx = e.from[0] + (e.to[0] - e.from[0]) * s;
         const ty = e.from[1] + (e.to[1] - e.from[1]) * s;
         const p = e.body.getPosition();
         e.body.setLinearVelocity(pl.Vec2((tx - p.x) / dt, (ty - p.y) / dt));
-      } else if (e.kind === 'mushroom') {
+      } else if (e.kind === 'mushroom' || e.kind === 'trampoline') {
         e.squish *= Math.exp(-dt * 8);
+      } else if (e.kind === 'boost') {
+        e.flash *= Math.exp(-dt * 4);
       }
     }
+    this.updateLoops();
     this.pw.step(dt, 8, 4);
   }
 
@@ -346,14 +437,15 @@ export class GameWorld {
   }
 
   /** returns ground normal if ball is touching a walkable surface */
-  ballGround(): { nx: number; ny: number; body: pl.Body } | null {
-    let best: { nx: number; ny: number; body: pl.Body } | null = null;
+  ballGround(): { nx: number; ny: number; body: pl.Body; ice: boolean; loop: boolean } | null {
+    let best: { nx: number; ny: number; body: pl.Body; ice: boolean; loop: boolean } | null = null;
     for (let ce = this.ball.getContactList(); ce; ce = ce.next) {
       const c = ce.contact;
-      if (!c.isTouching()) continue;
+      if (!c.isTouching() || !c.isEnabled()) continue;
       const fa = c.getFixtureA();
       const fb = c.getFixtureB();
       if (fa.isSensor() || fb.isSensor()) continue;
+      const tag = tagOf(fa.getBody() === this.ball ? fb : fa);
       const wm = c.getWorldManifold(null);
       if (!wm) continue;
       let nx = wm.normal.x;
@@ -363,7 +455,11 @@ export class GameWorld {
         nx = -nx;
         ny = -ny;
       }
-      if (ny > 0.45 && (!best || ny > best.ny)) best = { nx, ny, body: ce.other! };
+      const loop = tag?.kind === 'loop';
+      const ice = tag?.kind === 'ground' && !!tag.ice;
+      // on a loop any wall counts as ground so the ball can drive along it
+      if (loop) return { nx, ny, body: ce.other!, ice: false, loop: true };
+      if (ny > 0.45 && (!best || ny > best.ny)) best = { nx, ny, body: ce.other!, ice, loop: false };
     }
     return best;
   }

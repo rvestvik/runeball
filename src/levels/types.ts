@@ -5,7 +5,7 @@ export interface TerrainDef {
   poly: P[];
   /** number of leading vertices that form the top surface polyline */
   topCount: number;
-  style?: 'grass' | 'stone';
+  style?: 'grass' | 'stone' | 'ice';
 }
 
 export type ObjDef =
@@ -19,7 +19,13 @@ export type ObjDef =
   | { type: 'checkpoint'; x: number; y: number }
   | { type: 'bridge'; x0: number; x1: number; y: number; planks: number }
   | { type: 'pendulum'; x: number; y: number; length: number; radius?: number; angle?: number }
-  | { type: 'sign'; x: number; y: number; text: string };
+  | { type: 'sign'; x: number; y: number; text: string }
+  /** keeps and amplifies the incoming fall (unlike a mushroom's fixed launch) */
+  | { type: 'trampoline'; x: number; y: number; width?: number; power?: number }
+  /** speed strip on the ground: sets speed to at least `power` m/s in `dir` */
+  | { type: 'boost'; x: number; y: number; dir?: 1 | -1; power?: number; width?: number }
+  /** loop-the-loop whose bottom touches the floor at (x, y) */
+  | { type: 'loop'; x: number; y: number; r: number };
 
 export interface LevelDef {
   name: string;
@@ -30,6 +36,8 @@ export interface LevelDef {
   killY: number;
   terrain: TerrainDef[];
   objects: ObjDef[];
+  /** intro level: allowed to be beaten by just holding → (the bot's difficulty check skips "too easy") */
+  tutorial?: boolean;
   /** background palette tint */
-  theme: 'day' | 'forest' | 'sky' | 'sunset';
+  theme: 'day' | 'forest' | 'sky' | 'sunset' | 'snow';
 }

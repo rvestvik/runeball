@@ -59,17 +59,18 @@ export class Sfx {
     src.start();
   }
 
-  jump() {
-    this.tone(260, 520, 0.16, 'triangle', 0.22);
-  }
   land(strength: number) {
     const v = Math.min(1, strength / 14);
     this.tone(140, 60, 0.12, 'sine', 0.35 * v);
     this.noise(0.08, 0.25 * v, 600);
   }
-  boing() {
-    this.tone(180, 720, 0.3, 'sine', 0.3);
-    this.tone(360, 900, 0.25, 'triangle', 0.08, 0.02);
+  boing(pitch = 1) {
+    this.tone(180 * pitch, 720 * pitch, 0.3, 'sine', 0.3);
+    this.tone(360 * pitch, 900 * pitch, 0.25, 'triangle', 0.08, 0.02);
+  }
+  whoosh() {
+    this.noise(0.35, 0.3, 3000);
+    this.tone(220, 880, 0.3, 'sawtooth', 0.06);
   }
   gem() {
     this.tone(1046, 1046, 0.09, 'triangle', 0.18);

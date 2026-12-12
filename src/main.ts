@@ -212,7 +212,6 @@ document.addEventListener('visibilitychange', () => {
 
 input.bindTouch($('t-left'), 'left');
 input.bindTouch($('t-right'), 'right');
-input.bindTouch($('t-jump'), 'jump');
 
 toTitle();
 
