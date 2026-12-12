@@ -119,6 +119,13 @@
       "time": 17.6,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Peat Hop": {
+      "hash": "097e1f82",
+      "plan": "R14 N6 R14 N6 R14 N6 R14 N6 R6 N1 R25 N15 R2 N1 R2 N1 R2 N1 R17 N1 R14 N2 R1 N1",
+      "time": 18.27,
+      "deaths": 2,
+      "verdict": "OK"
     }
   }
 }

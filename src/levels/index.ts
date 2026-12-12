@@ -625,4 +625,48 @@ const level17: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17];
+// 18: throttle control. Peat islands over a spike bog, each with a short mud landing pad and a thorn
+// plank hung 1.5 m over its run-up: a rolling ball passes under it, an over-thrown landing arcs into it.
+// Holding → always over-throws, so each hop wants its own amount of run-up (the islands step up and down).
+const level18: LevelDef = {
+  name: 'Peat Hop',
+  subtitle: 'Land short of the thorns',
+  theme: 'swamp',
+  start: [1, 0.6],
+  star: [117, 1.1],
+  bounds: { x0: -6, x1: 123 },
+  killY: -14,
+  terrain: [
+    surf(-12, 0).to(12, 0).easeIn(14.5, 0.8).to(15, -3).solid(-30),
+    surf(16.5, 0).to(30, 0).easeIn(32.5, 0.8).to(33, -3).solid(-30),
+    block(19, 24, 1.5, 1.62, 'stone'),
+    surf(35, 2).to(48.5, 2).easeIn(51, 2.8).to(51.5, -1).solid(-30),
+    block(37.5, 42.5, 3.5, 3.62, 'stone'),
+    surf(53.5, -1.5).to(67, -1.5).easeIn(69.5, -0.7).to(70, -4.5).solid(-30),
+    block(56, 61, 0, 0.12, 'stone'),
+    surf(72, 0.5).to(85.5, 0.5).easeIn(88, 1.3).to(88.5, -2.5).solid(-30),
+    block(74.5, 79.5, 2, 2.12, 'stone'),
+    surf(93, 0.5).to(123, 0.5).solid(-30),
+  ],
+  objects: [
+    { type: 'mud', x: 17.75, y: 0, width: 2.5 },
+    { type: 'spikes', x: 21.4, y: 1.62, width: 5.8 },
+    { type: 'mud', x: 36.25, y: 2, width: 2.5 },
+    { type: 'spikes', x: 39.9, y: 3.62, width: 5.8 },
+    { type: 'mud', x: 54.75, y: -1.5, width: 2.5 },
+    { type: 'spikes', x: 58.4, y: 0.12, width: 5.8 },
+    { type: 'mud', x: 73.25, y: 0.5, width: 2.5 },
+    { type: 'spikes', x: 76.9, y: 2.12, width: 5.8 },
+    { type: 'sign', x: 3, y: 0, text: 'land short of the thorns' },
+    { type: 'gem', x: 16.6, y: 2.6 },
+    { type: 'gem', x: 35, y: 5.5 },
+    { type: 'gem', x: 45, y: 3.1 },
+    { type: 'gem', x: 62, y: -0.4 },
+    { type: 'gem', x: 80.5, y: 1.6 },
+    { type: 'gem', x: 90.7, y: 3.6 },
+    // off the line: behind the start
+    { type: 'gem', x: -4, y: 0.6 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18];

@@ -163,3 +163,11 @@ Verified: build ✓ · tsc ✓ · verify 17/17 ✓ · browser: L17 at two moment
 ## 2026-12-12 · polish · Bumper Bay hops made less chaotic (margin 30% → 45%)
 `margin all` puts Bumper Bay (10) last at 30%. A scratch script replaying each tight input shift showed that *every* nudge, even at 1.4 s, died later on the stepping-stone bumpers (x 24–57): the four r 0.9 bumpers amplify any difference in arrival into a miss. Widening them to r 1.15 (same positions and power) gives each hop a broader sweet spot. r 1.3 tested worse (36%: the bot's new line is noisier), so it stays at 1.15. Other low scorers for a later pass: L15 31%, L16 33%, L17 39%, L3 40%.
 Verified: build ✓ · verify 17/17 ✓ · check 10: OK (learner 3/3, replays [700, 156, 413], hold→ fails x=37.4, casual 0/40) · margin 10: ±0.1 s 45% (was 30%) · bot run still collects 5/6 gems
+
+## 2026-12-12 · new-level · 18 Peat Hop
+Throttle control. Peat islands sit over a spike bog, and they step up and down. Each has a short mud landing pad and a thin thorn plank hung 1.5 m over its run-up: a rolling ball passes under the plank, but an over-thrown landing arcs into it. Holding → always over-throws (dies on the first plank), so every hop wants its own amount of run-up. Swamp theme. Tuning:
+- Belts as the launchers didn't work (exit speed ~15 m/s whatever you press), so I switched to plain flat run-ups.
+- A spiked block's bare side face bounced over-throws safely back into the pad, so the plank is now 0.12 m thin and the spikes overhang its edge.
+- 4 m pads were TOO_EASY (7 replays): 2.5 m pads plus bigger height steps fixed it.
+The mud ends up as a brake more than a full stop.
+Verified: build ✓ · verify 18/18 ✓ · check 18: OK (learner 3/3, replays [138, 543, 504], hold→ fails x=18.3, casual 0/40) · margin 56% · gems: bot line 6/7, back gem reachable
