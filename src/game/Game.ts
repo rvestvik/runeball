@@ -152,6 +152,9 @@ export class Game {
       this.cam.update(dt, bx.x, bx.y, v.x, renderer.w, renderer.h, lv.bounds.x0, lv.bounds.x1, lv.killY + 2, speed, air, v.y);
     }
 
+    const live = this.mode === 'play' && this.deadTimer <= 0;
+    this.sfx.rush(live ? Math.hypot(v.x, v.y) : 0, this.ctrl.grounded);
+
     const vis: BallVis = {
       x: bx.x,
       y: bx.y,

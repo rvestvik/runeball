@@ -4,6 +4,10 @@ export class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   muted = localStorage.getItem('runeball.muted') === '1';
+  /** continuous rolling rumble + wind rush, driven by rush() every frame */
+  private bed: { rumble: GainNode; wind: GainNode; windF: BiquadFilterNode } | null = null;
+  /** audio time of the last grounded frame: rolling hops briefly, so contact is held for a moment */
+  private groundAt = -1;
 
   /** must be called from a user gesture */
   unlock() {
@@ -57,6 +61,51 @@ export class Sfx {
     g.gain.value = vol;
     src.connect(f).connect(g).connect(this.master);
     src.start();
+  }
+
+  /** looped noise feeding a low rumble (ground contact) and a band-passed wind (speed, airtime) */
+  private ensureBed() {
+    const c = this.ctx;
+    if (this.bed || !c || !this.master) return this.bed;
+    const len = c.sampleRate * 2;
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const rumbleF = c.createBiquadFilter();
+    rumbleF.type = 'lowpass';
+    rumbleF.frequency.value = 160;
+    const rumble = c.createGain();
+    rumble.gain.value = 0;
+    const windF = c.createBiquadFilter();
+    windF.type = 'bandpass';
+    windF.frequency.value = 500;
+    windF.Q.value = 0.8;
+    const wind = c.createGain();
+    wind.gain.value = 0;
+    src.connect(rumbleF).connect(rumble).connect(this.master);
+    src.connect(windF).connect(wind).connect(this.master);
+    src.start();
+    this.bed = { rumble, wind, windF };
+    return this.bed;
+  }
+
+  /** call every frame: speed in m/s, grounded or not; speed 0 fades everything out */
+  rush(speed: number, grounded: boolean) {
+    const bed = this.ensureBed();
+    if (!bed || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (grounded) this.groundAt = t;
+    const onGround = t - this.groundAt < 0.2;
+    const s = Math.min(1, speed / 35);
+    const roll = onGround ? Math.min(1, speed / 15) : 0;
+    // wind only picks up past cruising speed, and louder in the air
+    const gust = Math.max(0, (speed - 12) / 28);
+    bed.rumble.gain.setTargetAtTime(0.22 * roll * roll, t, 0.08);
+    bed.wind.gain.setTargetAtTime(Math.min(0.32, gust * gust * (onGround ? 0.18 : 0.4)), t, 0.15);
+    bed.windF.frequency.setTargetAtTime(450 + 2200 * s, t, 0.1);
   }
 
   land(strength: number) {

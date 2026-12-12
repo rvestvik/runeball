@@ -14,3 +14,7 @@ Verified: build ✓ · verify 7/7 ✓ · check 7: OK (learner 2/3, replays [504,
 Holding → used to win. Added two wrecking-ball pendulums with different periods (L 9 and 7) over the water jump after the loop, plus a "time the swings…" sign. You now have to wait on the flat after the loop for a gap, because a fixed run-in gets knocked into the water.
 Verified: build ✓ · verify 7/7 ✓ · check 3: OK (learner 3/3, replays [92, 73, 25], hold→ fails x=147.5, casual 1/40)
 Backlog: levels 4–6 still TOO_EASY.
+
+## 2026-12-12 · effects · Speed audio: rolling rumble and wind rush
+Added a continuous sound bed to `Sfx`: one looped noise source split into a low-passed rumble (while rolling, scaling with speed) and a band-passed wind (above ~12 m/s, louder and brighter in the air). The game drives it every render frame; dying, pausing and winning fade it out. "Grounded" is held for 0.2 s so bouncy rolling doesn't chop the rumble.
+Verified: build ✓ · verify 7/7 ✓ · browser: watch(1) shows rumble 0.1–0.22 rolling, wind up to ~0.09 in flight, silent when paused, no console errors
