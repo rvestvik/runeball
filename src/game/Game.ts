@@ -1,5 +1,5 @@
 import * as pl from 'planck';
-import { GameWorld, BALL_R } from './World';
+import { GameWorld, BALL_R, GRAVITY } from './World';
 import { BallController } from './Ball';
 import { Camera } from './Camera';
 import { Particles } from '../render/Particles';
@@ -287,6 +287,12 @@ export class Game {
           const vx = Math.max(-TRAMP_VX, Math.min(TRAMP_VX, ev.vx));
           ball.setLinearVelocity(pl.Vec2(vx, vy));
           t.squish = 1;
+          // pump feedback (visual only): mat glow and a marker where this bounce will peak
+          t.charge = Math.min(1, vy / TRAMP_MAX);
+          t.apexX = p.x + vx * (vy / -GRAVITY);
+          // ×0.965: the fixed-step integration peaks slightly under the ideal v²/2g (measured)
+          t.apexY = p.y + (0.965 * vy * vy) / (2 * -GRAVITY);
+          t.mark = 1;
           this.ctrl.squash = -0.3;
           this.ctrl.squashAngle = Math.PI / 2;
           this.sfx.boing(1 + Math.min(1, vy / TRAMP_MAX) * 0.6);

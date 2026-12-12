@@ -757,8 +757,15 @@ export class Renderer {
     ctx.lineTo(hw - 0.1, matY + 0.2);
     ctx.quadraticCurveTo(0, matY + 0.2 - sq * 0.5, -hw + 0.1, matY + 0.2);
     ctx.closePath();
-    ctx.fillStyle = '#ff9f1c';
+    // the mat warms from orange toward glowing yellow as bounces build
+    const c = e.charge;
+    ctx.fillStyle = `rgb(255,${Math.round(159 + 80 * c)},${Math.round(28 + 120 * c)})`;
+    if (c > 0.25) {
+      ctx.shadowColor = 'rgba(255,230,120,0.9)';
+      ctx.shadowBlur = 18 * c;
+    }
     ctx.fill();
+    ctx.shadowBlur = 0;
     ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.6)';
     ctx.lineWidth = 0.03;
@@ -767,6 +774,35 @@ export class Renderer {
     ctx.quadraticCurveTo(0, matY + 0.14 - sq * 0.5, hw - 0.3, matY + 0.14);
     ctx.stroke();
     ctx.restore();
+    // where this bounce will peak: a dashed marker with a little up-arrow, fading as the ball gets there
+    if (e.mark > 0.05) {
+      const top = e.apexY + BALL_R;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, e.mark * 1.3);
+      ctx.setLineDash([0.25, 0.18]);
+      ctx.lineCap = 'butt';
+      ctx.strokeStyle = 'rgba(45,42,38,0.55)';
+      ctx.lineWidth = 0.18;
+      ctx.beginPath();
+      ctx.moveTo(e.apexX - 1.4, top);
+      ctx.lineTo(e.apexX + 1.4, top);
+      ctx.stroke();
+      ctx.strokeStyle = `rgb(255,${Math.round(200 + 40 * c)},120)`;
+      ctx.lineWidth = 0.1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fff3c4';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.04;
+      ctx.beginPath();
+      ctx.moveTo(e.apexX - 0.16, top + 0.1);
+      ctx.lineTo(e.apexX, top + 0.34);
+      ctx.lineTo(e.apexX + 0.16, top + 0.1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   /** wind zone: a faint tinted box with streaks drifting downwind; everything fades with the gust */

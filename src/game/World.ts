@@ -19,7 +19,11 @@ export type Ent =
   | { kind: 'bridge'; planks: pl.Body[]; plankW: number; x0: number; x1: number; y: number }
   | { kind: 'pendulum'; body: pl.Body; anchor: P; length: number; radius: number }
   | { kind: 'sign'; x: number; y: number; text: string }
-  | { kind: 'trampoline'; x: number; y: number; width: number; power: number; squish: number }
+  | {
+      kind: 'trampoline'; x: number; y: number; width: number; power: number; squish: number;
+      /** visual only: last bounce strength 0..1, and the predicted apex marker (fades with `mark`) */
+      charge: number; apexX: number; apexY: number; mark: number;
+    }
   | { kind: 'boost'; x: number; y: number; width: number; dir: 1 | -1; power: number; flash: number }
   | { kind: 'loop'; x: number; y: number; r: number; cx: number; cy: number; phase: 'A' | 'B' }
   | { kind: 'bumper'; x: number; y: number; r: number; power: number; hit: number }
@@ -330,7 +334,7 @@ export class GameWorld {
         break;
       case 'trampoline': {
         const width = o.width ?? 3;
-        const ent = { kind: 'trampoline' as const, x: o.x, y: o.y, width, power: o.power ?? 14, squish: 0 };
+        const ent = { kind: 'trampoline' as const, x: o.x, y: o.y, width, power: o.power ?? 14, squish: 0, charge: 0, apexX: o.x, apexY: o.y, mark: 0 };
         this.ground.createFixture({
           shape: pl.Box(width / 2, 0.3, pl.Vec2(o.x, o.y + 0.3)),
           friction: 0.6,
@@ -459,6 +463,10 @@ export class GameWorld {
         e.body.setLinearVelocity(pl.Vec2((tx - p.x) / dt, (ty - p.y) / dt));
       } else if (e.kind === 'mushroom' || e.kind === 'trampoline') {
         e.squish *= Math.exp(-dt * 8);
+        if (e.kind === 'trampoline') {
+          e.mark *= Math.exp(-dt * 1.1);
+          e.charge *= Math.exp(-dt * 0.35);
+        }
       } else if (e.kind === 'boost') {
         e.flash *= Math.exp(-dt * 4);
       } else if (e.kind === 'bumper') {

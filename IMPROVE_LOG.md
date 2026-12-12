@@ -140,3 +140,7 @@ A new skill: trampoline pumping. Each bounce returns 1.12× the fall speed, so b
 - One gate was TOO_EASY (16 replays), so the second gate was added.
 - The high gem was moved onto the drifting pumped arc and confirmed collectable.
 Verified: build ✓ · verify 16/16 ✓ · check 16: OK (learner 3/3, replays [106, 82, 3388], hold→ fails x=13.0, casual 0/40) · margin 33% (±0.1 s) · bot run 5/7 gems; the high gem (extra pumping) and back gem confirmed reachable
+
+## 2026-12-12 · effects · Trampoline pump feedback: apex marker and mat glow
+Each trampoline bounce now shows a dashed marker with a small up-arrow at the height the ball will peak, fading as it gets there. The mat warms from orange to glowing yellow as the bounce strength builds and cools when you leave. On Spring Yard you can now *see* when a bounce will clear the wall instead of guessing. The state is visual only (charge / apexX / apexY / mark on the trampoline ent, set on the bounce event; the sim never reads it). The first predictions ran 0.15–0.19 m high: the fixed-step integration peaks at ~96.5% of the ideal v²/2g. With that factor applied, prediction matches actual within 0.01 m (4.15/4.14, 4.97/4.96, 5.86/5.86).
+Verified: build ✓ · tsc ✓ · verify 16/16 ✓ · browser: marker and glow render on L16, predicted vs actual apex measured, no console errors
