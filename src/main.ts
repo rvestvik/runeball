@@ -1,5 +1,5 @@
 import './ui/style.css';
-import { Game } from './game/Game';
+import { Game, starsFor } from './game/Game';
 import { Input } from './input/Input';
 import { Sfx } from './audio/Sfx';
 import { LEVELS } from './levels';
@@ -37,7 +37,6 @@ const fmt = (t: number) => {
   const s = t - m * 60;
   return `${m}:${s.toFixed(1).padStart(4, '0')}`;
 };
-const starsFor = (gems: number, total: number) => 1 + (gems >= Math.ceil(total / 2) ? 1 : 0) + (gems >= total ? 1 : 0);
 
 const screens = ['title', 'levels', 'pause', 'win'] as const;
 type Screen = (typeof screens)[number] | null;

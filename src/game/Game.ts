@@ -16,6 +16,13 @@ const TRAMP_VX = 12;
 
 export type Mode = 'demo' | 'play' | 'paused' | 'won';
 
+/** 1 star for finishing, +1 for half the gems, +1 for all of them */
+export const starsFor = (gems: number, total: number) => 1 + (gems >= Math.ceil(total / 2) ? 1 : 0) + (gems >= total ? 1 : 0);
+/** gems picked up within this many seconds of each other chain into a rising chime */
+const GEM_COMBO_GAP = 1.6;
+/** seconds between the extra win bursts for the 2nd and 3rd star */
+const STAR_BURST_GAP = 0.45;
+
 export interface GameHooks {
   onHud(time: number, gems: number, gemTotal: number): void;
   onWin(time: number, gems: number, gemTotal: number): void;
@@ -57,6 +64,10 @@ export class Game {
   private trail: { x: number; y: number }[] = [];
   private rollDust = 0;
   private winTimer = 0;
+  private winStars = 0;
+  // feedback only (sound pitch), never read by the physics
+  private gemCombo = 0;
+  private lastGemT = -99;
   private demoT = 0;
   private mushroomCd = 0;
   private trampCd = 0;
@@ -109,6 +120,9 @@ export class Game {
     this.gems = 0;
     this.deadTimer = 0;
     this.winTimer = 0;
+    this.winStars = 0;
+    this.gemCombo = 0;
+    this.lastGemT = -99;
     this.trail = [];
     this.mode = mode;
     this.demoT = 0;
@@ -216,7 +230,9 @@ export class Game {
           if (ev.ent.taken) break;
           ev.ent.taken = true;
           this.gems++;
-          this.sfx.gem();
+          this.gemCombo = this.runTime - this.lastGemT < GEM_COMBO_GAP ? this.gemCombo + 1 : 0;
+          this.lastGemT = this.runTime;
+          this.sfx.gem(this.gemCombo);
           this.particles.sparkle(ev.ent.x, ev.ent.y, 14, '#b8f2ff', 4);
           this.particles.ring(ev.ent.x, ev.ent.y, '#b8f2ff');
           break;
@@ -326,7 +342,20 @@ export class Game {
     }
 
     if (this.mode === 'won') {
+      const prevT = this.winTimer;
       this.winTimer += dt;
+      // one extra burst + chime per star beyond the first
+      for (let k = 1; k < this.winStars; k++) {
+        const at = STAR_BURST_GAP * k;
+        if (prevT < at && this.winTimer >= at) {
+          const [sx, sy] = w.level.star;
+          this.sfx.starChime(k);
+          this.particles.confetti(sx, sy + 0.5, 45 + 25 * k);
+          this.particles.ring(sx, sy, k === 2 ? '#ffd23f' : '#fff6a8');
+          this.particles.sparkle(sx, sy, 18, k === 2 ? '#ffd23f' : '#fff6a8', 6 + 2 * k);
+          this.cam.shake = 0.08 * k;
+        }
+      }
       // ball celebrates: float toward the star
       const [sx, sy] = w.level.star;
       const p = ball.getPosition();
@@ -401,6 +430,7 @@ export class Game {
   private win() {
     if (this.mode !== 'play') return;
     this.mode = 'won';
+    this.winStars = starsFor(this.gems, this.world.gemTotal);
     const [sx, sy] = this.world.level.star;
     this.sfx.win();
     this.particles.confetti(sx, sy, 90);

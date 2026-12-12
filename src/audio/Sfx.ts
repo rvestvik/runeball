@@ -121,9 +121,19 @@ export class Sfx {
     this.noise(0.35, 0.3, 3000);
     this.tone(220, 880, 0.3, 'sawtooth', 0.06);
   }
-  gem() {
-    this.tone(1046, 1046, 0.09, 'triangle', 0.18);
-    this.tone(1568, 1568, 0.18, 'triangle', 0.18, 0.07);
+  /** combo: gems chained in quick succession climb in whole tones (capped at an octave + a bit) */
+  gem(combo = 0) {
+    const k = 2 ** ((Math.min(combo, 7) * 2) / 12);
+    this.tone(1046 * k, 1046 * k, 0.09, 'triangle', 0.18);
+    this.tone(1568 * k, 1568 * k, 0.18, 'triangle', 0.18, 0.07);
+    if (combo >= 3) this.tone(2093 * k, 2093 * k, 0.12, 'sine', 0.06, 0.12);
+  }
+  /** win: a bell for the 2nd (k = 1) and 3rd (k = 2) star */
+  starChime(k: number) {
+    const f = k === 2 ? 1568 : 1318;
+    this.tone(f, f, 0.5, 'triangle', 0.2);
+    this.tone(f * 2, f * 2, 0.35, 'sine', 0.07, 0.01);
+    this.tone(f * 1.5, f * 1.5, 0.4, 'triangle', 0.08, 0.08);
   }
   checkpoint() {
     [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.15, 'square', 0.06, i * 0.07));
