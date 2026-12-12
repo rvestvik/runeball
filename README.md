@@ -4,7 +4,7 @@ A 2D physics side-scroller with no jump button: you only control the ball's mome
 
 - **Physics:** [Planck.js](https://piqnt.com/planck.js/) (Box2D). The ball really rolls, driven by torque and friction.
 - **Controls:** ← → / A D build momentum (hold the opposite way to brake) · R restart · Esc pause. Touch buttons ◀ ▶ appear on phones and tablets.
-- **Levels:** 18 levels in `src/levels/index.ts`, built with the `surf()` / `island()` / `block()` helpers (`curve`, `easeIn` for ramp lips, `easeOut` for landings, `notch` for flush trampolines). They span 40+ m of height, with ski-jump flights of about 30 m.
+- **Levels:** 19 levels in `src/levels/index.ts`, built with the `surf()` / `island()` / `block()` helpers (`curve`, `easeIn` for ramp lips, `easeOut` for landings, `notch` for flush trampolines). They span 40+ m of height, with ski-jump flights of about 30 m.
 - **Toys:** loop-the-loops, trampolines (return 1.12× your fall speed), boost pads, ice (`style: 'ice'`, no brakes), mushrooms, movers, seesaws, bridges, pendulums, gusting wind zones, pinball bumpers, conveyor belts, sticky mud (drags you to a crawl and swallows bounces). The camera zooms out with speed and height.
 
 ```bash

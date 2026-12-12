@@ -669,4 +669,33 @@ const level18: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18];
+// 19: trampoline + wind. The spike pit is wider than any trampoline arc (launches cap at |vx| 12), but a
+// tailwind band blows from 7 m up over the pit: pump in the still air over the mat until the bounces
+// reach it, then drift off the top of a bounce and let the wind carry you across.
+const level19: LevelDef = {
+  name: 'Kite Yard',
+  subtitle: 'Pump into the wind',
+  theme: 'sky',
+  start: [1, 0.6],
+  star: [70, 0.6],
+  bounds: { x0: -8, x1: 78 },
+  killY: -14,
+  terrain: [
+    surf(-14, 0).to(5, 0).notch(9, 6).to(13, 0).to(13.2, -6).to(40, -6).to(40.2, 0).to(85, 0).solid(-30),
+  ],
+  objects: [
+    { type: 'trampoline', x: 9, y: -0.6, width: 6 },
+    { type: 'spikes', x: 26.6, y: -6, width: 26.8 },
+    { type: 'wind', x0: 13, x1: 40, y0: 7, y1: 19, force: 20 },
+    { type: 'sign', x: 2.5, y: 0, text: 'pump high, ride the wind →' },
+    { type: 'gem', x: 8.5, y: 8.9 },
+    { type: 'gem', x: 23.2, y: 10.3 },
+    { type: 'gem', x: 35.7, y: 5.8 },
+    { type: 'gem', x: 54.2, y: 4.2 },
+    // off the line: behind the start, and up in the jet stream
+    { type: 'gem', x: -5, y: 0.6 },
+    { type: 'gem', x: 25, y: 11.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19];

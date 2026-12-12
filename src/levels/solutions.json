@@ -126,6 +126,13 @@
       "time": 18.27,
       "deaths": 2,
       "verdict": "OK"
+    },
+    "Kite Yard": {
+      "hash": "7ca107b3",
+      "plan": "N5 L1 R1 N3 R8 L1 R1 L5 R1 L6 N42 R1 N1 R9 N1 R5 N1 R1 N5 R8 N9",
+      "time": 11.43,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }
