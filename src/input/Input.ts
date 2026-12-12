@@ -9,7 +9,9 @@ export class Input {
   constructor() {
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
-      if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault();
+      // keep arrows/space from scrolling, but let space press a focused menu button
+      const onButton = document.activeElement instanceof HTMLButtonElement;
+      if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k) || (k === ' ' && !onButton)) e.preventDefault();
       if (e.repeat) return;
       this.keys.add(k);
       if (k === 'escape' || k === 'p') this.onPause();

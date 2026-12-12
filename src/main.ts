@@ -46,6 +46,18 @@ function show(s: Screen) {
   $('hud').classList.toggle('hidden', !playing);
   $('touch').classList.toggle('hidden', !(s === null && isTouch));
   document.body.classList.toggle('playing', playing);
+  if (s === 'title' || s === 'pause' || s === 'win') {
+    if (keyboardUser) focusPrimary(s);
+  } else if (s === null) (document.activeElement as HTMLElement | null)?.blur?.();
+}
+
+/** whether the last input was a key (menus then focus their main button; mouse/touch users get no ring) */
+let keyboardUser = false;
+window.addEventListener('keydown', () => (keyboardUser = true), true);
+window.addEventListener('pointerdown', () => (keyboardUser = false), true);
+const PRIMARY = { title: 'btn-play', pause: 'btn-resume', win: 'btn-next' } as const;
+function focusPrimary(s: keyof typeof PRIMARY) {
+  $(PRIMARY[s]).focus();
 }
 
 // ---------- setup ----------
@@ -209,34 +221,20 @@ input.onRestart = () => {
   if (game.mode === 'play' || game.mode === 'paused' || game.mode === 'won') startLevel(game.levelIndex);
 };
 
-// level select: arrow keys move between cards (by screen position, so it follows the grid's
-// column count at any width), Enter / Space start the focused level, Escape goes back
-function levelGridKeys(e: KeyboardEvent) {
-  const cards = [...$('level-grid').children] as HTMLElement[];
-  if (e.key === 'Escape') {
-    sfx.click();
-    show('title');
-    $('btn-levels').focus();
-    return;
-  }
-  const dirs: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-  const d = dirs[e.key];
-  if (!d) return;
-  e.preventDefault();
-  const cur = cards.indexOf(document.activeElement as HTMLElement);
-  if (cur < 0) {
-    cards[nextLevel()]?.focus();
-    return;
-  }
-  const rect = (el: HTMLElement) => el.getBoundingClientRect();
-  const c = rect(cards[cur]);
+// arrow keys move focus to the nearest control in that direction (by screen position, so it
+// follows the level grid's column count at any width)
+const DIRS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+function moveFocus(items: HTMLElement[], d: [number, number], wrap: boolean): boolean {
+  const cur = items.indexOf(document.activeElement as HTMLElement);
+  if (cur < 0) return false;
+  const c = items[cur].getBoundingClientRect();
   const cx = c.left + c.width / 2;
   const cy = c.top + c.height / 2;
   let best: HTMLElement | null = null;
   let bestScore = Infinity;
-  for (const el of cards) {
-    if (el === cards[cur]) continue;
-    const r = rect(el);
+  for (const el of items) {
+    if (el === items[cur]) continue;
+    const r = el.getBoundingClientRect();
     const dx = r.left + r.width / 2 - cx;
     const dy = r.top + r.height / 2 - cy;
     // must lie in the pressed direction; prefer the nearest, strongly penalising sideways drift
@@ -250,11 +248,40 @@ function levelGridKeys(e: KeyboardEvent) {
     }
   }
   // left/right wrap through the list order at row ends
-  if (!best && d[1] === 0) best = cards[(cur + d[0] + cards.length) % cards.length];
-  if (best) {
-    best.focus();
+  if (!best && wrap && d[1] === 0) best = items[(cur + d[0] + items.length) % items.length];
+  if (!best) return false;
+  best.focus();
+  sfx.click();
+  return true;
+}
+
+// level select: arrows move between cards, Enter / Space start the focused level, Escape goes back
+function levelGridKeys(e: KeyboardEvent) {
+  const cards = [...$('level-grid').children] as HTMLElement[];
+  if (e.key === 'Escape') {
     sfx.click();
+    show('title');
+    $('btn-levels').focus();
+    return;
   }
+  const d = DIRS[e.key];
+  if (!d) return;
+  e.preventDefault();
+  if (!cards.includes(document.activeElement as HTMLElement)) cards[nextLevel()]?.focus();
+  else moveFocus(cards, d, true);
+}
+
+// title / pause / win panels: arrows move between their buttons (held keys from play are ignored)
+function panelKeys(e: KeyboardEvent, id: 'title' | 'pause' | 'win') {
+  const d = DIRS[e.key];
+  if (!d || e.repeat) return;
+  const buttons = [...$(id).querySelectorAll<HTMLElement>('button')];
+  if (!buttons.includes(document.activeElement as HTMLElement)) {
+    keyboardUser = true;
+    focusPrimary(id);
+    return;
+  }
+  moveFocus(buttons, d, false);
 }
 
 // keyboard shortcut from menus
@@ -262,6 +289,14 @@ window.addEventListener('keydown', (e) => {
   if (!$('levels').classList.contains('hidden')) {
     levelGridKeys(e);
     return;
+  }
+  for (const id of ['title', 'pause', 'win'] as const) {
+    if ($(id).classList.contains('hidden')) continue;
+    if (id === 'win' && e.key === 'Escape') {
+      openLevels();
+      return;
+    }
+    panelKeys(e, id);
   }
   if (e.key !== 'Enter') return;
   // a focused button handles Enter itself; the shortcut is only for when nothing is focused
