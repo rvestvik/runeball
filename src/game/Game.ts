@@ -342,6 +342,10 @@ export class Game {
           this.cam.shake = Math.max(this.cam.shake, 0.25);
           break;
         }
+        case 'glassTap':
+          this.sfx.glassTap(ev.k);
+          this.particles.sparkle(ev.ent.cx, ev.ent.cy, 3 + Math.round(ev.k * 6), '#e8f8ff', 2);
+          break;
         case 'hazard':
           this.die(ev.water);
           break;

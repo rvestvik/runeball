@@ -198,3 +198,7 @@ New object `{ type: 'glass', x, y, width, height, strength? }`: a solid pane tha
 - Floor 9 / 10 gave margins of 30% / 22%; 11 gives 50% with no tight spots, and full speed still breaks the floor.
 - The pane was too pale and thin to read and the sign overlapped it, so the pane is now 0.7 m and tinted, and the sign has moved.
 Verified: build ✓ · tsc ✓ · verify 20/20 ✓ · check 20: OK (learner 3/3, replays [229, 238, 46], hold→ fails x=16.1, casual 0/40) · margin 50% · gems: bot 4/6, both hill gems reachable · browser: pane, break and glass floor render, no console errors
+
+## 2026-12-12 · effects · Glass cracks show how close you came
+A soft hit on glass used to only flash it, so you couldn't tell a near miss from a feeble bump. Now each fresh knock plays a clear "tink", with a dry crackle once it's past half strength, and sparks fly from the contact point. The pane keeps a crack pattern: rays from the hardest knock so far, more and longer the closer it came to breaking, plus a chipped ring past ~65%. The pattern is drawn dark under white so it reads on pale glass. The crack state (`crack`, `cx`, `cy`) lives on the ent but is only drawn; the sim never reads it. Taps are de-duplicated by the existing `hit` flash so a ball resting against a pane doesn't spam them.
+Verified: build ✓ · tsc ✓ · verify 20/20 ✓ · browser: L20 holding → into the 14.5 pane gives crack 0.74, rays + ring visible at the contact point, no console errors

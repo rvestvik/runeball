@@ -203,6 +203,11 @@ export class Sfx {
     this.noise(0.25, 0.18, 1200);
     [1500, 2100, 1750].forEach((f, i) => this.tone(f, f * 0.9, 0.08, 'triangle', 0.05, 0.05 + i * 0.05));
   }
+  glassTap(k: number) {
+    // a clear tink, with a dry crackle that grows as the hit nears breaking strength
+    this.tone(2300 + 600 * k, 2200, 0.09, 'sine', 0.07 + 0.06 * k);
+    if (k > 0.5) this.noise(0.05 + 0.08 * k, 0.12 * k, 4500);
+  }
   glass(speed: number) {
     // a bright smash: a high noise burst, then a scatter of falling tinkles
     const v = Math.min(1, speed / 20);

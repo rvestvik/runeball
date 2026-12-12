@@ -33,7 +33,9 @@ export type Ent =
   | { kind: 'bumper'; x: number; y: number; r: number; power: number; hit: number }
   | { kind: 'conveyor'; body: pl.Body; x: number; y: number; width: number; speed: number }
   | { kind: 'mud'; x: number; y: number; width: number }
-  | { kind: 'glass'; body: pl.Body; x: number; y: number; width: number; height: number; strength: number; broken: boolean; brokeAt: number; hit: number }
+  | { kind: 'glass'; body: pl.Body; x: number; y: number; width: number; height: number; strength: number; broken: boolean; brokeAt: number; hit: number;
+      /** visual only: hardest soft hit so far (0..1 of strength) and where it landed, for the crack pattern */
+      crack: number; cx: number; cy: number }
   | { kind: 'wind'; x0: number; x1: number; y0: number; y1: number; force: number; period: number; on: number; phase: number; level: number };
 
 export type LoopPart = 'in' | 'main' | 'out';
@@ -63,6 +65,7 @@ export type WorldEvent =
   | { type: 'mushroom'; ent: Extract<Ent, { kind: 'mushroom' }>; vx: number }
   | { type: 'bumper'; ent: Extract<Ent, { kind: 'bumper' }> }
   | { type: 'glass'; ent: Extract<Ent, { kind: 'glass' }>; vx: number; vy: number; nx: number; ny: number }
+  | { type: 'glassTap'; ent: Extract<Ent, { kind: 'glass' }>; k: number }
   | { type: 'trampoline'; ent: Extract<Ent, { kind: 'trampoline' }>; vx: number; vy: number };
 
 interface Interp {
@@ -336,7 +339,7 @@ export class GameWorld {
         const body = pw.createBody({ type: 'static', position: pl.Vec2(o.x, o.y + o.height / 2) });
         const ent = {
           kind: 'glass' as const, body, x: o.x, y: o.y, width: o.width, height: o.height,
-          strength: o.strength ?? 13, broken: false, brokeAt: 0, hit: 0,
+          strength: o.strength ?? 13, broken: false, brokeAt: 0, hit: 0, crack: 0, cx: o.x, cy: o.y + o.height / 2,
         };
         body.createFixture({ shape: pl.Box(o.width / 2, o.height / 2), friction: 0.4, userData: { kind: 'glass', ent } satisfies FxTag });
         this.ents.push(ent);
@@ -471,7 +474,19 @@ export class GameWorld {
       c.setEnabled(false);
       this.shattered.push(e);
       this.events.push({ type: 'glass', ent: e, vx: v.x, vy: v.y, nx: n.x, ny: n.y });
-    } else if (vn > 4) e.hit = Math.max(e.hit, Math.min(1, vn / e.strength));
+    } else if (vn > 4) {
+      const k = Math.min(0.95, vn / e.strength);
+      // a fresh knock (not the same contact pressing on): tap sound, and the cracks grow if it was harder
+      if (e.hit < 0.15) this.events.push({ type: 'glassTap', ent: e, k });
+      e.hit = Math.max(e.hit, k);
+      if (k > e.crack) {
+        const p = this.ball.getPosition();
+        e.crack = k;
+        // contact point: the ball centre clamped to the pane
+        e.cx = Math.max(e.x - e.width / 2, Math.min(e.x + e.width / 2, p.x));
+        e.cy = Math.max(e.y, Math.min(e.y + e.height, p.y));
+      }
+    }
   }
 
   private updateLoops() {

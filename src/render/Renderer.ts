@@ -980,6 +980,38 @@ export class Renderer {
       ctx.lineTo(ax + 0.6, ay + 0.35);
       ctx.stroke();
     }
+    // cracks: rays from the hardest knock so far, longer and more numerous the closer it came to breaking
+    if (e.crack > 0.3) {
+      const k = (e.crack - 0.3) / 0.65;
+      const rays = 3 + Math.round(k * 5);
+      const len = 0.4 + k * Math.max(w, h) * 0.45;
+      ctx.beginPath();
+      for (let i = 0; i < rays; i++) {
+        let a = (i / rays) * Math.PI * 2 + hash(e.x * 3 + i) * 0.8;
+        let x = e.cx;
+        let y = e.cy;
+        ctx.moveTo(x, y);
+        const segs = 3;
+        for (let sgi = 0; sgi < segs; sgi++) {
+          a += (hash(e.y * 5 + i * 7 + sgi) - 0.5) * 0.9;
+          x += (Math.cos(a) * len) / segs;
+          y += (Math.sin(a) * len) / segs;
+          ctx.lineTo(x, y);
+        }
+      }
+      // a ring of chips around the impact once it is close
+      if (k > 0.5) {
+        ctx.moveTo(e.cx + 0.12 + 0.12 * k, e.cy);
+        ctx.arc(e.cx, e.cy, 0.12 + 0.12 * k, 0, Math.PI * 2);
+      }
+      // dark under white so the cracks read on the pale glass
+      ctx.strokeStyle = 'rgba(30,70,100,0.65)';
+      ctx.lineWidth = 0.07;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      ctx.lineWidth = 0.035;
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
