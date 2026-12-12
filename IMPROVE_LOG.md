@@ -36,3 +36,7 @@ Verified: build ✓ · verify 8/8 ✓ · browser: level 8 calm/pre-gust/full gus
 Profiled both sides. Browser rendering costs only ~1.3 ms/frame (terrain 0.4 ms), so it isn't a bottleneck. The headless sim the learner runs is ~90% planck. Game-side waste was in particles: nothing expires them headless, so the list sat at its 900 cap and every spawn (star sparkles every 4th step, dust) did an O(n) `shift()`. Particles now have an `enabled` flag, off for canvas-less games, and the ball trail is only kept when there is a renderer.
 Measured (10× all saved solutions, 105,610 steps): 107k → 111k steps/s (+3.5%). Remaining cost is planck (revolute joints ~12%, solver, TOI), which can't change without altering physics.
 Verified: build ✓ · verify 8/8 ✓ (identical times/deaths) · browser: particles and trail still active
+
+## 2026-12-12 · polish · Newly added levels unlock for finished saves; best times on level cards
+Bug: winning stored `unlocked = min(LEVELS.length-1, i+1)`, so a save that had beaten every level kept levels appended later (7, 8, …) locked forever. `unlocked` is now uncapped (clamped only where it's used as an index, via `nextLevel()`), and on load any save whose furthest-unlocked level already has a best result is moved forward and re-saved. Level cards also show your best time, or "new!" on an unlocked level you haven't beaten.
+Verified: build ✓ · verify 8/8 ✓ · browser: faked a 6-level "all beaten" save → level 7 unlocked ("new!"), 8 locked, times shown, repair persisted (unlocked 5→6); the original save was restored afterwards

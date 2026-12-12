@@ -21,6 +21,14 @@ function loadProgress(): Progress {
 }
 const progress = loadProgress();
 const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
+// `unlocked` used to be capped at the last level, so a save that had beaten every level kept
+// newly added levels locked: unlock past any level that already has a best result
+if (progress.best[progress.unlocked]) {
+  while (progress.best[progress.unlocked]) progress.unlocked++;
+  save();
+}
+/** next level to play: the furthest unlocked one, clamped to the levels that exist */
+const nextLevel = () => Math.min(progress.unlocked, LEVELS.length - 1);
 
 // ---------- helpers ----------
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -78,7 +86,8 @@ const game = new Game($<HTMLCanvasElement>('game'), input, sfx, {
     const prev = progress.best[i];
     const isBest = !prev || stars > prev.stars || (stars === prev.stars && time < prev.time);
     if (isBest) progress.best[i] = { stars, time, gems };
-    progress.unlocked = Math.max(progress.unlocked, Math.min(LEVELS.length - 1, i + 1));
+    // not capped at the last level, so levels added later open up for players who beat everything
+    progress.unlocked = Math.max(progress.unlocked, i + 1);
     save();
     clearTimeout(winTimer);
     winTimer = window.setTimeout(() => {
@@ -115,11 +124,12 @@ function buildLevelGrid() {
   LEVELS.forEach((lv, i) => {
     const b = document.createElement('button');
     const locked = i > progress.unlocked;
-    const stars = progress.best[i]?.stars ?? 0;
+    const best = progress.best[i];
+    const stars = best?.stars ?? 0;
     b.className = `lvl t-${lv.theme}${locked ? ' locked' : ''}`;
     b.innerHTML = `<span class="num">${i + 1}</span><span class="name">${lv.name}</span><span class="mini-stars">${[0, 1, 2]
       .map((k) => (k < stars ? '<b>★</b>' : '★'))
-      .join('')}</span>`;
+      .join('')}</span><span class="best-time">${best ? fmt(best.time) : locked ? '' : 'new!'}</span>`;
     b.title = lv.subtitle;
     b.addEventListener('click', () => {
       if (locked) return;
@@ -132,7 +142,7 @@ function buildLevelGrid() {
 }
 
 function toTitle() {
-  game.load(LEVELS[Math.min(progress.unlocked, LEVELS.length - 1)], 0, 'demo');
+  game.load(LEVELS[nextLevel()], 0, 'demo');
   show('title');
 }
 
@@ -140,7 +150,7 @@ function openLevels() {
   sfx.unlock();
   sfx.click();
   buildLevelGrid();
-  if (game.mode !== 'demo') game.load(LEVELS[Math.min(progress.unlocked, LEVELS.length - 1)], 0, 'demo');
+  if (game.mode !== 'demo') game.load(LEVELS[nextLevel()], 0, 'demo');
   show('levels');
 }
 
@@ -148,8 +158,7 @@ function openLevels() {
 $('btn-play').addEventListener('click', () => {
   sfx.unlock();
   sfx.click();
-  const next = Object.keys(progress.best).length === 0 ? 0 : progress.unlocked;
-  startLevel(next);
+  startLevel(Object.keys(progress.best).length === 0 ? 0 : nextLevel());
 });
 $('btn-levels').addEventListener('click', openLevels);
 $('btn-levels-back').addEventListener('click', () => {

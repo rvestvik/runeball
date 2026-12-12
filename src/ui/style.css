@@ -336,6 +336,15 @@ body.playing #btn-mute {
 .lvl .mini-stars b {
   color: var(--yellow);
 }
+.lvl .best-time {
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 15px;
+  color: #fff;
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+  font-variant-numeric: tabular-nums;
+}
 .lvl.locked {
   filter: grayscale(0.9) brightness(0.85);
   cursor: not-allowed;
