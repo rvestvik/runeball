@@ -24,6 +24,7 @@ npm run bot -- verify         # replay every saved solution (src/levels/solution
 npm run bot -- play 7 "R20 N5 L3"   # replay a plan: R/N/L runs of 0.1 s; after the plan it holds right
 npm run bot -- trace 7 --from 80 --to 130   # replay (saved plan by default) and print positions, deaths, gems
 npm run bot -- quick all      # fast baselines only: hold→, casual wins, and where naive play gets stuck
+npm run bot -- margin all     # forgiveness of each saved line: input changes nudged ±0.1/0.2 s, % that still win
 ```
 
 A level is **OK** when the learner beats it but naive play doesn't: holding → must fail, random "casual" play must win less than 15% of the time, and the learner must need at least 25 replays. Levels marked `tutorial` may be easy.

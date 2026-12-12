@@ -8,6 +8,9 @@
 //                                                            deaths, gems and checkpoints (default: saved plan)
 //   quick  <n|all>                                           hold→ and casual-play baselines only (no learner):
 //                                                            a fast first look while tuning a level
+//   margin <n|all>                                           how forgiving the saved line is: every input change
+//                                                            nudged ±0.1 s / ±0.2 s, how many still win, and the
+//                                                            tight spots where both 0.1 s nudges fail
 //
 // Levels are numbered from 1 like the in-game HUD. Solutions live in src/levels/solutions.json.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -262,6 +265,51 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
     return 0;
   }
 
-  console.log(`usage: npm run bot -- <learn|check|verify|play|trace|quick> [level|all] [--budget N] [--seed N] [--seeds N] [--polish N] [--no-save]`);
+  if (cmd === 'margin') {
+    for (const i of levelsFor(pos[1])) {
+      const lv = LEVELS[i];
+      const text = store.levels[lv.name]?.plan;
+      if (text === undefined) {
+        console.log(`? ${i + 1} · ${lv.name}: no saved solution`);
+        continue;
+      }
+      const plan = decodePlan(text);
+      if (!runPlan(lv, plan).won) {
+        console.log(`✗ ${i + 1} · ${lv.name}: saved solution no longer wins`);
+        continue;
+      }
+      // change points: where the action differs from the previous one; the plan's end counts too,
+      // since the ball then holds right
+      const acts = [...plan, 1 as const];
+      const cuts: number[] = [];
+      for (let k = 1; k < acts.length; k++) if (acts[k] !== acts[k - 1]) cuts.push(k);
+      // move the change point by d chunks: later = the earlier action runs on, sooner = the later one starts early
+      const shifted = (cut: number, d: number) => {
+        const p = acts.slice();
+        if (d > 0) for (let k = cut; k < Math.min(p.length, cut + d); k++) p[k] = acts[cut - 1];
+        else for (let k = Math.max(0, cut + d); k < cut; k++) p[k] = acts[cut];
+        return p;
+      };
+      const wins = { 1: 0, 2: 0 };
+      const tight: string[] = [];
+      for (const cut of cuts) {
+        const ok: Record<number, boolean> = {};
+        for (const d of [-2, -1, 1, 2]) {
+          ok[d] = runPlan(lv, shifted(cut, d)).won;
+          if (ok[d]) wins[Math.abs(d) as 1 | 2]++;
+        }
+        if (!ok[-1] && !ok[1]) tight.push(`${fmt(cut / 10)}s`);
+      }
+      const n = cuts.length * 2;
+      const pct = (w: number) => `${Math.round((100 * w) / Math.max(1, n))}%`;
+      console.log(
+        `${tight.length ? '!' : '·'} ${i + 1} · ${lv.name}: ${cuts.length} input changes · ±0.1s wins ${pct(wins[1])} · ±0.2s wins ${pct(wins[2])}` +
+          (tight.length ? ` · tight at ${tight.slice(0, 6).join(', ')}${tight.length > 6 ? ' …' : ''}` : ''),
+      );
+    }
+    return 0;
+  }
+
+  console.log(`usage: npm run bot -- <learn|check|verify|play|trace|quick|margin> [level|all] [--budget N] [--seed N] [--seeds N] [--polish N] [--no-save]`);
   return cmd ? 1 : 0;
 }
