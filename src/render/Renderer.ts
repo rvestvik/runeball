@@ -7,11 +7,15 @@ import { drawBackground, THEMES } from './background';
 import type { P, TerrainDef } from '../levels/types';
 
 const OUTLINE = '#2d2a26';
+const WIND_BUCKETS = 4;
 
 interface TerrainVis {
   path: Path2D;
   style: 'grass' | 'stone' | 'ice';
   topY: number;
+  /** horizontal extent, for culling */
+  minX: number;
+  maxX: number;
   runs: P[][];
   tufts: { x: number; y: number; a: number; h: number; c: number }[];
   flowers: { x: number; y: number; c: string; s: number }[];
@@ -183,6 +187,9 @@ export class Renderer {
 
   /** ground height under each wind zone's windsock (left edge, where the player approaches) */
   private sockY = new Map<Ent, number>();
+  private signW = new Map<string, number>();
+  /** reusable per-bucket streak lists for drawWind: [index, x, tail, len] × n */
+  private windPaths: number[][] = Array.from({ length: WIND_BUCKETS }, () => []);
 
   setWorld(world: GameWorld) {
     this.world = world;
@@ -235,7 +242,8 @@ export class Renderer {
         }
       }
     }
-    return { path, style: t.style ?? 'grass', topY: Math.max(...top.map((p) => p[1])), runs, tufts, flowers };
+    const xs = t.poly.map((p) => p[0]);
+    return { path, style: t.style ?? 'grass', topY: Math.max(...top.map((p) => p[1])), minX: Math.min(...xs), maxX: Math.max(...xs), runs, tufts, flowers };
   }
 
   render(world: GameWorld, cam: Camera, particles: Particles, ball: BallVis, alpha: number, time: number) {
@@ -256,13 +264,13 @@ export class Renderer {
 
     // behind-terrain items
     for (const e of world.ents) {
-      if (e.kind === 'sign') this.drawSign(e, ppm);
-      if (e.kind === 'checkpoint') this.drawCheckpoint(e, time);
+      if (e.kind === 'sign' && e.x > viewX0 - 8 && e.x < viewX1 + 8) this.drawSign(e, ppm);
+      if (e.kind === 'checkpoint' && e.x > viewX0 - 2 && e.x < viewX1 + 2) this.drawCheckpoint(e, time);
       if (e.kind === 'pendulum') this.drawPendulumRope(e, alpha);
     }
 
     // wind sits behind the terrain so it only reads in open air
-    for (const e of world.ents) if (e.kind === 'wind' && e.x1 > viewX0 && e.x0 < viewX1) this.drawWind(e, time);
+    for (const e of world.ents) if (e.kind === 'wind' && e.x1 > viewX0 && e.x0 < viewX1) this.drawWind(e, time, viewX0, viewX1);
     for (const e of world.ents) if (e.kind === 'loop') this.drawLoop(e, false);
     this.drawTerrain(time, viewX0, viewX1);
 
@@ -337,6 +345,7 @@ export class Renderer {
   private drawTerrain(time: number, x0: number, x1: number) {
     const ctx = this.ctx;
     for (const t of this.terrain) {
+      if (t.maxX < x0 || t.minX > x1) continue;
       // fill
       ctx.fillStyle = (t.style === 'stone' ? this.stone : t.style === 'ice' ? this.ice : this.dirt) ?? '#b5774a';
       ctx.fill(t.path);
@@ -688,7 +697,7 @@ export class Renderer {
   }
 
   /** wind zone: a faint tinted box with streaks drifting downwind; everything fades with the gust */
-  private drawWind(e: Extract<Ent, { kind: 'wind' }>, time: number) {
+  private drawWind(e: Extract<Ent, { kind: 'wind' }>, time: number, viewX0: number, viewX1: number) {
     const ctx = this.ctx;
     const w = e.x1 - e.x0;
     const h = e.y1 - e.y0;
@@ -708,26 +717,43 @@ export class Renderer {
     const n = Math.max(6, Math.round((w * h) / 9));
     const speed = 6 + Math.abs(e.force) * 0.6;
     ctx.lineCap = 'round';
+    // streaks are batched into a few opacity buckets (one path each, stroked twice) instead of
+    // two strokes per streak; streaks outside the view are skipped
+    const paths = this.windPaths;
+    for (let b = 0; b < WIND_BUCKETS; b++) paths[b].length = 0;
     for (let i = 0; i < n; i++) {
-      const r1 = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-      const r2 = (Math.sin(i * 78.233) * 12543.123) % 1;
-      const fy = e.y0 + 0.4 + Math.abs(r1) * (h - 0.8);
-      const len = 1.2 + Math.abs(r2) * 1.8;
+      const r1 = Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1);
+      const r2 = Math.abs((Math.sin(i * 78.233) * 12543.123) % 1);
+      const len = 1.2 + r2 * 1.8;
       const span = w + len * 2;
-      const t = (time * speed * (0.7 + Math.abs(r2) * 0.6) + Math.abs(r1) * span) % span;
+      const t = (time * speed * (0.7 + r2 * 0.6) + r1 * span) % span;
       const x = dir > 0 ? e.x0 - len + t : e.x1 + len - t;
-      const wob = Math.sin(time * 3 + i) * 0.12;
-      const op = (0.15 + 0.6 * lv) * (0.5 + Math.abs(r2) * 0.5);
       const tail = x - dir * len * (0.4 + 0.6 * lv);
-      // a soft blue under-stroke keeps white streaks readable on pale skies
-      for (const [col, lw] of [[`rgba(70,120,170,${op * 0.45})`, 0.16 + 0.06 * lv], [`rgba(255,255,255,${op})`, 0.07 + 0.05 * lv]] as const) {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = lw;
-        ctx.beginPath();
-        ctx.moveTo(x, fy + wob);
-        ctx.quadraticCurveTo(x - (dir * len) / 2, fy + wob + 0.15, tail, fy + wob);
-        ctx.stroke();
+      if (Math.max(x, tail) < viewX0 - 0.5 || Math.min(x, tail) > viewX1 + 0.5) continue;
+      paths[Math.min(WIND_BUCKETS - 1, Math.floor(r2 * WIND_BUCKETS))].push(i, x, tail, len);
+    }
+    for (let b = 0; b < WIND_BUCKETS; b++) {
+      const list = paths[b];
+      if (!list.length) continue;
+      ctx.beginPath();
+      for (let k = 0; k < list.length; k += 4) {
+        const i = list[k];
+        const x = list[k + 1];
+        const tail = list[k + 2];
+        const len = list[k + 3];
+        const r1 = Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1);
+        const fy = e.y0 + 0.4 + r1 * (h - 0.8) + Math.sin(time * 3 + i) * 0.12;
+        ctx.moveTo(x, fy);
+        ctx.quadraticCurveTo(x - (dir * len) / 2, fy + 0.15, tail, fy);
       }
+      const op = (0.15 + 0.6 * lv) * (0.5 + ((b + 0.5) / WIND_BUCKETS) * 0.5);
+      // a soft blue under-stroke keeps white streaks readable on pale skies
+      ctx.strokeStyle = `rgba(70,120,170,${(op * 0.45).toFixed(3)})`;
+      ctx.lineWidth = 0.16 + 0.06 * lv;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(255,255,255,${op.toFixed(3)})`;
+      ctx.lineWidth = 0.07 + 0.05 * lv;
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -1167,7 +1193,12 @@ export class Renderer {
     ctx.stroke();
     ctx.scale(1 / 22, -1 / 22);
     ctx.font = '600 22px Fredoka, "Baloo 2", system-ui, sans-serif';
-    const tw = ctx.measureText(e.text).width;
+    let tw = this.signW.get(e.text);
+    if (tw === undefined) {
+      tw = ctx.measureText(e.text).width;
+      // the web font may still be loading: only cache once it is in
+      if (document.fonts?.check?.(ctx.font) !== false) this.signW.set(e.text, tw);
+    }
     const bw = tw + 36;
     ctx.fillStyle = '#e8b878';
     ctx.lineWidth = 3;

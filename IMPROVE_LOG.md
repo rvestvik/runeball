@@ -85,3 +85,8 @@ Verified: build ✓ · verify 12/12 ✓ · check 12: OK (learner 3/3, replays [1
 ## 2026-12-12 · effects · Surface-aware impacts
 Landings now match the ground. Grass gives a cream puff with green flecks and a soft thud. Stone gives grey dust, grit and a sharp click. Ice gives a white puff, ice shards and a glassy tick, and rolling fast on ice leaves frost glints instead of dust. There's a new `debris` particle (chips that arc and fall) for impacts above ~7 m/s. Terrain fixtures carry their style as a visual-only tag (physics unchanged; only ice friction matters). The surface comes from contacts, with a short raycast fallback for impacts where the ball has already bounced clear. Both lookups run only when rendering.
 Verified: build ✓ · tsc ✓ · verify 12/12 ✓ · browser: drop tests on stone/ice (L4), grass (L1), ice (L9) pick the right palette, no console errors
+
+## 2026-12-12 · performance · Batched wind streaks, culled terrain and signs
+Profiled render() per draw method in the browser (watch(n), 300 frames). On Midnight Drift, wind was the top cost at 0.455 ms/frame: ~180 streaks × 2 strokes, each with a fresh rgba string. Streaks now go into 4 opacity buckets, one path per bucket stroked twice, and off-screen streaks are skipped; drawWind now costs <0.11 ms. Terrain pieces, signs and checkpoints are now culled to the view, and sign text widths are cached (once the web font has loaded).
+Measured render() mean, before → after: L11 1.95 → 1.57 ms (−20%), L4 1.23 → 1.10, L8 → 1.22; L6/L7 unchanged within the 0.1 ms timer resolution.
+Verified: build ✓ · tsc ✓ · verify 12/12 ✓ · browser: wind streaks and signs look unchanged, no console errors
