@@ -22,6 +22,13 @@ export const starsFor = (gems: number, total: number) => 1 + (gems >= Math.ceil(
 const GEM_COMBO_GAP = 1.6;
 /** seconds between the extra win bursts for the 2nd and 3rd star */
 const STAR_BURST_GAP = 0.45;
+/** impact particles per terrain look: a dust puff plus chips that arc and fall */
+const SURFACE_FX = {
+  grass: { dust: '#e9dcc0', chips: ['#6fbf4a', '#4e9a36', '#a3d96b', '#b5774a'] },
+  stone: { dust: '#d9d4cc', chips: ['#8d8a86', '#b8b3ab', '#6c6966'] },
+  ice: { dust: '#eef8ff', chips: ['#ffffff', '#cdeeff', '#9fd6f5'] },
+  none: { dust: '#e9dcc0', chips: ['#d8c9a8', '#b5a585'] },
+} as const;
 
 export interface GameHooks {
   onHud(time: number, gems: number, gemTotal: number): void;
@@ -333,8 +340,15 @@ export class Game {
         const ang = Math.atan2(dvy, dvx);
         this.ctrl.squash = Math.min(0.3, imp / 40);
         this.ctrl.squashAngle = ang;
-        this.sfx.land(imp);
-        this.particles.dust(p.x - Math.cos(ang) * BALL_R, p.y - Math.sin(ang) * BALL_R, Math.min(14, Math.floor(imp)), 0.6 + imp / 20);
+        const surf = this.renderer
+          ? (w.ballSurface() ?? w.surfaceAlong(p.x, p.y, -Math.cos(ang) * 1.5, -Math.sin(ang) * 1.5))
+          : null;
+        this.sfx.land(imp, surf);
+        const ix = p.x - Math.cos(ang) * BALL_R;
+        const iy = p.y - Math.sin(ang) * BALL_R;
+        const look = SURFACE_FX[surf ?? 'none'];
+        this.particles.dust(ix, iy, Math.min(14, Math.floor(imp)), 0.6 + imp / 20, look.dust);
+        if (imp > 7) this.particles.debris(ix, iy, Math.min(12, Math.floor(imp / 2)), 0.5 + imp / 30, look.chips);
         if (imp > 12) this.cam.shake = Math.min(0.35, imp / 60);
       }
       this.prevV = { x: v.x, y: v.y };
@@ -344,7 +358,9 @@ export class Game {
         this.rollDust += dt * Math.abs(v.x);
         if (this.rollDust > 1.5) {
           this.rollDust = 0;
-          this.particles.dust(p.x - Math.sign(v.x) * 0.3, p.y - BALL_R, 1, 0.6);
+          const look = SURFACE_FX[w.ballSurface() ?? 'none'];
+          if (look === SURFACE_FX.ice) this.particles.sparkle(p.x - Math.sign(v.x) * 0.3, p.y - BALL_R, 1, '#e8f7ff', 1.5);
+          else this.particles.dust(p.x - Math.sign(v.x) * 0.3, p.y - BALL_R, 1, 0.6, look.dust);
         }
       }
 

@@ -24,8 +24,11 @@ export type Ent =
 
 export type LoopPart = 'in' | 'main' | 'out';
 
+/** terrain look, for effects only (physics cares only about ice) */
+export type Surface = 'grass' | 'stone' | 'ice';
+
 export type FxTag =
-  | { kind: 'ground'; ice?: boolean }
+  | { kind: 'ground'; ice?: boolean; style?: Surface }
   | { kind: 'trampoline'; ent: Extract<Ent, { kind: 'trampoline' }> }
   | { kind: 'loop'; ent: Extract<Ent, { kind: 'loop' }>; part: LoopPart }
   | { kind: 'ball' }
@@ -78,7 +81,7 @@ export class GameWorld {
         shape: pl.Chain(pts, true),
         // friction mixes as sqrt(a·b) with the ball's 1.0, so ice ends up ≈ 0.03
         friction: ice ? 0.001 : 0.9,
-        userData: (ice ? { kind: 'ground', ice: true } : { kind: 'ground' }) satisfies FxTag,
+        userData: (ice ? { kind: 'ground', ice: true, style: 'ice' } : { kind: 'ground', style: t.style ?? 'grass' }) satisfies FxTag,
       });
     }
     // invisible side walls
@@ -465,6 +468,30 @@ export class GameWorld {
     const it = this.interp.find((i) => i.body === body);
     if (!it) return { x: p.x, y: p.y, a };
     return { x: it.px + (p.x - it.px) * alpha, y: it.py + (p.y - it.py) * alpha, a: it.pa + (a - it.pa) * alpha };
+  }
+
+  /** terrain style the ball is touching, if any (effects only) */
+  ballSurface(): Surface | null {
+    for (let ce = this.ball.getContactList(); ce; ce = ce.next) {
+      const c = ce.contact;
+      if (!c.isTouching()) continue;
+      const fa = c.getFixtureA();
+      const tag = tagOf(fa.getBody() === this.ball ? c.getFixtureB() : fa);
+      if (tag?.kind === 'ground') return tag.style ?? 'grass';
+    }
+    return null;
+  }
+
+  /** terrain style hit by a short ray from (x, y) along (dx, dy): for impacts where the ball has already bounced clear */
+  surfaceAlong(x: number, y: number, dx: number, dy: number): Surface | null {
+    let found: Surface | null = null;
+    this.pw.rayCast(pl.Vec2(x, y), pl.Vec2(x + dx, y + dy), (f, _p, _n, frac) => {
+      const tag = tagOf(f);
+      if (f.isSensor() || !tag || tag.kind !== 'ground') return -1;
+      found = tag.style ?? 'grass';
+      return frac;
+    });
+    return found;
   }
 
   /** returns ground normal if ball is touching a walkable surface */

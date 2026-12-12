@@ -38,6 +38,17 @@ export class Particles {
     }
   }
 
+  /** small chips kicked up from the ground that arc and fall: grass flecks, grit, ice shards */
+  debris(x: number, y: number, n: number, spread: number, colors: readonly string[]) {
+    if (!this.enabled) return;
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * (0.15 + 0.7 * Math.random());
+      const s = (2 + Math.random() * 4) * spread;
+      const life = 0.35 + Math.random() * 0.35;
+      this.add({ kind: 'confetti', x: x + (Math.random() - 0.5) * 0.5, y: y + 0.05, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, size: 0.06 + Math.random() * 0.07, color: colors[i % colors.length], rot: Math.random() * 6, vr: (Math.random() - 0.5) * 24, g: -22 });
+    }
+  }
+
   sparkle(x: number, y: number, n: number, color = '#fff6a8', speed = 3) {
     if (!this.enabled) return;
     for (let i = 0; i < n; i++) {
