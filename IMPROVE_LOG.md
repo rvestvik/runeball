@@ -27,3 +27,7 @@ Note: weaker wind (−14) leaked, since a faster run-in powered through. The des
 ## 2026-12-12 · new-level · 8 Gale Cliffs
 Two jumps that are too long to clear on your own. A tailwind (+16) gusts over each gap, every 7 s with 25% on and every 5 s with 30% on, so you have to time the launch to ride the gust. Wait on the start plateau for gap 1, then brake on the flat after the checkpoint for gap 2. The landings start low (−4, −18) so a gust-assisted flight clears the edge instead of clipping its corner.
 Verified: build ✓ · verify 8/8 ✓ · check 8: OK (learner 3/3, replays [75, 220, 57], hold→ fails x=91.5, casual 2/40)
+
+## 2026-12-12 · visuals · Windsocks that warn of the next gust
+Every wind zone gets a striped windsock on the approach side. It hangs limp in calm air, streams downwind with the live gust, and lifts halfway with a nervous flutter about 0.9 s before the next gust (it reads `windLevel` ahead of world time), so wind timing can be read rather than guessed. Render-only.
+Verified: build ✓ · verify 8/8 ✓ · browser: level 8 calm/pre-gust/full gust and level 4 headwind (mirrored) look right, no console errors

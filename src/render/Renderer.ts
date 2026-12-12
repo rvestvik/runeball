@@ -1,6 +1,6 @@
 import * as pl from 'planck';
 import type { GameWorld, Ent } from '../game/World';
-import { BALL_R } from '../game/World';
+import { BALL_R, windLevel } from '../game/World';
 import type { Camera } from '../game/Camera';
 import type { Particles } from './Particles';
 import { drawBackground, THEMES } from './background';
@@ -181,8 +181,13 @@ export class Renderer {
     return p;
   }
 
+  /** ground height under each wind zone's windsock (left edge, where the player approaches) */
+  private sockY = new Map<Ent, number>();
+
   setWorld(world: GameWorld) {
     this.world = world;
+    this.sockY.clear();
+    for (const e of world.ents) if (e.kind === 'wind') this.sockY.set(e, world.groundY(e.x0 - 1.2, e.y1));
     this.terrain = world.level.terrain.map((t, i) => this.buildTerrain(t, i));
   }
 
@@ -294,6 +299,9 @@ export class Renderer {
           break;
         case 'boost':
           this.drawBoost(e, time);
+          break;
+        case 'wind':
+          this.drawWindsock(e, world.time, time);
           break;
       }
     }
@@ -708,6 +716,67 @@ export class Renderer {
         ctx.stroke();
       }
     }
+    ctx.restore();
+  }
+
+  /**
+   * windsock on the approach to a wind zone: it fills with the current gust and starts to lift
+   * about a second before the next one, so the player can time a launch
+   */
+  private drawWindsock(e: Extract<Ent, { kind: 'wind' }>, simTime: number, time: number) {
+    const gy = this.sockY.get(e);
+    if (gy === undefined) return;
+    const ctx = this.ctx;
+    const dir = Math.sign(e.force) || 1;
+    const now = e.level;
+    const soon = windLevel(e, simTime + 0.9);
+    // inflation: the live gust, plus a nervous lift when one is coming
+    const fill = Math.max(now, soon * 0.45);
+    const x = e.x0 - 1.2;
+    const top = gy + 2.6;
+    ctx.save();
+    // pole
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.16;
+    ctx.beginPath();
+    ctx.moveTo(x, gy);
+    ctx.lineTo(x, top + 0.15);
+    ctx.stroke();
+    ctx.strokeStyle = '#d9dde3';
+    ctx.lineWidth = 0.08;
+    ctx.stroke();
+    // sock: hangs down when calm, streams downwind when full
+    ctx.translate(x, top);
+    const droop = (1 - fill) * 1.25;
+    const flap = Math.sin(time * (6 + 10 * fill)) * (0.06 + 0.18 * fill) + (soon > now + 0.2 ? Math.sin(time * 23) * 0.08 : 0);
+    ctx.rotate(dir * (-droop + flap));
+    ctx.scale(dir, 1);
+    const len = 1.5 + 0.3 * fill;
+    const segs = 4;
+    for (let i = segs - 1; i >= 0; i--) {
+      const a = (i / segs) * len;
+      const b = ((i + 1) / segs) * len;
+      const ra = 0.3 - (i / segs) * 0.14;
+      const rb = 0.3 - ((i + 1) / segs) * 0.14;
+      const wob = Math.sin(time * 9 + i) * 0.04 * (1 - fill * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(a, ra + wob);
+      ctx.lineTo(b, rb + wob);
+      ctx.lineTo(b, -rb + wob);
+      ctx.lineTo(a, -ra + wob);
+      ctx.closePath();
+      ctx.fillStyle = i % 2 ? '#f4f1ea' : '#e8553f';
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.05;
+      ctx.stroke();
+    }
+    // mouth ring
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 0.08, 0.3, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#b8bec7';
+    ctx.fill();
+    ctx.stroke();
     ctx.restore();
   }
 
