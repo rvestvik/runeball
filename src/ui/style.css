@@ -376,6 +376,9 @@ body.playing #btn-mute {
 .lvl.t-night {
   background: radial-gradient(circle at 78% 22%, #f4f1dc 0 7%, transparent 8%), linear-gradient(#0e1036, #2a2f74 45%, #5b4f9a 60%, #2c2c6a 60%, #1f1f52);
 }
+.lvl.t-swamp {
+  background: radial-gradient(circle at 24% 30%, #f3efc0 0 6%, transparent 7%), linear-gradient(#4f6f62, #9fb88c 45%, #e4e6b4 58%, #6d8a64 58%, #4c6845);
+}
 .lvl.t-factory {
   background: linear-gradient(#5d6078, #c98f63 45%, #f0cf9c 58%, #79666f 58%, #54474f);
 }

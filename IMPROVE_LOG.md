@@ -155,3 +155,7 @@ New object `{ type: 'mud', x, y, width }`: a pool on flat ground. A rolling ball
 - Valley rocking for a second jump doesn't work: the speed cap means swinging adds almost nothing to a straight run.
 - A "land past the mud strip" gate doesn't work either: landing x jumps around unpredictably with swing length.
 Verified: build ✓ · tsc ✓ · verify 17/17 ✓ · check 17: OK, hard (learner 2/3 seeds, replays-to-solve [566, 146, —] · hold→ fails at x=26.5 · casual 0/40 · best 17.6s) · margin 39% · gems: bot line 5/7, back-hill and pit-corner gems confirmed reachable · browser: mud renders over grass, no console errors
+
+## 2026-12-12 · visuals · Swamp theme for Bog Run
+New `swamp` theme: a misty green-gold sky with a low hazy sun and weeping-willow silhouettes (domed crowns, swaying fronds) on two parallax layers. A front bed of cattails (leaning stems, brown seed heads, blade leaves) sits low enough to peek over the pits, and fireflies drift on slow Lissajous paths between the hills, each pulsing on its own beat. A faint green tint lies over the world, and the level-select tile matches. Bog Run (17) now uses it. This is a theme change only; geometry is untouched. First pass: the cattail layer sat behind the terrain (base 0.84 → 0.75) and the fireflies were too faint.
+Verified: build ✓ · tsc ✓ · verify 17/17 ✓ · browser: L17 at two moments, willows, cattails and fireflies visible, no console errors

@@ -4,13 +4,15 @@ export interface Theme {
   sky: [string, string, string];
   sun: string;
   sunPos: [number, number]; // fraction of screen
-  layers: { color: string; tree: string; trunk: string; f: number; base: number; amp: number; freq: number; trees: 'round' | 'pine' | 'factory' | 'none'; spacing: number; scale: number }[];
+  layers: { color: string; tree: string; trunk: string; f: number; base: number; amp: number; freq: number; trees: 'round' | 'pine' | 'factory' | 'willow' | 'reeds' | 'none'; spacing: number; scale: number }[];
   haze: string;
   cloud: string;
   /** night themes: a moon instead of the sun, a starfield, and a tint laid over the world */
   moon?: boolean;
   stars?: number;
   tint?: string;
+  /** drifting glowing motes in front of the hills */
+  fireflies?: number;
 }
 
 export const THEMES: Record<LevelDef['theme'], Theme> = {
@@ -88,6 +90,21 @@ export const THEMES: Record<LevelDef['theme'], Theme> = {
       { color: '#a08a8a', tree: '#9a8384', trunk: 'rgba(205,185,170,0.5)', f: 0.12, base: 0.5, amp: 0.6, freq: 0.06, trees: 'factory', spacing: 8, scale: 1.1 },
       { color: '#79666f', tree: '#715e68', trunk: 'rgba(190,170,160,0.6)', f: 0.28, base: 0.6, amp: 0.5, freq: 0.1, trees: 'factory', spacing: 11, scale: 1.5 },
       { color: '#54474f', tree: '#4a3e46', trunk: '#4a3e46', f: 0.5, base: 0.7, amp: 0.8, freq: 0.14, trees: 'pine', spacing: 7, scale: 1 },
+    ],
+  },
+  // misty bog: weeping willows, cattail beds and fireflies under a low, hazy green sun
+  swamp: {
+    sky: ['#4f6f62', '#9fb88c', '#e4e6b4'],
+    sun: '#f3efc0',
+    sunPos: [0.24, 0.3],
+    haze: 'rgba(205,215,170,0.34)',
+    cloud: '#d8dfc4',
+    fireflies: 34,
+    tint: 'rgba(90,120,60,0.08)',
+    layers: [
+      { color: '#8fa78a', tree: '#839c80', trunk: '#839c80', f: 0.12, base: 0.6, amp: 1.2, freq: 0.06, trees: 'willow', spacing: 7, scale: 0.75 },
+      { color: '#6d8a64', tree: '#5f7c58', trunk: '#4f6648', f: 0.28, base: 0.72, amp: 0.9, freq: 0.1, trees: 'willow', spacing: 9, scale: 1.05 },
+      { color: '#4c6845', tree: '#3d5838', trunk: '#8a5a33', f: 0.5, base: 0.75, amp: 0.6, freq: 0.14, trees: 'reeds', spacing: 1.8, scale: 1.25 },
     ],
   },
   sunset: {
@@ -194,6 +211,8 @@ export function drawBackground(
         const s = unit * L.scale * (0.7 + hash(k * 9.7 + li) * 0.6);
         if (L.trees === 'round') roundTree(ctx, px, py, s, L.tree, L.trunk);
         else if (L.trees === 'factory') factory(ctx, px, py, s, L.tree, L.trunk, k * 7 + li * 131, time);
+        else if (L.trees === 'willow') willow(ctx, px, py, s, L.tree, L.trunk, k * 5 + li * 37, time);
+        else if (L.trees === 'reeds') reeds(ctx, px, py, s, L.tree, L.trunk, k * 3 + li * 17, time);
         else pineTree(ctx, px, py, s, L.tree);
       }
     }
@@ -206,11 +225,101 @@ export function drawBackground(
     ctx.closePath();
     ctx.fill();
 
+    // fireflies hang in the air between the middle hills and the front bed
+    if (theme.fireflies && li === theme.layers.length - 2) drawFireflies(ctx, theme.fireflies, w, h, camX, time);
+
     // atmospheric haze between layers
     if (li < theme.layers.length - 1) {
       ctx.fillStyle = theme.haze;
       ctx.fillRect(0, 0, w, h);
     }
+  }
+}
+
+/** weeping willow: a stout trunk under a domed crown with long fronds that sway */
+function willow(ctx: CanvasRenderingContext2D, x: number, base: number, s: number, leaf: string, trunk: string, seed: number, time: number) {
+  const h = s * (2.2 + hash(seed) * 0.8);
+  ctx.fillStyle = trunk;
+  ctx.beginPath();
+  ctx.moveTo(x - s * 0.22, base);
+  ctx.quadraticCurveTo(x - s * 0.1, base - h * 0.5, x - s * 0.05, base - h);
+  ctx.lineTo(x + s * 0.08, base - h);
+  ctx.quadraticCurveTo(x + s * 0.12, base - h * 0.5, x + s * 0.26, base);
+  ctx.fill();
+  ctx.fillStyle = leaf;
+  ctx.beginPath();
+  ctx.ellipse(x, base - h, s * 1.3, s * 0.75, 0, Math.PI, 0);
+  ctx.fill();
+  // hanging fronds
+  ctx.strokeStyle = leaf;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = s * 0.22;
+  const sway = Math.sin(time * 0.7 + seed) * s * 0.12;
+  for (let i = 0; i < 7; i++) {
+    const fx = x - s * 1.2 + (i * s * 2.4) / 6;
+    const len = h * (0.55 + hash(seed + i * 1.3) * 0.3) * (1 - Math.abs(i - 3) / 6);
+    ctx.beginPath();
+    ctx.moveTo(fx, base - h);
+    ctx.quadraticCurveTo(fx + sway * 0.5, base - h + len * 0.5, fx + sway, base - h + len);
+    ctx.stroke();
+  }
+}
+
+/** a clump of cattails: thin leaning stems with brown seed heads */
+function reeds(ctx: CanvasRenderingContext2D, x: number, base: number, s: number, leaf: string, head: string, seed: number, time: number) {
+  const n = 3 + Math.floor(hash(seed) * 3);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    const r = hash(seed + i * 2.7);
+    const bx = x + (i - n / 2) * s * 0.18;
+    const h = s * (1.1 + r * 1.1);
+    const lean = (r - 0.5) * s * 0.5 + Math.sin(time * 1.1 + seed + i) * s * 0.05;
+    ctx.strokeStyle = leaf;
+    ctx.lineWidth = s * 0.07;
+    ctx.beginPath();
+    ctx.moveTo(bx, base);
+    ctx.quadraticCurveTo(bx, base - h * 0.6, bx + lean, base - h);
+    ctx.stroke();
+    if (r > 0.35) {
+      ctx.strokeStyle = head;
+      ctx.lineWidth = s * 0.16;
+      ctx.beginPath();
+      ctx.moveTo(bx + lean * 0.93, base - h * 0.88);
+      ctx.lineTo(bx + lean, base - h * 1.02);
+      ctx.stroke();
+    } else {
+      // a blade leaf
+      ctx.strokeStyle = leaf;
+      ctx.lineWidth = s * 0.1;
+      ctx.beginPath();
+      ctx.moveTo(bx, base);
+      ctx.quadraticCurveTo(bx - lean, base - h * 0.4, bx - lean * 1.6, base - h * 0.55);
+      ctx.stroke();
+    }
+  }
+}
+
+/** fireflies: soft yellow motes wandering on slow Lissajous paths, each pulsing on its own beat */
+function drawFireflies(ctx: CanvasRenderingContext2D, n: number, w: number, h: number, camX: number, time: number) {
+  const span = w + 200;
+  for (let i = 0; i < n; i++) {
+    const r1 = hash(i * 4.1 + 9);
+    const r2 = hash(i * 7.7 + 3);
+    let x = r1 * span - camX * 9 * (0.4 + r2 * 0.3) + Math.sin(time * (0.3 + r2 * 0.4) + i) * 40;
+    x = ((x % span) + span) % span - 100;
+    const y = h * (0.45 + r2 * 0.35) + Math.sin(time * (0.5 + r1 * 0.5) + i * 2) * 18;
+    const a = Math.max(0, Math.sin(time * (1.2 + r1) + i * 3));
+    if (a < 0.05) continue;
+    const rr = 2.4 + r1 * 1.8;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rr * 5);
+    g.addColorStop(0, `rgba(250,255,170,${0.8 * a})`);
+    g.addColorStop(1, 'rgba(250,255,170,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - rr * 5, y - rr * 5, rr * 10, rr * 10);
+    ctx.fillStyle = `rgba(255,255,215,${0.95 * a})`;
+    ctx.beginPath();
+    ctx.arc(x, y, rr * 0.6, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 

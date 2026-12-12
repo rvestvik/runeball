@@ -58,5 +58,5 @@ export interface LevelDef {
   /** intro level: allowed to be beaten by just holding → (the bot's difficulty check skips "too easy") */
   tutorial?: boolean;
   /** background palette tint */
-  theme: 'day' | 'forest' | 'sky' | 'sunset' | 'snow' | 'night' | 'factory';
+  theme: 'day' | 'forest' | 'sky' | 'sunset' | 'snow' | 'night' | 'factory' | 'swamp';
 }

@@ -599,7 +599,7 @@ const level16: LevelDef = {
 const level17: LevelDef = {
   name: 'Bog Run',
   subtitle: 'Fly the mud',
-  theme: 'day',
+  theme: 'swamp',
   start: [9, 0.6],
   star: [100, 5.6],
   bounds: { x0: -24, x1: 106 },
