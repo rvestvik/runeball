@@ -343,7 +343,7 @@ const level9: LevelDef = {
 const level10: LevelDef = {
   name: 'Bumper Bay',
   subtitle: 'Bounce, steer, land',
-  theme: 'sunset',
+  theme: 'night',
   start: [2, 9],
   star: [140, 2.6],
   bounds: { x0: -6, x1: 150 },

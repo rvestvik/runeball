@@ -7,6 +7,10 @@ export interface Theme {
   layers: { color: string; tree: string; trunk: string; f: number; base: number; amp: number; freq: number; trees: 'round' | 'pine' | 'none'; spacing: number; scale: number }[];
   haze: string;
   cloud: string;
+  /** night themes: a moon instead of the sun, a starfield, and a tint laid over the world */
+  moon?: boolean;
+  stars?: number;
+  tint?: string;
 }
 
 export const THEMES: Record<LevelDef['theme'], Theme> = {
@@ -58,6 +62,21 @@ export const THEMES: Record<LevelDef['theme'], Theme> = {
       { color: '#eef6fc', tree: '#4f7f72', trunk: '#4f7f72', f: 0.5, base: 0.82, amp: 1.6, freq: 0.14, trees: 'pine', spacing: 4.5, scale: 1.25 },
     ],
   },
+  night: {
+    sky: ['#0e1036', '#2a2f74', '#5b4f9a'],
+    sun: '#f4f1dc',
+    sunPos: [0.78, 0.18],
+    haze: 'rgba(40,46,110,0.32)',
+    cloud: '#3b3f86',
+    moon: true,
+    stars: 140,
+    tint: 'rgba(70,80,170,0.16)',
+    layers: [
+      { color: '#3a3a82', tree: '#33337a', trunk: '#33337a', f: 0.12, base: 0.62, amp: 3.5, freq: 0.06, trees: 'none', spacing: 9, scale: 0.7 },
+      { color: '#2c2c6a', tree: '#25255e', trunk: '#25255e', f: 0.28, base: 0.72, amp: 2.2, freq: 0.1, trees: 'round', spacing: 6, scale: 0.8 },
+      { color: '#1f1f52', tree: '#191946', trunk: '#191946', f: 0.5, base: 0.82, amp: 1.6, freq: 0.14, trees: 'pine', spacing: 5, scale: 1.2 },
+    ],
+  },
   sunset: {
     sky: ['#5b4fb8', '#ff8f6b', '#ffd38a'],
     sun: '#ffe3a1',
@@ -104,32 +123,36 @@ export function drawBackground(
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
 
-  // sun
+  // sun, or moon and stars
   const sx = w * theme.sunPos[0];
   const sy = h * theme.sunPos[1];
   const sr = Math.min(w, h) * 0.07;
-  const glow = ctx.createRadialGradient(sx, sy, sr * 0.5, sx, sy, sr * 4);
-  glow.addColorStop(0, 'rgba(255,250,210,0.75)');
-  glow.addColorStop(1, 'rgba(255,250,210,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(sx - sr * 4, sy - sr * 4, sr * 8, sr * 8);
-  ctx.save();
-  ctx.translate(sx, sy);
-  ctx.rotate(time * 0.05);
-  ctx.fillStyle = 'rgba(255,255,230,0.22)';
-  for (let i = 0; i < 12; i++) {
-    ctx.rotate((Math.PI * 2) / 12);
+  if (theme.stars) drawStars(ctx, theme.stars, w, h, camX, time);
+  if (theme.moon) drawMoon(ctx, sx, sy, sr * 0.85, theme.sun);
+  else {
+    const glow = ctx.createRadialGradient(sx, sy, sr * 0.5, sx, sy, sr * 4);
+    glow.addColorStop(0, 'rgba(255,250,210,0.75)');
+    glow.addColorStop(1, 'rgba(255,250,210,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(sx - sr * 4, sy - sr * 4, sr * 8, sr * 8);
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(time * 0.05);
+    ctx.fillStyle = 'rgba(255,255,230,0.22)';
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate((Math.PI * 2) / 12);
+      ctx.beginPath();
+      ctx.moveTo(sr * 1.2, -sr * 0.18);
+      ctx.lineTo(sr * 2.6, 0);
+      ctx.lineTo(sr * 1.2, sr * 0.18);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = theme.sun;
     ctx.beginPath();
-    ctx.moveTo(sr * 1.2, -sr * 0.18);
-    ctx.lineTo(sr * 2.6, 0);
-    ctx.lineTo(sr * 1.2, sr * 0.18);
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.restore();
-  ctx.fillStyle = theme.sun;
-  ctx.beginPath();
-  ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-  ctx.fill();
 
   // clouds
   drawClouds(ctx, theme, w, h, camX, ppm, time, 0.06, 0.18, 0.75);
@@ -174,6 +197,57 @@ export function drawBackground(
       ctx.fillStyle = theme.haze;
       ctx.fillRect(0, 0, w, h);
     }
+  }
+}
+
+/** twinkling stars in the upper sky; they drift very slightly with the camera */
+function drawStars(ctx: CanvasRenderingContext2D, n: number, w: number, h: number, camX: number, time: number) {
+  const span = w * 1.5;
+  const drift = camX * 0.6;
+  for (let i = 0; i < n; i++) {
+    const x = ((((hash(i * 1.7) * span - drift) % span) + span) % span) - w * 0.25;
+    const y = hash(i * 3.3 + 1) ** 1.6 * h * 0.62;
+    const tw = 0.55 + 0.45 * Math.sin(time * (1.2 + hash(i * 5.1) * 2.5) + i);
+    const r = 1 + hash(i * 7.7) * 1.6;
+    ctx.fillStyle = `rgba(255,252,230,${(0.55 + 0.45 * hash(i * 9.1)) * tw})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    if (r > 2.2) {
+      // the brightest get a cross glint
+      ctx.strokeStyle = `rgba(255,252,230,${0.5 * tw})`;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(x - r * 3, y);
+      ctx.lineTo(x + r * 3, y);
+      ctx.moveTo(x, y - r * 3);
+      ctx.lineTo(x, y + r * 3);
+      ctx.stroke();
+    }
+  }
+}
+
+function drawMoon(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+  const glow = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 5);
+  glow.addColorStop(0, 'rgba(200,210,255,0.45)');
+  glow.addColorStop(1, 'rgba(200,210,255,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - r * 5, y - r * 5, r * 10, r * 10);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(170,170,190,0.35)';
+  const craters: [number, number, number][] = [
+    [-0.3, -0.25, 0.22],
+    [0.35, 0.1, 0.16],
+    [-0.05, 0.4, 0.12],
+    [0.15, -0.45, 0.09],
+  ];
+  for (const [cx, cy, cr] of craters) {
+    ctx.beginPath();
+    ctx.arc(x + cx * r, y + cy * r, cr * r, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 

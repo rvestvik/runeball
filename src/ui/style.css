@@ -363,6 +363,9 @@ body.playing #btn-mute {
 .lvl.t-sunset {
   background: linear-gradient(#5b4fb8, #ff8f6b 45%, #ffd38a 60%, #9a6496 60%, #6b4777);
 }
+.lvl.t-night {
+  background: radial-gradient(circle at 78% 22%, #f4f1dc 0 7%, transparent 8%), linear-gradient(#0e1036, #2a2f74 45%, #5b4f9a 60%, #2c2c6a 60%, #1f1f52);
+}
 
 /* win */
 .stars {

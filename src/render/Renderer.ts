@@ -309,6 +309,16 @@ export class Renderer {
       }
     }
 
+    // night: moonlight tint over the world; the star, ball and particles stay bright on top
+    const tint = THEMES[world.level.theme].tint;
+    if (tint) {
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = tint;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
     this.drawStar(world.level.star, time);
     if (ball.visible) this.drawBall(world, ball);
     for (const e of world.ents) if (e.kind === 'loop') this.drawLoop(e, true);
