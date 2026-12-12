@@ -299,9 +299,31 @@ function reeds(ctx: CanvasRenderingContext2D, x: number, base: number, s: number
   }
 }
 
+/** one soft firefly glow (core + halo), drawn once and stamped with drawImage */
+let glowSprite: HTMLCanvasElement | null = null;
+function fireflyGlow(): HTMLCanvasElement {
+  if (glowSprite) return glowSprite;
+  const S = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d')!;
+  const rg = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  rg.addColorStop(0, 'rgba(250,255,170,0.8)');
+  rg.addColorStop(1, 'rgba(250,255,170,0)');
+  g.fillStyle = rg;
+  g.fillRect(0, 0, S, S);
+  // the bright core: 0.6 r of a 5 r halo
+  g.fillStyle = 'rgba(255,255,215,0.95)';
+  g.beginPath();
+  g.arc(S / 2, S / 2, (S / 2) * (0.6 / 5), 0, Math.PI * 2);
+  g.fill();
+  return (glowSprite = c);
+}
+
 /** fireflies: soft yellow motes wandering on slow Lissajous paths, each pulsing on its own beat */
 function drawFireflies(ctx: CanvasRenderingContext2D, n: number, w: number, h: number, camX: number, time: number) {
   const span = w + 200;
+  const img = fireflyGlow();
   for (let i = 0; i < n; i++) {
     const r1 = hash(i * 4.1 + 9);
     const r2 = hash(i * 7.7 + 3);
@@ -310,17 +332,11 @@ function drawFireflies(ctx: CanvasRenderingContext2D, n: number, w: number, h: n
     const y = h * (0.45 + r2 * 0.35) + Math.sin(time * (0.5 + r1 * 0.5) + i * 2) * 18;
     const a = Math.max(0, Math.sin(time * (1.2 + r1) + i * 3));
     if (a < 0.05) continue;
-    const rr = 2.4 + r1 * 1.8;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, rr * 5);
-    g.addColorStop(0, `rgba(250,255,170,${0.8 * a})`);
-    g.addColorStop(1, 'rgba(250,255,170,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x - rr * 5, y - rr * 5, rr * 10, rr * 10);
-    ctx.fillStyle = `rgba(255,255,215,${0.95 * a})`;
-    ctx.beginPath();
-    ctx.arc(x, y, rr * 0.6, 0, Math.PI * 2);
-    ctx.fill();
+    const R = (2.4 + r1 * 1.8) * 5;
+    ctx.globalAlpha = a;
+    ctx.drawImage(img, x - R, y - R, R * 2, R * 2);
   }
+  ctx.globalAlpha = 1;
 }
 
 /** a factory silhouette: a shed (sawtooth or flat roof) with lit windows, maybe a smoking chimney */
