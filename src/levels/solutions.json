@@ -107,9 +107,9 @@
       "verdict": "OK"
     },
     "Spring Yard": {
-      "hash": "2be096ac",
-      "plan": "N8 R5 N3 R4 L14 N10 R6 N3 R19 N5 R13 N3 R3 N2 L5 N8 R25 N4",
-      "time": 14.67,
+      "hash": "03c68c06",
+      "plan": "N4 R24 N30 R1 N4 R41 N13 L8 N2 L2",
+      "time": 17.53,
       "deaths": 0,
       "verdict": "OK"
     },

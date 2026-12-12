@@ -578,9 +578,9 @@ const level16: LevelDef = {
   ],
   objects: [
     { type: 'trampoline', x: 9, y: -0.6, width: 6 },
-    { type: 'spikes', x: 12.75, y: 0, width: 1.5 },
+    { type: 'spikes', x: 13, y: 0, width: 1 },
     { type: 'trampoline', x: 32, y: 5.4, width: 6 },
-    { type: 'spikes', x: 35.75, y: 6, width: 1.5 },
+    { type: 'spikes', x: 36, y: 6, width: 1 },
     { type: 'sign', x: 1, y: 0, text: 'bounce in place ↕' },
     { type: 'gem', x: 9.1, y: 5.8 },
     { type: 'gem', x: 13.4, y: 7 },
