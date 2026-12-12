@@ -376,4 +376,42 @@ const level10: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10];
+const level11: LevelDef = {
+  name: 'Midnight Drift',
+  subtitle: 'Climb the ice in the lull',
+  theme: 'night',
+  start: [2, 15],
+  star: [160, 10.6],
+  bounds: { x0: -6, x1: 170 },
+  killY: -14,
+  terrain: [
+    surf(-12, 14).to(6, 14).solid(-30, 'stone'),
+    // ice run: down 14 m, then a long climb back up 10 m into a gusting headwind; miss the lull and
+    // you slide back into the valley, where only rocking rebuilds the speed
+    surf(6, 14).curve(30, 0).to(36, 0).curve(70, 10).solid(-30, 'ice'),
+    surf(70, 10).to(86, 10).solid(-30, 'stone'),
+    surf(86, 2).to(122, 2).solid(-30, 'stone'),
+    surf(122, 10).to(175, 10).solid(-30, 'stone'),
+  ],
+  objects: [
+    { type: 'sign', x: 3, y: 14, text: 'watch the sock…' },
+    { type: 'wind', x0: 38, x1: 72, y0: -2, y1: 18, force: -20, period: 6, on: 0.5, phase: 0 },
+    { type: 'checkpoint', x: 76, y: 10 },
+    // bumper hop in a steady breeze
+    { type: 'spikes', x: 104, y: 2, width: 36 },
+    { type: 'wind', x0: 86, x1: 122, y0: 2, y1: 24, force: -4 },
+    { type: 'bumper', x: 91, y: 7.5 },
+    { type: 'bumper', x: 99, y: 8 },
+    { type: 'bumper', x: 107, y: 7.5 },
+    { type: 'bumper', x: 115, y: 8.5 },
+    { type: 'gem', x: 30, y: 1 },
+    { type: 'gem', x: 53.5, y: 6.4 },
+    { type: 'gem', x: 18, y: 8.1 },
+    { type: 'gem', x: 95.2, y: 13 },
+    { type: 'gem', x: 111.1, y: 13 },
+    { type: 'gem', x: 145, y: 10.6 },
+    { type: 'gem', x: -3.5, y: 14.6 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11];

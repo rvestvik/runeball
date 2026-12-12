@@ -65,3 +65,7 @@ Verified: build ✓ · verify 10/10 ✓ · check 10: OK (learner 3/3, replays [2
 ## 2026-12-12 · visuals · Night theme (Bumper Bay)
 New `night` theme: an indigo sky, a starfield (140 twinkling stars, the brightest with cross glints, drifting slightly with the camera), a cratered moon with a cool glow instead of the rayed sun, dark clouds and navy hill layers. A light moonlight tint goes over the world before the star, ball and particles are drawn, so those stay bright. There's a matching level-card gradient with a moon. Bumper Bay now uses it: neon pink bumpers under a night sky.
 Verified: build ✓ · verify 10/10 ✓ · check 10: OK (theme change, same results) · browser: night renders, stars readable after a brightness bump, no console errors
+
+## 2026-12-12 · new-level · 11 Midnight Drift
+Night theme. A 14 m ice drop runs into a 10 m ice climb under a gusting headwind (−20, 6 s cycle, 50% on). Hit the climb in a lull, or you slide back into the ice valley and have to rock to rebuild speed. Then comes a bumper hop over spikes in a steady −4 breeze, with bumpers spaced tighter than in Bumper Bay to suit the slower run-up. The first tries were UNSOLVED (lull too short at 40%; bumpers too far apart at 9 m spacing for a ~10 m/s approach). Gems sit on the bot's line, plus a bonus behind the start.
+Verified: build ✓ · verify 11/11 ✓ · check 11: OK (learner 3/3, replays [474, 256, 197], hold→ fails x=103.8, casual 0/40) · bot run takes 6/7 gems

@@ -70,6 +70,13 @@
       "time": 26.72,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Midnight Drift": {
+      "hash": "0dc67567",
+      "plan": "R65 L1 R12 N6",
+      "time": 12.88,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }
