@@ -289,6 +289,24 @@ body.playing #btn-mute {
     grid-template-columns: repeat(2, minmax(130px, 1fr));
   }
 }
+/* wide screens: a wider panel and more columns, so the whole list fits without scrolling
+   (21 levels = 3 rows of 7) */
+@media (min-width: 900px) {
+  #levels .panel {
+    max-width: min(1000px, 96vw);
+  }
+  #levels .grid {
+    grid-template-columns: repeat(5, minmax(150px, 1fr));
+  }
+}
+@media (min-width: 1240px) {
+  #levels .panel {
+    max-width: min(1240px, 96vw);
+  }
+  #levels .grid {
+    grid-template-columns: repeat(7, minmax(140px, 1fr));
+  }
+}
 .lvl {
   border: 3px solid var(--ink);
   border-radius: 20px;
