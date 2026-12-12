@@ -72,9 +72,9 @@
       "verdict": "OK"
     },
     "Midnight Drift": {
-      "hash": "0dc67567",
-      "plan": "R65 L1 R12 N6",
-      "time": 12.88,
+      "hash": "929f0b7f",
+      "plan": "R14 N6 R14 N6 R6 N10 R25 N1 R1 N4 R4 N5 R6 N1 R27",
+      "time": 13,
       "deaths": 0,
       "verdict": "OK"
     },
