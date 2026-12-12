@@ -225,6 +225,7 @@ const level6: LevelDef = {
     { type: 'seesaw', x: 212, y: -13.6, length: 10, limit: 0.35 },
     { type: 'boost', x: 259, y: -30, power: 32 },
     { type: 'water', x0: 272, x1: 293, y0: -42, y1: -36 },
+    { type: 'wind', x0: 270, x1: 296, y0: -36, y1: -12, force: -24, period: 6, on: 0.8, phase: 0.15 },
     { type: 'gem', x: 46, y: 7.5 },
     { type: 'gem', x: 62, y: 8.5 },
     { type: 'gem', x: 124, y: -5.5 },
@@ -235,7 +236,6 @@ const level6: LevelDef = {
     { type: 'checkpoint', x: 72, y: 0 },
     { type: 'checkpoint', x: 154, y: -16 },
     { type: 'checkpoint', x: 200, y: -14 },
-    { type: 'checkpoint', x: 230, y: -15.6 },
   ],
 };
 

@@ -48,3 +48,8 @@ Verified: build ✓ · verify 8/8 ✓ · check 5: OK (learner 3/3, replays [135,
 ## 2026-12-12 · new-level · 9 Glacier Ferry
 An ice bowl you can't brake in. Holding → just sloshes below the rim, so you rock (← / →) to build height and leave the rim as the ferry (5 s mover) docks. Then an ice ski jump over water, and a seesaw down to the star. The platform after the seesaw is lower than the seesaw's low end, since a higher one was an unclimbable wall (first check: UNSOLVED at x=173.5). Gems were moved onto the bot's line; one sits above the bowl rim as an off-line bonus.
 Verified: build ✓ · verify 9/9 ✓ · check 9: OK (learner 3/3, replays [96, 72, 47], hold→ fails x=35.3, casual 0/40) · bot run takes 6/7 gems
+
+## 2026-12-12 · rework · 6 Sunset Ridge: headwind over the last jump
+Holding → used to win. A gusting headwind (−24, 6 s cycle, 80% on) now blows over the final boosted jump (x 270–296), so you wait for a lull (the windsock warns) before dropping in. The checkpoint at x=230 is removed: respawning just before the gate let any plan retry until the phase happened to line up (casual 7–13/40 and learner solves in 6 replays, even with a 0.36 s calm). Respawn is now at x=200, before the seesaw.
+Verified: build ✓ · verify 9/9 ✓ · check 6: OK (learner 3/3, replays [159, 302, 434], hold→ fails x=285.6, casual 2/40)
+Note: a sed that rewrote "force: -N, period…" accidentally hit level 4's wind lines too; verify flagged level 4 as changed, and the lines were restored exactly before committing. Match wind edits on x0.

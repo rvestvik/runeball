@@ -37,11 +37,11 @@
       "verdict": "OK"
     },
     "Sunset Ridge": {
-      "hash": "66fcb009",
-      "plan": "R90 N3 R17 N15 R28 N1",
-      "time": 20.42,
+      "hash": "de808605",
+      "plan": "R34 N6 R34 N6 R34 N6 R7 L1 R25 N5 L15 N1 L1 R7 N1 L1 R2 N1 R7 L1 R4 N2 L4 R7 N9 R14 N5 R3",
+      "time": 24.22,
       "deaths": 0,
-      "verdict": "TOO_EASY"
+      "verdict": "OK"
     },
     "Thorn Gorge": {
       "hash": "a6f9078b",
