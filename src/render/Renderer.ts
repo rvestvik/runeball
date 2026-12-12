@@ -8,6 +8,8 @@ import type { P, TerrainDef } from '../levels/types';
 
 const OUTLINE = '#2d2a26';
 const WIND_BUCKETS = 4;
+const SIGN_FONT = '600 22px Fredoka, "Baloo 2", system-ui, sans-serif';
+const SIGN_PAD = 3;
 
 interface TerrainVis {
   path: Path2D;
@@ -190,7 +192,7 @@ export class Renderer {
 
   /** ground height under each wind zone's windsock (left edge, where the player approaches) */
   private sockY = new Map<Ent, number>();
-  private signW = new Map<string, number>();
+  private signCache = new Map<string, { canvas: HTMLCanvasElement; bw: number; k: number }>();
   /** reusable per-bucket streak lists for drawWind: [index, x, tail, len] × n */
   private windPaths: number[][] = Array.from({ length: WIND_BUCKETS }, () => []);
 
@@ -1341,7 +1343,6 @@ export class Renderer {
   }
 
   private drawSign(e: Extract<Ent, { kind: 'sign' }>, ppm: number) {
-    void ppm;
     const ctx = this.ctx;
     ctx.save();
     ctx.translate(e.x, e.y);
@@ -1351,26 +1352,55 @@ export class Renderer {
     this.roundRect(-0.14, 0, 0.28, 2.6, 0.07);
     ctx.fill();
     ctx.stroke();
+    // board in sign units (22 per metre, y down); stamped from a cached bitmap once the font is in
     ctx.scale(1 / 22, -1 / 22);
-    ctx.font = '600 22px Fredoka, "Baloo 2", system-ui, sans-serif';
-    let tw = this.signW.get(e.text);
-    if (tw === undefined) {
-      tw = ctx.measureText(e.text).width;
-      // the web font may still be loading: only cache once it is in
-      if (document.fonts?.check?.(ctx.font) !== false) this.signW.set(e.text, tw);
+    const img = this.signBoard(e.text, ppm);
+    if (img) ctx.drawImage(img.canvas, -img.bw / 2 - SIGN_PAD, -84 - SIGN_PAD, img.bw + SIGN_PAD * 2, 40 + SIGN_PAD * 2);
+    else {
+      ctx.font = SIGN_FONT;
+      this.paintSignBoard(ctx, e.text, ctx.measureText(e.text).width + 36, 0, 0);
     }
-    const bw = tw + 36;
-    ctx.fillStyle = '#e8b878';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(-bw / 2, -84, bw, 40, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#5a3a1e';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(e.text, 0, -63);
     ctx.restore();
+  }
+
+  /** board + text, with its top-left at (ox, oy) + (-bw/2, -84) in sign units */
+  private paintSignBoard(c: CanvasRenderingContext2D, text: string, bw: number, ox: number, oy: number) {
+    c.font = SIGN_FONT;
+    c.fillStyle = '#e8b878';
+    c.strokeStyle = OUTLINE;
+    c.lineWidth = 3;
+    c.beginPath();
+    c.roundRect(ox - bw / 2, oy - 84, bw, 40, 8);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#5a3a1e';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(text, ox, oy - 63);
+  }
+
+  /**
+   * a sign's board rendered once to an offscreen canvas (text is the costly part of a sign). Sized for
+   * the current zoom and re-rendered only when the zoom grows past it; not cached until the web font
+   * has loaded, so the board never sticks in a fallback font
+   */
+  private signBoard(text: string, ppm: number): { canvas: HTMLCanvasElement; bw: number } | null {
+    const k = Math.min(8, Math.ceil(((ppm * this.dpr) / 22) * 2) / 2); // bitmap px per sign unit
+    const hit = this.signCache.get(text);
+    if (hit && hit.k >= k) return hit;
+    if (document.fonts?.check?.(SIGN_FONT) === false) return null;
+    const canvas = document.createElement('canvas');
+    const c = canvas.getContext('2d')!;
+    c.font = SIGN_FONT;
+    const bw = c.measureText(text).width + 36;
+    canvas.width = Math.ceil((bw + SIGN_PAD * 2) * k);
+    canvas.height = Math.ceil((40 + SIGN_PAD * 2) * k);
+    c.scale(k, k);
+    c.lineJoin = 'round';
+    this.paintSignBoard(c, text, bw, bw / 2 + SIGN_PAD, 84 + SIGN_PAD);
+    const entry = { canvas, bw, k };
+    this.signCache.set(text, entry);
+    return entry;
   }
 
   private drawStar([x, y]: P, time: number) {
