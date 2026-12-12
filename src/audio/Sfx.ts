@@ -197,8 +197,16 @@ export class Sfx {
     [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.15, 'square', 0.06, i * 0.07));
   }
   die() {
+    // crunch: a sharp crack, a falling buzz and a short glassy tinkle of shards
+    this.noise(0.06, 0.32, 3500);
     this.tone(500, 90, 0.4, 'sawtooth', 0.12);
-    this.noise(0.25, 0.2, 1200);
+    this.noise(0.25, 0.18, 1200);
+    [1500, 2100, 1750].forEach((f, i) => this.tone(f, f * 0.9, 0.08, 'triangle', 0.05, 0.05 + i * 0.05));
+  }
+  fall() {
+    // a cartoon falling whistle sliding down, then a distant thump
+    this.tone(1300, 260, 0.6, 'sine', 0.09);
+    this.tone(80, 50, 0.18, 'sine', 0.22, 0.55);
   }
   splash() {
     this.noise(0.4, 0.35, 2000);

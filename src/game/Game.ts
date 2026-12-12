@@ -23,6 +23,9 @@ const GEM_COMBO_GAP = 1.6;
 /** seconds between the extra win bursts for the 2nd and 3rd star */
 const STAR_BURST_GAP = 0.45;
 /** impact particles per terrain look: a dust puff plus chips that arc and fall */
+/** shards of the ball (its gradient stops plus the rune line) */
+const BALL_SHARDS = ['#ffc27a', '#ff7a3d', '#d9442a', '#fff1d6'] as const;
+
 const SURFACE_FX = {
   grass: { dust: '#e9dcc0', chips: ['#6fbf4a', '#4e9a36', '#a3d96b', '#b5774a'] },
   stone: { dust: '#d9d4cc', chips: ['#8d8a86', '#b8b3ab', '#6c6966'] },
@@ -68,6 +71,8 @@ export class Game {
   gems = 0;
   private respawn: [number, number] = [0, 0];
   private deadTimer = 0;
+  /** visual only: red flash after a hazard hit, 1 → 0 */
+  private hurt = 0;
   private prevV = { x: 0, y: 0 };
   private trail: { x: number; y: number }[] = [];
   private rollDust = 0;
@@ -129,6 +134,7 @@ export class Game {
     this.runTime = 0;
     this.gems = 0;
     this.deadTimer = 0;
+    this.hurt = 0;
     this.winTimer = 0;
     this.winStars = 0;
     this.gemCombo = 0;
@@ -162,6 +168,7 @@ export class Game {
       }
       if (steps === 6) this.acc = 0;
       this.particles.update(dt);
+      this.hurt = Math.max(0, this.hurt - dt * 2.2);
     }
 
     const alpha = this.mode === 'paused' ? 1 : this.acc / DT;
@@ -192,6 +199,7 @@ export class Game {
       squashAngle: this.ctrl.squashAngle,
       visible: this.deadTimer <= 0 && this.mode !== 'demo',
       trail: this.trail,
+      hurt: this.hurt,
     };
     renderer.render(this.world, this.cam, this.particles, vis, alpha, this.clock);
   }
@@ -473,15 +481,25 @@ export class Game {
     if (this.deadTimer > 0) return;
     this.deaths++;
     const p = this.world.ball.getPosition();
+    const v = this.world.ball.getLinearVelocity();
+    const fell = !water && p.y < this.world.level.killY;
     if (water) {
       this.sfx.splash();
       this.particles.splash(p.x, p.y, 26);
+      this.cam.shake = 0.3;
+    } else if (fell) {
+      // out of sight below: a falling whistle, no burst nobody can see
+      this.sfx.fall();
+      this.cam.shake = 0.12;
     } else {
+      // hazard: the ball shatters into its own colours, carried along its motion, with a red flash
       this.sfx.die();
-      this.particles.sparkle(p.x, p.y, 20, '#ffb38a', 6);
-      this.particles.dust(p.x, p.y, 10, 1.5, '#ffd0b0');
+      this.particles.shatter(p.x, p.y, v.x, v.y, 18, BALL_SHARDS);
+      this.particles.sparkle(p.x, p.y, 10, '#ffe0b8', 5);
+      this.particles.ring(p.x, p.y, '#ff6a4a');
+      this.hurt = 1;
+      this.cam.shake = 0.4;
     }
-    this.cam.shake = 0.3;
     this.deadTimer = 0.8;
     this.trail.length = 0;
     this.world.ball.setActive(false);

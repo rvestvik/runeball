@@ -41,6 +41,8 @@ export interface BallVis {
   squashAngle: number;
   visible: boolean;
   trail: { x: number; y: number }[];
+  /** red hit flash 0..1 */
+  hurt?: number;
 }
 
 export class Renderer {
@@ -368,6 +370,16 @@ export class Renderer {
     vg.addColorStop(1, 'rgba(20,30,50,0.22)');
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, w, h);
+    // hazard hit: a red flash closing in from the edges
+    const hurt = ball.hurt ?? 0;
+    if (hurt > 0.01) {
+      const rg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * (0.1 + 0.3 * (1 - hurt)), w / 2, h / 2, Math.max(w, h) * 0.65);
+      rg.addColorStop(0, 'rgba(255,40,20,0)');
+      rg.addColorStop(0.55, `rgba(230,40,25,${0.22 * hurt})`);
+      rg.addColorStop(1, `rgba(200,20,15,${0.7 * hurt})`);
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, w, h);
+    }
   }
 
   /** icicles hanging under an overhang, a snow cap on its top, and the odd drip from the longest */

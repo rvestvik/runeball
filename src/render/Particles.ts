@@ -49,6 +49,19 @@ export class Particles {
     }
   }
 
+  /** a shattering ball: chunky spinning shards in every direction, biased along (vx, vy) */
+  shatter(x: number, y: number, vx: number, vy: number, n: number, colors: readonly string[]) {
+    if (!this.enabled) return;
+    const bx = Math.max(-8, Math.min(8, vx * 0.35));
+    const by = Math.max(-8, Math.min(8, vy * 0.35));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.5;
+      const s = 3 + Math.random() * 5;
+      const life = 0.6 + Math.random() * 0.5;
+      this.add({ kind: 'confetti', x: x + Math.cos(a) * 0.25, y: y + Math.sin(a) * 0.25, vx: Math.cos(a) * s + bx, vy: Math.sin(a) * s + by + 2, life, max: life, size: 0.1 + Math.random() * 0.1, color: colors[i % colors.length], rot: Math.random() * 6, vr: (Math.random() - 0.5) * 30, g: -24 });
+    }
+  }
+
   sparkle(x: number, y: number, n: number, color = '#fff6a8', speed = 3) {
     if (!this.enabled) return;
     for (let i = 0; i < n; i++) {
