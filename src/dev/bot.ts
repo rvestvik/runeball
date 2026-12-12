@@ -16,11 +16,13 @@ export function installBot(game: Game, start: (i: number) => void) {
     if (!sol) return `no saved solution for level ${n}; run: npm run bot -- learn ${n}`;
     start(n - 1);
     game.autopilot = pilotFor(decodePlan(sol.plan));
+    game.noSave = true;
     return `replaying ${lv.name} (${sol.time}s${sol.hash !== levelHash(lv) ? ', level changed since it was solved' : ''})`;
   };
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   (window as unknown as Record<string, unknown>).bot = async (lvl: number, secs = 40, at?: [number, number]) => {
     start(lvl);
+    game.noSave = true;
     if (at) game.world.ball.setPosition({ x: at[0], y: at[1] });
     kd('ArrowRight');
     const log: string[] = [];

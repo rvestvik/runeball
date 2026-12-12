@@ -61,6 +61,8 @@ export class Game {
   levelIndex = 0;
   /** when set, drives the ball instead of the player: called once per fixed step */
   autopilot: ((step: number) => Act) | null = null;
+  /** dev runs (watch/bot replays): a win here must not touch the player's saved progress */
+  noSave = false;
   /** fixed steps simulated since load() */
   steps = 0;
   deaths = 0;
@@ -121,6 +123,7 @@ export class Game {
     this.ctrl.reset();
     // everything that affects the simulation is reset so runs replay identically
     this.autopilot = null;
+    this.noSave = false;
     this.steps = 0;
     this.deaths = 0;
     this.acc = 0;

@@ -95,13 +95,17 @@ const game = new Game($<HTMLCanvasElement>('game'), input, sfx, {
     const i = game.levelIndex;
     const stars = starsFor(gems, total);
     const prev = progress.best[i];
-    const isBest = !prev || stars > prev.stars || (stars === prev.stars && time < prev.time);
+    // dev replays (watch/bot) show the win screen but leave the player's progress alone
+    const record = !game.noSave && !game.autopilot;
+    const isBest = record && (!prev || stars > prev.stars || (stars === prev.stars && time < prev.time));
     if (isBest) progress.best[i] = { stars, time, gems };
     // first time this opens up the next level (only when there is one to open)
-    const opened = progress.unlocked < i + 1 && i + 1 < LEVELS.length;
-    // not capped at the last level, so levels added later open up for players who beat everything
-    progress.unlocked = Math.max(progress.unlocked, i + 1);
-    save();
+    const opened = record && progress.unlocked < i + 1 && i + 1 < LEVELS.length;
+    if (record) {
+      // not capped at the last level, so levels added later open up for players who beat everything
+      progress.unlocked = Math.max(progress.unlocked, i + 1);
+      save();
+    }
     clearTimeout(winTimer);
     winTimer = window.setTimeout(() => {
       if (game.mode !== 'won') return;
@@ -109,7 +113,9 @@ const game = new Game($<HTMLCanvasElement>('game'), input, sfx, {
       $('win-gems').textContent = `${gems}/${total}`;
       const starEls = $('win-stars').querySelectorAll('i');
       starEls.forEach((el, k) => el.classList.toggle('on', k < stars));
-      $('win-best').textContent = isBest && prev ? 'New best!' : prev ? `Best: ${fmt(prev.time)}` : '';
+      $('win-best').textContent = !record
+        ? 'Replay: not saved'
+        : isBest && prev ? 'New best!' : prev ? `Best: ${fmt(prev.time)}` : '';
       const last = i === LEVELS.length - 1;
       $('btn-next').textContent = last ? 'All done! 🎉' : 'Next level';
       $('win').querySelector('h2')!.textContent = last ? 'You beat Runeball!' : 'Level complete!';

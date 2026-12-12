@@ -222,3 +222,7 @@ Verified: build ✓ · verify 21/21 ✓ · check 15: OK (learner 3/3, replays [9
 ## 2026-12-12 · effects · "New level" unlock reveal on the win screen
 Beating a level for the first time quietly opened the next one. Now the win screen shows a badge, "🔓 New level: 20 · Glasshouse", after the stars have popped. It slides in with a bounce, the lock hops, and a shine sweeps across it once. A rising three-note chime with a sparkle plays (`Sfx.newLevel`), and the Next level button pulses gently three times. It only appears when this win actually opened a level (not on replays, not after the last level).
 Verified: build ✓ · tsc ✓ · verify 21/21 ✓ · browser: with saved progress backed up and set so L19 was the frontier, the bot's L19 win shows the badge and the pulsing button; saved progress restored afterwards; no console errors
+
+## 2026-12-12 · bot · Dev replays no longer write the player's progress
+`watch(n)` and the key-driven `bot()` helper went through the real win path, so every test replay saved a best time and unlocked levels in that browser's progress. Iterations had been quietly unlocking levels this way. `Game.noSave` (reset by `load()`, never read by the sim) is set by both helpers. `onWin` then skips the progress update, any 'New level' badge, and the save, and the win screen says "Replay: not saved". Real play is unchanged.
+Verified: build ✓ · tsc ✓ · verify 21/21 ✓ · browser: watch(20) to the win screen leaves localStorage byte-identical, shows "Replay: not saved" and no badge, no console errors
