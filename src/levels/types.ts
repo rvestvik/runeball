@@ -30,6 +30,8 @@ export type ObjDef =
    * With `period`, it gusts: blows for the `on` share of each cycle (smooth 0.3 s ramps), offset by `phase` (0..1).
    */
   | { type: 'wind'; x0: number; x1: number; y0: number; y1: number; force: number; period?: number; on?: number; phase?: number }
+  /** round pinball bumper: any touch kicks the ball straight away from its centre at `power` m/s */
+  | { type: 'bumper'; x: number; y: number; r?: number; power?: number }
   /** loop-the-loop whose bottom touches the floor at (x, y) */
   | { type: 'loop'; x: number; y: number; r: number };
 

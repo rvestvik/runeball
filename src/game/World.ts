@@ -19,6 +19,7 @@ export type Ent =
   | { kind: 'trampoline'; x: number; y: number; width: number; power: number; squish: number }
   | { kind: 'boost'; x: number; y: number; width: number; dir: 1 | -1; power: number; flash: number }
   | { kind: 'loop'; x: number; y: number; r: number; cx: number; cy: number; phase: 'A' | 'B' }
+  | { kind: 'bumper'; x: number; y: number; r: number; power: number; hit: number }
   | { kind: 'wind'; x0: number; x1: number; y0: number; y1: number; force: number; period: number; on: number; phase: number; level: number };
 
 export type LoopPart = 'in' | 'main' | 'out';
@@ -33,7 +34,8 @@ export type FxTag =
   | { kind: 'star' }
   | { kind: 'hazard'; water?: boolean }
   | { kind: 'checkpoint'; ent: Extract<Ent, { kind: 'checkpoint' }> }
-  | { kind: 'mushroom'; ent: Extract<Ent, { kind: 'mushroom' }> };
+  | { kind: 'mushroom'; ent: Extract<Ent, { kind: 'mushroom' }> }
+  | { kind: 'bumper'; ent: Extract<Ent, { kind: 'bumper' }> };
 
 export type WorldEvent =
   | { type: 'gem'; ent: Extract<Ent, { kind: 'gem' }> }
@@ -41,6 +43,7 @@ export type WorldEvent =
   | { type: 'hazard'; water: boolean }
   | { type: 'star' }
   | { type: 'mushroom'; ent: Extract<Ent, { kind: 'mushroom' }>; vx: number }
+  | { type: 'bumper'; ent: Extract<Ent, { kind: 'bumper' }> }
   | { type: 'trampoline'; ent: Extract<Ent, { kind: 'trampoline' }>; vx: number; vy: number };
 
 interface Interp {
@@ -289,6 +292,16 @@ export class GameWorld {
         this.ents.push({ kind: 'pendulum', body, anchor: [o.x, o.y], length: o.length, radius: r });
         break;
       }
+      case 'bumper': {
+        const ent = { kind: 'bumper' as const, x: o.x, y: o.y, r: o.r ?? 0.9, power: o.power ?? 16, hit: 0 };
+        this.ground.createFixture({
+          shape: pl.Circle(pl.Vec2(o.x, o.y), ent.r),
+          friction: 0,
+          userData: { kind: 'bumper', ent } satisfies FxTag,
+        });
+        this.ents.push(ent);
+        break;
+      }
       case 'wind':
         this.ents.push({
           kind: 'wind', x0: o.x0, x1: o.x1, y0: o.y0, y1: o.y1, force: o.force,
@@ -359,6 +372,9 @@ export class GameWorld {
       case 'mushroom':
         this.events.push({ type: 'mushroom', ent: other.ent, vx: this.ball.getLinearVelocity().x });
         break;
+      case 'bumper':
+        this.events.push({ type: 'bumper', ent: other.ent });
+        break;
       case 'trampoline': {
         const v = this.ball.getLinearVelocity();
         this.events.push({ type: 'trampoline', ent: other.ent, vx: v.x, vy: v.y });
@@ -428,6 +444,8 @@ export class GameWorld {
         e.squish *= Math.exp(-dt * 8);
       } else if (e.kind === 'boost') {
         e.flash *= Math.exp(-dt * 4);
+      } else if (e.kind === 'bumper') {
+        e.hit *= Math.exp(-dt * 7);
       } else if (e.kind === 'wind') {
         e.level = windLevel(e, this.time);
         const p = this.ball.getPosition();

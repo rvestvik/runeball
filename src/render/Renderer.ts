@@ -303,6 +303,9 @@ export class Renderer {
         case 'wind':
           this.drawWindsock(e, world.time, time);
           break;
+        case 'bumper':
+          this.drawBumper(e, time);
+          break;
       }
     }
 
@@ -777,6 +780,54 @@ export class Renderer {
     ctx.fillStyle = '#b8bec7';
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
+  }
+
+  /** pinball bumper: dark rim, bright cap, flashes and swells when hit */
+  private drawBumper(e: Extract<Ent, { kind: 'bumper' }>, time: number) {
+    const ctx = this.ctx;
+    const r = e.r * (1 + 0.12 * e.hit);
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    // glow
+    if (e.hit > 0.05) {
+      ctx.fillStyle = `rgba(255,120,190,${0.35 * e.hit})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 0.5 * e.hit + 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#3a3340';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.08;
+    ctx.stroke();
+    // cap
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.74, 0, Math.PI * 2);
+    ctx.fillStyle = e.hit > 0.3 ? '#ffe3f1' : '#ff5fa8';
+    ctx.fill();
+    ctx.stroke();
+    // star stud, gently spinning
+    ctx.rotate(time * 0.8);
+    ctx.fillStyle = '#fff6a8';
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const rr = i % 2 ? r * 0.16 : r * 0.38;
+      ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 0.04;
+    ctx.stroke();
+    // shine
+    ctx.rotate(-time * 0.8);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.3, r * 0.35, r * 0.22, r * 0.12, -0.6, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 

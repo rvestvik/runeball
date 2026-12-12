@@ -71,6 +71,7 @@ export class Game {
   private demoT = 0;
   private mushroomCd = 0;
   private trampCd = 0;
+  private bumperCd = 0;
   private boostCd = 0;
 
   /** pass canvas = null for a headless game: no rendering, no animation loop; drive it with step() */
@@ -113,6 +114,7 @@ export class Game {
     this.rollDust = 0;
     this.mushroomCd = 0;
     this.trampCd = 0;
+    this.bumperCd = 0;
     this.boostCd = 0;
     this.particles.list.length = 0;
     this.respawn = [...level.start];
@@ -211,6 +213,7 @@ export class Game {
 
     this.mushroomCd -= dt;
     this.trampCd -= dt;
+    this.bumperCd -= dt;
     this.boostCd -= dt;
     if (pa) {
       this.ctrl.step(dt, w, this.ctl);
@@ -280,6 +283,27 @@ export class Game {
           this.sfx.boing(1 + Math.min(1, vy / TRAMP_MAX) * 0.6);
           this.particles.sparkle(p.x, t.y + 0.7, 10, '#c9f0ff', 4);
           if (vy > 22) this.cam.shake = 0.15;
+          break;
+        }
+        case 'bumper': {
+          if (this.bumperCd > 0) break;
+          this.bumperCd = 0.08;
+          const b = ev.ent;
+          let nx = p.x - b.x;
+          let ny = p.y - b.y;
+          const d = Math.hypot(nx, ny) || 1;
+          nx /= d;
+          ny /= d;
+          // kick straight out along the contact normal; a little of the sliding speed survives
+          const v = ball.getLinearVelocity();
+          const along = v.x * -ny + v.y * nx;
+          ball.setLinearVelocity(pl.Vec2(nx * b.power - ny * along * 0.3, ny * b.power + nx * along * 0.3));
+          b.hit = 1;
+          this.ctrl.squash = -0.3;
+          this.ctrl.squashAngle = Math.atan2(ny, nx);
+          this.sfx.bump();
+          this.particles.ring(b.x, b.y, '#ff9fd0');
+          this.particles.sparkle(p.x - nx * BALL_R, p.y - ny * BALL_R, 8, '#ffd6ec', 4);
           break;
         }
         case 'hazard':

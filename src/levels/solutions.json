@@ -63,6 +63,13 @@
       "time": 15.07,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Bumper Bay": {
+      "hash": "d0536336",
+      "plan": "N14 L16 N24 R12 L8 N34 L4 N10 L9 R12 N6 R6 N4 R41 N27 L1 R3 N4 R25 L2",
+      "time": 26.72,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

@@ -340,4 +340,40 @@ const level9: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9];
+const level10: LevelDef = {
+  name: 'Bumper Bay',
+  subtitle: 'Bounce, steer, land',
+  theme: 'sunset',
+  start: [2, 9],
+  star: [140, 2.6],
+  bounds: { x0: -6, x1: 150 },
+  killY: -16,
+  terrain: [
+    surf(-12, 8).to(6, 8).curve(16, 0).to(22, 0).solid(-30),
+    surf(22, -8).to(66, -8).solid(-30, 'stone'),
+    surf(66, 0).to(88, 0).solid(-30),
+    surf(88, -8).to(98, -8).solid(-30, 'stone'),
+    surf(98, 2).to(155, 2).solid(-30),
+  ],
+  objects: [
+    { type: 'sign', x: 18, y: 0, text: 'steer in the air ↔' },
+    // stepping stones: land on top of each bumper, not its side
+    { type: 'spikes', x: 44, y: -8, width: 44 },
+    { type: 'bumper', x: 30, y: -3 },
+    { type: 'bumper', x: 39, y: -2 },
+    { type: 'bumper', x: 48, y: -3 },
+    { type: 'bumper', x: 57, y: -1.5 },
+    { type: 'checkpoint', x: 72, y: 0 },
+    // drop onto the pit bumper and ride the kick up onto the ledge
+    { type: 'spikes', x: 93, y: -8, width: 10 },
+    { type: 'bumper', x: 92, y: -4, power: 18 },
+    { type: 'gem', x: 31.2, y: 1.2 },
+    { type: 'gem', x: 44, y: 3.5 },
+    { type: 'gem', x: 58, y: 1.8 },
+    { type: 'gem', x: 80, y: 0.6 },
+    { type: 'gem', x: 95.4, y: 2.2 },
+    { type: 'gem', x: 120, y: 2.6 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10];

@@ -57,3 +57,7 @@ Note: a sed that rewrote "force: -N, period…" accidentally hit level 4's wind 
 ## 2026-12-12 · effects · Gem combo chimes and per-star win bursts
 Gems picked up within 1.6 s of each other chain into a chime that climbs a whole tone per pickup, with a sparkle overtone from the 4th on. Winning now adds a staggered confetti burst, ring, small shake and bell for each star past the first (0.45 s apart), so a 3-star finish feels bigger than a bare one. `starsFor` moved to Game.ts so the HUD and the celebration share one rule. The combo and burst state is feedback-only and is reset in `load()`.
 Verified: build ✓ · verify 9/9 ✓ (identical) · browser: watch(9) gives gem(0…1) combos and one starChime for a 2-star win, no console errors
+
+## 2026-12-12 · mechanic · Pinball bumpers; 10 Bumper Bay
+New `bumper` object: a static round bumper. Any touch kicks the ball straight out along the contact normal at `power` m/s (default 16), keeping 30% of its sliding speed, with an 80 ms cooldown that resets in `load()`. It draws as a pink cap with a spinning star stud that swells and glows on a hit, plus a `bump` sound. Bumper Bay uses bumpers as stepping stones over a spike pit: you steer in the air to land on top of each one, because a side hit kicks you back. Then you drop onto a pit bumper and ride its kick up onto the ledge.
+Verified: build ✓ · verify 10/10 ✓ · check 10: OK (learner 3/3, replays [272, 1313, 256], hold→ fails x=38.3, casual 0/40) · check all: every non-tutorial level OK · bot run takes 5/6 gems

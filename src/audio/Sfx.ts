@@ -117,6 +117,10 @@ export class Sfx {
     this.tone(180 * pitch, 720 * pitch, 0.3, 'sine', 0.3);
     this.tone(360 * pitch, 900 * pitch, 0.25, 'triangle', 0.08, 0.02);
   }
+  bump() {
+    this.tone(520, 260, 0.12, 'square', 0.08);
+    this.tone(1040, 1400, 0.1, 'triangle', 0.12, 0.01);
+  }
   whoosh() {
     this.noise(0.35, 0.3, 3000);
     this.tone(220, 880, 0.3, 'sawtooth', 0.06);
