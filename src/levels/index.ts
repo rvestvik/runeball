@@ -357,12 +357,12 @@ const level10: LevelDef = {
   ],
   objects: [
     { type: 'sign', x: 18, y: 0, text: 'steer in the air ↔' },
-    // stepping stones: land on top of each bumper, not its side
+    // stepping stones: land on top of each bumper, not its side (r 1.15: at 0.9 the hops were chaotic, margin 30%)
     { type: 'spikes', x: 44, y: -8, width: 44 },
-    { type: 'bumper', x: 30, y: -3 },
-    { type: 'bumper', x: 39, y: -2 },
-    { type: 'bumper', x: 48, y: -3 },
-    { type: 'bumper', x: 57, y: -1.5 },
+    { type: 'bumper', x: 30, y: -3, r: 1.15 },
+    { type: 'bumper', x: 39, y: -2, r: 1.15 },
+    { type: 'bumper', x: 48, y: -3, r: 1.15 },
+    { type: 'bumper', x: 57, y: -1.5, r: 1.15 },
     { type: 'checkpoint', x: 72, y: 0 },
     // drop onto the pit bumper and ride the kick up onto the ledge
     { type: 'spikes', x: 93, y: -8, width: 10 },

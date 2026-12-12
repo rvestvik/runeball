@@ -65,10 +65,10 @@
       "verdict": "OK"
     },
     "Bumper Bay": {
-      "hash": "44c09154",
-      "plan": "N14 L16 N24 R12 L8 N34 L4 N10 L9 R12 N6 R6 N4 R41 N27 L1 R3 N4 R25 L2",
-      "time": 26.72,
-      "deaths": 0,
+      "hash": "8d567938",
+      "plan": "R17 L4 R3 N28 R34 N8 R4 N7 R5 N1 R7 L4 N1 R15 N2 L3 N10 R25 N16",
+      "time": 19.43,
+      "deaths": 1,
       "verdict": "OK"
     },
     "Midnight Drift": {
