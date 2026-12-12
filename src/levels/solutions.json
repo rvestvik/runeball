@@ -100,9 +100,9 @@
       "verdict": "OK"
     },
     "Cold Storage": {
-      "hash": "18b5c350",
-      "plan": "N8 R12 L11 R2 L1 N23 R20 N2 L8 N5 L7 R22 N6",
-      "time": 13.92,
+      "hash": "ce812296",
+      "plan": "R26 L1 R6 N7 R6 N1 R3 N1 R20 N7",
+      "time": 10.48,
       "deaths": 0,
       "verdict": "OK"
     },

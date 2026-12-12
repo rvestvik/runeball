@@ -535,13 +535,13 @@ const level15: LevelDef = {
     // overhang above the gap: too fast arcs into it and drops; too slow falls short
     // icicle overhang: a full-speed arc clips it and drops into the pit
     block(54.5, 57, 4.4, 6),
-    surf(61.2, -2).to(68, -2).solid(-30, 'stone'),
+    surf(61.1, -2).to(68, -2).solid(-30, 'stone'),
     // the same gate again, 60 m on and 2 m down: a lucky first jump isn't enough
     surf(68, -2.6).to(92, -2.6).solid(-30, 'stone'),
     surf(92, -2).to(105, -2).solid(-30, 'ice'),
     surf(105, -2).easeIn(112, 0.4).solid(-30, 'stone'),
     block(114.5, 117, 2.4, 4),
-    surf(121.8, -4).to(160, -4).solid(-30, 'stone'),
+    surf(121.7, -4).to(160, -4).solid(-30, 'stone'),
   ],
   objects: [
     { type: 'conveyor', x: 20, y: 0, width: 24, speed: 20 },
