@@ -112,6 +112,13 @@
       "time": 14.67,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Bog Run": {
+      "hash": "119f17f3",
+      "plan": "R12 L12 N9 R1 L6 R14 N4 R1 N1 R15 N3 R22 N1 R12 N6 R13 N1 R1 N1 R12 N4 R18 N2 R5",
+      "time": 17.6,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

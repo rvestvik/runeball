@@ -27,6 +27,7 @@ const SURFACE_FX = {
   grass: { dust: '#e9dcc0', chips: ['#6fbf4a', '#4e9a36', '#a3d96b', '#b5774a'] },
   stone: { dust: '#d9d4cc', chips: ['#8d8a86', '#b8b3ab', '#6c6966'] },
   ice: { dust: '#eef8ff', chips: ['#ffffff', '#cdeeff', '#9fd6f5'] },
+  mud: { dust: '#8a6440', chips: ['#5e3f22', '#7a5532', '#a07a4e'] },
   none: { dust: '#e9dcc0', chips: ['#d8c9a8', '#b5a585'] },
 } as const;
 
@@ -348,9 +349,11 @@ export class Game {
         const ang = Math.atan2(dvy, dvx);
         this.ctrl.squash = Math.min(0.3, imp / 40);
         this.ctrl.squashAngle = ang;
-        const surf = this.renderer
-          ? (w.ballSurface() ?? w.surfaceAlong(p.x, p.y, -Math.cos(ang) * 1.5, -Math.sin(ang) * 1.5))
-          : null;
+        const surf = !this.renderer
+          ? null
+          : w.ballMud()
+            ? 'mud'
+            : (w.ballSurface() ?? w.surfaceAlong(p.x, p.y, -Math.cos(ang) * 1.5, -Math.sin(ang) * 1.5));
         this.sfx.land(imp, surf);
         const ix = p.x - Math.cos(ang) * BALL_R;
         const iy = p.y - Math.sin(ang) * BALL_R;
@@ -361,8 +364,15 @@ export class Game {
       }
       this.prevV = { x: v.x, y: v.y };
 
-      // rolling dust
-      if (this.ctrl.grounded && Math.abs(v.x) > 7) {
+      // mud: sticky clods flicked up behind a ball churning through it
+      if (this.ctrl.grounded && Math.abs(v.x) > 0.6 && w.ballMud()) {
+        this.rollDust += dt * (Math.abs(v.x) + 2);
+        if (this.rollDust > 0.7) {
+          this.rollDust = 0;
+          this.particles.debris(p.x - Math.sign(v.x) * 0.35, p.y - BALL_R + 0.1, 1, 0.5, SURFACE_FX.mud.chips);
+        }
+      } else if (this.ctrl.grounded && Math.abs(v.x) > 7) {
+        // rolling dust
         this.rollDust += dt * Math.abs(v.x);
         if (this.rollDust > 1.5) {
           this.rollDust = 0;

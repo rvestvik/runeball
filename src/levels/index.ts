@@ -593,4 +593,36 @@ const level16: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16];
+// 17: sticky mud. A mud pool drags a rolling ball to a crawl, and its far side is a wall you cannot
+// crawl up, so the pool has to be flown over. Holding → from the start is too slow to clear it:
+// rock up the hill behind you first for a run-up.
+const level17: LevelDef = {
+  name: 'Bog Run',
+  subtitle: 'Fly the mud',
+  theme: 'day',
+  start: [9, 0.6],
+  star: [100, 5.6],
+  bounds: { x0: -24, x1: 106 },
+  killY: -14,
+  terrain: [
+    surf(-30, 8).to(-22, 8).curve(-4, 0).to(14, 0).easeIn(19, 1.8).to(19.6, 0).to(27, 0).to(27.2, 1).to(44, 1).to(44.2, -2).notch(50.1, 4).to(56, -2).to(56.2, 5).to(110, 5).solid(-30),
+  ],
+  objects: [
+    { type: 'sign', x: 6, y: 0, text: 'too slow? swing back ←' },
+    { type: 'mud', x: 23.3, y: 0, width: 7.4 },
+    { type: 'mud', x: 32.2, y: 1, width: 10 },
+    { type: 'mud', x: 46.15, y: -2, width: 3.9 },
+    { type: 'mud', x: 54.05, y: -2, width: 3.9 },
+    { type: 'trampoline', x: 50.1, y: -2.6, width: 4 },
+    { type: 'gem', x: -8, y: 2.2 },
+    { type: 'gem', x: 22.5, y: 4 },
+    { type: 'gem', x: 40.5, y: 2.1 },
+    { type: 'gem', x: 50.6, y: 4.3 },
+    { type: 'gem', x: 60, y: 6.2 },
+    // off the line: the top of the back hill, and a slow crawl into the pit's far mud corner
+    { type: 'gem', x: -17, y: 6.6 },
+    { type: 'gem', x: 45, y: -1.1 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17];

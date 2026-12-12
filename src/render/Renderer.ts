@@ -339,6 +339,9 @@ export class Renderer {
         case 'conveyor':
           if (e.x + e.width / 2 > viewX0 && e.x - e.width / 2 < viewX1) this.drawConveyor(e, world.time);
           break;
+        case 'mud':
+          if (e.x + e.width / 2 > viewX0 && e.x - e.width / 2 < viewX1) this.drawMud(e, time);
+          break;
       }
     }
 
@@ -928,6 +931,69 @@ export class Renderer {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
+  }
+
+  /** mud pool: a glossy brown slick over the ground with slow bubbles swelling and popping */
+  private drawMud(e: Extract<Ent, { kind: 'mud' }>, time: number) {
+    const ctx = this.ctx;
+    const x0 = e.x - e.width / 2;
+    const x1 = e.x + e.width / 2;
+    const top = e.y + 0.36; // high enough to bury the grass tufts
+    // body: slightly rounded ends, wobbling surface
+    ctx.beginPath();
+    ctx.moveTo(x0 - 0.05, e.y - 0.05);
+    const n = Math.max(4, Math.round(e.width / 0.8));
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + (e.width * i) / n;
+      const edge = Math.min(1, (x - x0) / 0.4, (x1 - x) / 0.4);
+      ctx.lineTo(x, e.y + (top - e.y) * edge + Math.sin(time * 1.3 + x * 2.1) * 0.025 * edge);
+    }
+    ctx.lineTo(x1 + 0.05, e.y - 0.05);
+    ctx.lineTo(x1 + 0.05, e.y - 0.3);
+    ctx.lineTo(x0 - 0.05, e.y - 0.3);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, top, 0, e.y - 0.3);
+    g.addColorStop(0, '#7a5434');
+    g.addColorStop(1, '#4a2f1a');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.06;
+    ctx.stroke();
+    // sheen
+    ctx.strokeStyle = 'rgba(255,230,190,0.35)';
+    ctx.lineWidth = 0.05;
+    ctx.beginPath();
+    ctx.moveTo(x0 + 0.4, top - 0.06);
+    ctx.lineTo(x1 - 0.4, top - 0.06);
+    ctx.stroke();
+    // darker speckles in the body
+    ctx.fillStyle = 'rgba(40,24,10,0.35)';
+    for (let x = x0 + 0.3; x < x1 - 0.2; x += 0.9) {
+      const h = hash(x * 7.3);
+      ctx.beginPath();
+      ctx.arc(x + h * 0.4, e.y - h * 0.2, 0.04 + h * 0.04, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // bubbles: each slot swells then pops on its own cycle
+    for (let x = x0 + 0.5; x < x1 - 0.4; x += 1.3) {
+      const h = hash(x * 3.1 + e.y);
+      const ph = (time * (0.35 + h * 0.3) + h * 7) % 1;
+      if (ph > 0.75) continue;
+      const r = 0.05 + ph * 0.13;
+      const bx = x + h * 0.6;
+      ctx.fillStyle = '#86603b';
+      ctx.strokeStyle = 'rgba(45,42,38,0.7)';
+      ctx.lineWidth = 0.035;
+      ctx.beginPath();
+      ctx.arc(bx, top, r, Math.PI, 0, true);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,240,210,0.5)';
+      ctx.beginPath();
+      ctx.arc(bx - r * 0.35, top + r * 0.45, r * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   /** conveyor: dark belt between two rollers, with chevrons sliding the way it runs */

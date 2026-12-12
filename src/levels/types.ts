@@ -37,6 +37,12 @@ export type ObjDef =
    * (positive = rightward). A ball rolling on it is dragged toward the belt speed
    */
   | { type: 'conveyor'; x: number; y: number; width: number; speed: number }
+  /**
+   * sticky mud: a pool lying on flat ground whose surface is at `y`, centred on `x`. A ball rolling
+   * through it is dragged hard toward a stop (and its spin damped): you cannot build speed in it,
+   * and whatever speed you carry in bleeds away over a few metres
+   */
+  | { type: 'mud'; x: number; y: number; width: number }
   /** loop-the-loop whose bottom touches the floor at (x, y) */
   | { type: 'loop'; x: number; y: number; r: number };
 

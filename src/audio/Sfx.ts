@@ -150,12 +150,16 @@ export class Sfx {
   }
 
   /** thud on impact, voiced by the surface: soft on grass, a sharp click on stone, a glassy tick on ice */
-  land(strength: number, surface: 'grass' | 'stone' | 'ice' | null = null) {
+  land(strength: number, surface: 'grass' | 'stone' | 'ice' | 'mud' | null = null) {
     const v = Math.min(1, strength / 14);
     this.tone(140, 60, 0.12, 'sine', 0.35 * v);
     if (surface === 'stone') {
       this.noise(0.05, 0.28 * v, 2200);
       this.tone(900, 520, 0.05, 'triangle', 0.12 * v);
+    } else if (surface === 'mud') {
+      // squelch: a dull wet thump with a sucking downward bend
+      this.noise(0.14, 0.3 * v, 320);
+      this.tone(220, 70, 0.16, 'sine', 0.16 * v, 0.02);
     } else if (surface === 'ice') {
       this.noise(0.06, 0.18 * v, 3200);
       this.tone(1900, 2400, 0.12, 'sine', 0.07 * v, 0.01);

@@ -6,6 +6,8 @@ export const BALL_R = 0.5;
 /** conveyor pull: grip (1/s) toward the belt speed, capped at this acceleration (m/s²) */
 const CONVEYOR_GRIP = 3;
 const CONVEYOR_ACCEL = 14;
+/** mud drag (1/s) on a ball rolling through it: speed decays as e^(-k·t), self-drive tops out ≈ 2 m/s */
+const MUD_DRAG = 3;
 
 export type Ent =
   | { kind: 'crate'; body: pl.Body; size: number }
@@ -28,6 +30,7 @@ export type Ent =
   | { kind: 'loop'; x: number; y: number; r: number; cx: number; cy: number; phase: 'A' | 'B' }
   | { kind: 'bumper'; x: number; y: number; r: number; power: number; hit: number }
   | { kind: 'conveyor'; body: pl.Body; x: number; y: number; width: number; speed: number }
+  | { kind: 'mud'; x: number; y: number; width: number }
   | { kind: 'wind'; x0: number; x1: number; y0: number; y1: number; force: number; period: number; on: number; phase: number; level: number };
 
 export type LoopPart = 'in' | 'main' | 'out';
@@ -323,6 +326,9 @@ export class GameWorld {
         this.ents.push({ kind: 'conveyor', body, x: o.x, y: o.y, width: o.width, speed: o.speed });
         break;
       }
+      case 'mud':
+        this.ents.push({ kind: 'mud', x: o.x, y: o.y, width: o.width });
+        break;
       case 'wind':
         this.ents.push({
           kind: 'wind', x0: o.x0, x1: o.x1, y0: o.y0, y1: o.y1, force: o.force,
@@ -480,6 +486,7 @@ export class GameWorld {
       }
     }
     this.driveConveyors();
+    this.dragMud(dt);
     this.updateLoops();
     this.pw.step(dt, 8, 4);
   }
@@ -501,6 +508,27 @@ export class GameWorld {
       // spin the ball with the belt so it looks carried rather than skidding
       this.ball.applyTorque(-a * m * BALL_R * 0.5, true);
     }
+  }
+
+  /** the mud pool the ball is rolling in, if any (deterministic: position only) */
+  ballMud(): Extract<Ent, { kind: 'mud' }> | null {
+    const p = this.ball.getPosition();
+    for (const e of this.ents) {
+      if (e.kind !== 'mud') continue;
+      if (Math.abs(p.x - e.x) < e.width / 2 && p.y - BALL_R < e.y + 0.25 && p.y > e.y - 1) return e;
+    }
+    return null;
+  }
+
+  /** mud: heavy drag on velocity and spin while the ball sits in a pool */
+  private dragMud(dt: number) {
+    if (!this.ballMud()) return;
+    const v = this.ball.getLinearVelocity();
+    const m = this.ball.getMass();
+    this.ball.applyForceToCenter(pl.Vec2(-v.x * MUD_DRAG * m, 0), true);
+    // squelch: a landing sinks in instead of bouncing back out
+    if (v.y > 0) this.ball.setLinearVelocity(pl.Vec2(v.x, v.y * Math.exp(-dt * 30)));
+    this.ball.setAngularVelocity(this.ball.getAngularVelocity() * Math.exp(-dt * MUD_DRAG * 1.5));
   }
 
   /** interpolated transform */
