@@ -314,6 +314,9 @@ export class Renderer {
         case 'bumper':
           this.drawBumper(e, time);
           break;
+        case 'conveyor':
+          if (e.x + e.width / 2 > viewX0 && e.x - e.width / 2 < viewX1) this.drawConveyor(e, world.time);
+          break;
       }
     }
 
@@ -816,6 +819,57 @@ export class Renderer {
     ctx.fillStyle = '#b8bec7';
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
+  }
+
+  /** conveyor: dark belt between two rollers, with chevrons sliding the way it runs */
+  private drawConveyor(e: Extract<Ent, { kind: 'conveyor' }>, simTime: number) {
+    const ctx = this.ctx;
+    const x0 = e.x - e.width / 2;
+    const dir = Math.sign(e.speed) || 1;
+    const H = 0.6;
+    ctx.save();
+    // body
+    ctx.fillStyle = '#3b3d46';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.09;
+    this.roundRect(x0, e.y - H, e.width, H, H / 2);
+    ctx.fill();
+    ctx.stroke();
+    // moving chevrons on the belt face (clipped to it); their drift is tied to sim time
+    ctx.save();
+    this.roundRect(x0 + 0.05, e.y - H + 0.08, e.width - 0.1, H - 0.16, (H - 0.16) / 2);
+    ctx.clip();
+    const gap = 0.9;
+    const off = (((simTime * e.speed) % gap) + gap) % gap;
+    ctx.strokeStyle = Math.abs(e.speed) > 10 ? '#ff9f43' : '#ffd23f';
+    ctx.lineWidth = 0.1;
+    ctx.beginPath();
+    for (let x = x0 - gap + off; x < x0 + e.width + gap; x += gap) {
+      ctx.moveTo(x - dir * 0.18, e.y - 0.12);
+      ctx.lineTo(x + dir * 0.06, e.y - H / 2);
+      ctx.lineTo(x - dir * 0.18, e.y - H + 0.12);
+    }
+    ctx.stroke();
+    ctx.restore();
+    // end rollers, turning with the belt
+    for (const rx of [x0 + H / 2, x0 + e.width - H / 2]) {
+      ctx.save();
+      ctx.translate(rx, e.y - H / 2);
+      ctx.rotate((-simTime * e.speed) / (H / 2));
+      ctx.fillStyle = '#9aa0ad';
+      ctx.beginPath();
+      ctx.arc(0, 0, H / 2 - 0.06, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#5c616d';
+      ctx.lineWidth = 0.06;
+      ctx.beginPath();
+      ctx.moveTo(-0.16, 0);
+      ctx.lineTo(0.16, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
     ctx.restore();
   }
 

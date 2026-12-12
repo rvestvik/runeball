@@ -32,6 +32,11 @@ export type ObjDef =
   | { type: 'wind'; x0: number; x1: number; y0: number; y1: number; force: number; period?: number; on?: number; phase?: number }
   /** round pinball bumper: any touch kicks the ball straight away from its centre at `power` m/s */
   | { type: 'bumper'; x: number; y: number; r?: number; power?: number }
+  /**
+   * conveyor belt: a flat strip whose top (at `y`, centred on `x`) runs at `speed` m/s
+   * (positive = rightward). A ball rolling on it is dragged toward the belt speed
+   */
+  | { type: 'conveyor'; x: number; y: number; width: number; speed: number }
   /** loop-the-loop whose bottom touches the floor at (x, y) */
   | { type: 'loop'; x: number; y: number; r: number };
 

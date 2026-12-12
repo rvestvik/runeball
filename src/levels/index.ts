@@ -446,4 +446,38 @@ const level12: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12];
+// 13: conveyor belts. The backward belt can't be climbed from a standing start (the belt wins at
+// ~0 m/s), so the trick is rolling back up the hill behind the start for speed; the forward belt
+// then pushes the ball past its own top speed so the ramp can clear the spike gap.
+const level13: LevelDef = {
+  name: 'Conveyor Works',
+  subtitle: 'Back up before the belt',
+  theme: 'sunset',
+  start: [3, 1],
+  star: [150, -1.4],
+  bounds: { x0: -30, x1: 160 },
+  killY: -14,
+  terrain: [
+    // a hill behind the start: the run-up the first belt demands
+    surf(-36, 12).to(-26, 12).curve(-4, 0).to(10, 0).solid(-30, 'stone'),
+    surf(10, -0.6).to(34, -0.6).solid(-30, 'stone'),
+    surf(34, 0).to(54, 0).solid(-30, 'stone'),
+    surf(54, -0.6).to(76, -0.6).solid(-30, 'stone'),
+    surf(76, 0).to(80, 2.4).solid(-30, 'stone'),
+    surf(87, -2).to(165, -2).solid(-30, 'stone'),
+  ],
+  objects: [
+    { type: 'conveyor', x: 22, y: 0, width: 24, speed: -12 },
+    { type: 'conveyor', x: 65, y: 0, width: 22, speed: 18 },
+    { type: 'spikes', x: 83.5, y: -12, width: 7 },
+    { type: 'sign', x: 6, y: 0, text: '← back up first' },
+    { type: 'gem', x: -12.5, y: 4.6 },
+    { type: 'gem', x: 21.8, y: 0.6 },
+    { type: 'gem', x: 81, y: 3.5 },
+    { type: 'gem', x: 115, y: -1.4 },
+    // the hilltop gem needs a rocked, bigger run-up
+    { type: 'gem', x: -28, y: 12.6 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13];

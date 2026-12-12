@@ -84,6 +84,13 @@
       "time": 15.55,
       "deaths": 1,
       "verdict": "OK"
+    },
+    "Conveyor Works": {
+      "hash": "254b05b3",
+      "plan": "N7 L19 N2 R24 N4 R30 N3 R11 N6 R21 N3",
+      "time": 15.3,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

@@ -3,6 +3,9 @@ import type { LevelDef, ObjDef, P } from '../levels/types';
 
 export const GRAVITY = -26;
 export const BALL_R = 0.5;
+/** conveyor pull: grip (1/s) toward the belt speed, capped at this acceleration (m/s²) */
+const CONVEYOR_GRIP = 3;
+const CONVEYOR_ACCEL = 14;
 
 export type Ent =
   | { kind: 'crate'; body: pl.Body; size: number }
@@ -20,6 +23,7 @@ export type Ent =
   | { kind: 'boost'; x: number; y: number; width: number; dir: 1 | -1; power: number; flash: number }
   | { kind: 'loop'; x: number; y: number; r: number; cx: number; cy: number; phase: 'A' | 'B' }
   | { kind: 'bumper'; x: number; y: number; r: number; power: number; hit: number }
+  | { kind: 'conveyor'; body: pl.Body; x: number; y: number; width: number; speed: number }
   | { kind: 'wind'; x0: number; x1: number; y0: number; y1: number; force: number; period: number; on: number; phase: number; level: number };
 
 export type LoopPart = 'in' | 'main' | 'out';
@@ -305,6 +309,16 @@ export class GameWorld {
         this.ents.push(ent);
         break;
       }
+      case 'conveyor': {
+        const body = pw.createBody();
+        body.createFixture({
+          shape: pl.Box(o.width / 2, 0.3, pl.Vec2(o.x, o.y - 0.3), 0),
+          friction: 0.9,
+          userData: { kind: 'solid' } satisfies FxTag,
+        });
+        this.ents.push({ kind: 'conveyor', body, x: o.x, y: o.y, width: o.width, speed: o.speed });
+        break;
+      }
       case 'wind':
         this.ents.push({
           kind: 'wind', x0: o.x0, x1: o.x1, y0: o.y0, y1: o.y1, force: o.force,
@@ -457,8 +471,28 @@ export class GameWorld {
         }
       }
     }
+    this.driveConveyors();
     this.updateLoops();
     this.pw.step(dt, 8, 4);
+  }
+
+  /**
+   * belts drag a grounded ball toward their speed, like friction against a moving surface;
+   * the pull is capped so the player can still fight it (or add to it)
+   */
+  private driveConveyors() {
+    let g: ReturnType<GameWorld['ballGround']> | undefined;
+    for (const e of this.ents) {
+      if (e.kind !== 'conveyor') continue;
+      g ??= this.ballGround();
+      if (!g || g.body !== e.body) continue;
+      const v = this.ball.getLinearVelocity();
+      const m = this.ball.getMass();
+      const a = Math.max(-CONVEYOR_ACCEL, Math.min(CONVEYOR_ACCEL, (e.speed - v.x) * CONVEYOR_GRIP));
+      this.ball.applyForceToCenter(pl.Vec2(a * m, 0), true);
+      // spin the ball with the belt so it looks carried rather than skidding
+      this.ball.applyTorque(-a * m * BALL_R * 0.5, true);
+    }
   }
 
   /** interpolated transform */
