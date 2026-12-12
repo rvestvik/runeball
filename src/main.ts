@@ -97,6 +97,8 @@ const game = new Game($<HTMLCanvasElement>('game'), input, sfx, {
     const prev = progress.best[i];
     const isBest = !prev || stars > prev.stars || (stars === prev.stars && time < prev.time);
     if (isBest) progress.best[i] = { stars, time, gems };
+    // first time this opens up the next level (only when there is one to open)
+    const opened = progress.unlocked < i + 1 && i + 1 < LEVELS.length;
     // not capped at the last level, so levels added later open up for players who beat everything
     progress.unlocked = Math.max(progress.unlocked, i + 1);
     save();
@@ -111,6 +113,20 @@ const game = new Game($<HTMLCanvasElement>('game'), input, sfx, {
       const last = i === LEVELS.length - 1;
       $('btn-next').textContent = last ? 'All done! 🎉' : 'Next level';
       $('win').querySelector('h2')!.textContent = last ? 'You beat Runeball!' : 'Level complete!';
+      const unlock = $('win-unlock');
+      unlock.classList.remove('show');
+      unlock.textContent = '';
+      $('btn-next').classList.toggle('fresh', opened);
+      if (opened) {
+        const nx = LEVELS[i + 1];
+        unlock.innerHTML = `<span class="lock">🔓</span> New level: <b>${i + 2} · ${nx.name}</b>`;
+        // after the stars have popped in
+        window.setTimeout(() => {
+          if (game.mode !== 'won') return;
+          unlock.classList.add('show');
+          sfx.newLevel();
+        }, 650 + stars * 160);
+      }
       const panel = $('win').querySelector('.panel')!;
       panel.classList.remove('pop');
       void (panel as HTMLElement).offsetWidth;

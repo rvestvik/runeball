@@ -224,6 +224,11 @@ export class Sfx {
     this.noise(0.4, 0.35, 2000);
     this.tone(300, 120, 0.25, 'sine', 0.15);
   }
+  newLevel() {
+    // a rising three-note chime with a soft sparkle on top
+    [784, 988, 1318].forEach((f, i) => this.tone(f, f, 0.18, 'sine', 0.13, i * 0.08));
+    this.tone(2637, 2637, 0.25, 'triangle', 0.04, 0.26);
+  }
   win() {
     [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => this.tone(f, f, 0.22, 'triangle', 0.16, i * 0.09));
   }

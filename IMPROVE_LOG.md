@@ -218,3 +218,7 @@ Verified: build ✓ · tsc ✓ · verify 21/21 ✓ · browser: L19 band shows 4 
 ## 2026-12-12 · polish · Cold Storage landings 0.1 m closer (margin 31% → 55%)
 `margin 15 --why` showed both speed-window gates failing: too fast clips the icicle overhang, too slow falls short. This level is knife-edge in both directions. Sweeping the fixes: raising the overhangs 0.1–0.4 m lets holding → or casual play through, and moving the landings 0.2–0.6 m closer drops the fastest learner seed under 25 replays (TOO_EASY). Only a 0.1 m nudge on both landings (61.2 → 61.1, 121.8 → 121.7) keeps the gates real and still widens the line.
 Verified: build ✓ · verify 21/21 ✓ · check 15: OK (learner 3/3, replays [91, 120, 142], hold→ fails x=57.3, casual 1/40) · margin 15: ±0.1 s 55% (was 31%) · bot run 5/6 gems
+
+## 2026-12-12 · effects · "New level" unlock reveal on the win screen
+Beating a level for the first time quietly opened the next one. Now the win screen shows a badge, "🔓 New level: 20 · Glasshouse", after the stars have popped. It slides in with a bounce, the lock hops, and a shine sweeps across it once. A rising three-note chime with a sparkle plays (`Sfx.newLevel`), and the Next level button pulses gently three times. It only appears when this win actually opened a level (not on replays, not after the last level).
+Verified: build ✓ · tsc ✓ · verify 21/21 ✓ · browser: with saved progress backed up and set so L19 was the frontier, the bot's L19 win shows the badge and the pulsing button; saved progress restored afterwards; no console errors
