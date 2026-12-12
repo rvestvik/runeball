@@ -69,7 +69,10 @@ export class Game {
     private sfx: Sfx,
     private hooks: GameHooks,
   ) {
-    if (!canvas) return;
+    if (!canvas) {
+      this.particles.enabled = false;
+      return;
+    }
     const renderer = new Renderer(canvas);
     this.renderer = renderer;
     const onResize = () => {
@@ -305,11 +308,13 @@ export class Game {
         }
       }
 
-      // trail
-      this.trail.push({ x: p.x, y: p.y });
-      const speed = Math.hypot(v.x, v.y);
-      const maxTrail = speed > 22 ? 14 : speed > 9 ? 8 : speed > 6 ? 4 : 0;
-      while (this.trail.length > maxTrail) this.trail.shift();
+      // trail (render-only)
+      if (this.renderer) {
+        this.trail.push({ x: p.x, y: p.y });
+        const speed = Math.hypot(v.x, v.y);
+        const maxTrail = speed > 22 ? 14 : speed > 9 ? 8 : speed > 6 ? 4 : 0;
+        while (this.trail.length > maxTrail) this.trail.shift();
+      }
 
       this.hooks.onHud(this.runTime, this.gems, w.gemTotal);
     }

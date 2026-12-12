@@ -19,13 +19,17 @@ const CONFETTI = ['#ff5d73', '#ffd23f', '#3bceac', '#5aa9e6', '#b388eb', '#ff9f1
 
 export class Particles {
   list: Particle[] = [];
+  /** off for headless games (bot, tests): nothing ever draws or expires them, so spawning is wasted work */
+  enabled = true;
 
   add(p: Partial<Particle> & { kind: PKind; x: number; y: number }) {
+    if (!this.enabled) return;
     if (this.list.length > 900) this.list.shift();
     this.list.push({ vx: 0, vy: 0, life: 1, max: 1, size: 0.2, rot: 0, vr: 0, color: '#fff', g: 0, ...p });
   }
 
   dust(x: number, y: number, n: number, spread = 1, color = '#e9dcc0') {
+    if (!this.enabled) return;
     for (let i = 0; i < n; i++) {
       const a = Math.PI * (0.1 + 0.8 * Math.random());
       const s = (1 + Math.random() * 3) * spread;
@@ -35,6 +39,7 @@ export class Particles {
   }
 
   sparkle(x: number, y: number, n: number, color = '#fff6a8', speed = 3) {
+    if (!this.enabled) return;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const s = Math.random() * speed;
@@ -44,6 +49,7 @@ export class Particles {
   }
 
   confetti(x: number, y: number, n: number) {
+    if (!this.enabled) return;
     for (let i = 0; i < n; i++) {
       const a = Math.PI * (0.15 + 0.7 * Math.random());
       const s = 6 + Math.random() * 10;
@@ -53,6 +59,7 @@ export class Particles {
   }
 
   splash(x: number, y: number, n: number) {
+    if (!this.enabled) return;
     for (let i = 0; i < n; i++) {
       const a = Math.PI * (0.2 + 0.6 * Math.random());
       const s = 3 + Math.random() * 6;
@@ -62,6 +69,7 @@ export class Particles {
   }
 
   ring(x: number, y: number, color = '#ffffff') {
+    if (!this.enabled) return;
     this.add({ kind: 'ring', x, y, life: 0.45, max: 0.45, size: 0.4, color });
   }
 

@@ -31,3 +31,8 @@ Verified: build ✓ · verify 8/8 ✓ · check 8: OK (learner 3/3, replays [75, 
 ## 2026-12-12 · visuals · Windsocks that warn of the next gust
 Every wind zone gets a striped windsock on the approach side. It hangs limp in calm air, streams downwind with the live gust, and lifts halfway with a nervous flutter about 0.9 s before the next gust (it reads `windLevel` ahead of world time), so wind timing can be read rather than guessed. Render-only.
 Verified: build ✓ · verify 8/8 ✓ · browser: level 8 calm/pre-gust/full gust and level 4 headwind (mirrored) look right, no console errors
+
+## 2026-12-12 · performance · Headless games skip particles and trail
+Profiled both sides. Browser rendering costs only ~1.3 ms/frame (terrain 0.4 ms), so it isn't a bottleneck. The headless sim the learner runs is ~90% planck. Game-side waste was in particles: nothing expires them headless, so the list sat at its 900 cap and every spawn (star sparkles every 4th step, dust) did an O(n) `shift()`. Particles now have an `enabled` flag, off for canvas-less games, and the ball trail is only kept when there is a renderer.
+Measured (10× all saved solutions, 105,610 steps): 107k → 111k steps/s (+3.5%). Remaining cost is planck (revolute joints ~12%, solver, TOI), which can't change without altering physics.
+Verified: build ✓ · verify 8/8 ✓ (identical times/deaths) · browser: particles and trail still active
