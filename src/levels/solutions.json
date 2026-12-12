@@ -23,11 +23,11 @@
       "verdict": "OK"
     },
     "Frozen Peaks": {
-      "hash": "57e2c6cb",
-      "plan": "R28 N13 R6 N5 R3 N5 R29 N7",
-      "time": 12.03,
-      "deaths": 0,
-      "verdict": "TOO_EASY"
+      "hash": "3718b0c1",
+      "plan": "N2 L4 N1 L5 R41 L12 R16 N36 R12 N21 L1 R1 L6 R29 N17 R11 N5 R4",
+      "time": 22.33,
+      "deaths": 1,
+      "verdict": "OK"
     },
     "Sky Lifts": {
       "hash": "f8b346c1",

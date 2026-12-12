@@ -18,3 +18,8 @@ Backlog: levels 4–6 still TOO_EASY.
 ## 2026-12-12 · effects · Speed audio: rolling rumble and wind rush
 Added a continuous sound bed to `Sfx`: one looped noise source split into a low-passed rumble (while rolling, scaling with speed) and a band-passed wind (above ~12 m/s, louder and brighter in the air). The game drives it every render frame; dying, pausing and winning fade it out. "Grounded" is held for 0.2 s so bouncy rolling doesn't chop the rumble.
 Verified: build ✓ · verify 7/7 ✓ · browser: watch(1) shows rumble 0.1–0.22 rolling, wind up to ~0.09 in flight, silent when paused, no console errors
+
+## 2026-12-12 · mechanic · Gusting wind zones; 4 Frozen Peaks reworked
+New `wind` object: a box that pushes the ball sideways (`force` m/s²). It can gust on a deterministic cycle (`period`, `on`, `phase`, smooth 0.3 s ramps on world time). It draws as two-tone streaks behind the terrain that fade with the gust. Frozen Peaks (holding → used to win) now has a −20 headwind gusting over both ice jumps, with different periods (7 s and 5.5 s), so each jump needs its own wait for a lull. A sign on the stone rest platform hints at it.
+Verified: build ✓ · verify 7/7 ✓ · check 4: OK (learner 3/3, replays [144, 103, 703], hold→ fails x=66.8, casual 4/40) · check all: no UNSOLVED (5, 6 still TOO_EASY)
+Note: weaker wind (−14) leaked, since a faster run-in powered through. The design note in levels/index.ts records this.

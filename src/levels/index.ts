@@ -11,6 +11,8 @@ export type { LevelDef } from './types';
 //  - trampolines return 1.12× the fall speed (min `power`, max 36 ≈ 25 m rise) and cap |vx| at 12;
 //    put them flush in a notch() so rolling onto one also launches, and funnel pits toward them
 //  - mushrooms launch the ball on any contact at a fixed power
+//  - wind zones push sideways while the ball is inside; a gusting headwind (period/on) over a jump is a
+//    timing gate, but keep it strong (≈ −20) or a faster run-in just powers through
 
 const level1: LevelDef = {
   name: 'Green Meadow',
@@ -138,9 +140,12 @@ const level4: LevelDef = {
   ],
   objects: [
     { type: 'sign', x: 4, y: 10, text: 'ice: no brakes!' },
+    { type: 'sign', x: 122, y: -3, text: 'wait for a lull ≋' },
     { type: 'water', x0: 56, x1: 72, y0: -26, y1: -20 },
+    { type: 'wind', x0: 54, x1: 76, y0: -20, y1: 6, force: -20, period: 7, on: 0.84, phase: 0.1 },
     { type: 'trampoline', x: 104, y: -10.6, width: 5, power: 22 },
     { type: 'water', x0: 174, x1: 190, y0: -26, y1: -20 },
+    { type: 'wind', x0: 171, x1: 194, y0: -20, y1: -3, force: -20, period: 5.5, on: 0.84, phase: 0.2 },
     { type: 'gem', x: 29.5, y: -0.7 },
     { type: 'gem', x: 64, y: 0 },
     { type: 'gem', x: 96, y: -9 },

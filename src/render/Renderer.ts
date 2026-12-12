@@ -256,6 +256,8 @@ export class Renderer {
       if (e.kind === 'pendulum') this.drawPendulumRope(e, alpha);
     }
 
+    // wind sits behind the terrain so it only reads in open air
+    for (const e of world.ents) if (e.kind === 'wind' && e.x1 > viewX0 && e.x0 < viewX1) this.drawWind(e, time);
     for (const e of world.ents) if (e.kind === 'loop') this.drawLoop(e, false);
     this.drawTerrain(time, viewX0, viewX1);
 
@@ -661,6 +663,51 @@ export class Renderer {
     ctx.moveTo(-hw + 0.3, matY + 0.14);
     ctx.quadraticCurveTo(0, matY + 0.14 - sq * 0.5, hw - 0.3, matY + 0.14);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  /** wind zone: a faint tinted box with streaks drifting downwind; everything fades with the gust */
+  private drawWind(e: Extract<Ent, { kind: 'wind' }>, time: number) {
+    const ctx = this.ctx;
+    const w = e.x1 - e.x0;
+    const h = e.y1 - e.y0;
+    const dir = Math.sign(e.force) || 1;
+    const lv = e.level;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(e.x0, e.y0, w, h);
+    ctx.clip();
+    // soft fill, fading in from the upwind edge
+    const g = ctx.createLinearGradient(dir > 0 ? e.x0 : e.x1, 0, dir > 0 ? e.x1 : e.x0, 0);
+    g.addColorStop(0, `rgba(220,240,255,${0.04 + 0.12 * lv})`);
+    g.addColorStop(1, `rgba(220,240,255,${0.02 + 0.04 * lv})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(e.x0, e.y0, w, h);
+    // streaks: fixed lanes, drifting at a speed that follows the gust (time-based, visual only)
+    const n = Math.max(6, Math.round((w * h) / 9));
+    const speed = 6 + Math.abs(e.force) * 0.6;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const r1 = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+      const r2 = (Math.sin(i * 78.233) * 12543.123) % 1;
+      const fy = e.y0 + 0.4 + Math.abs(r1) * (h - 0.8);
+      const len = 1.2 + Math.abs(r2) * 1.8;
+      const span = w + len * 2;
+      const t = (time * speed * (0.7 + Math.abs(r2) * 0.6) + Math.abs(r1) * span) % span;
+      const x = dir > 0 ? e.x0 - len + t : e.x1 + len - t;
+      const wob = Math.sin(time * 3 + i) * 0.12;
+      const op = (0.15 + 0.6 * lv) * (0.5 + Math.abs(r2) * 0.5);
+      const tail = x - dir * len * (0.4 + 0.6 * lv);
+      // a soft blue under-stroke keeps white streaks readable on pale skies
+      for (const [col, lw] of [[`rgba(70,120,170,${op * 0.45})`, 0.16 + 0.06 * lv], [`rgba(255,255,255,${op})`, 0.07 + 0.05 * lv]] as const) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.moveTo(x, fy + wob);
+        ctx.quadraticCurveTo(x - (dir * len) / 2, fy + wob + 0.15, tail, fy + wob);
+        ctx.stroke();
+      }
+    }
     ctx.restore();
   }
 

@@ -24,6 +24,11 @@ export type ObjDef =
   | { type: 'trampoline'; x: number; y: number; width?: number; power?: number }
   /** speed strip on the ground: sets speed to at least `power` m/s in `dir` */
   | { type: 'boost'; x: number; y: number; dir?: 1 | -1; power?: number; width?: number }
+  /**
+   * wind zone: pushes the ball sideways with `force` m/s² (+ = right) while inside the box.
+   * With `period`, it gusts: blows for the `on` share of each cycle (smooth 0.3 s ramps), offset by `phase` (0..1).
+   */
+  | { type: 'wind'; x0: number; x1: number; y0: number; y1: number; force: number; period?: number; on?: number; phase?: number }
   /** loop-the-loop whose bottom touches the floor at (x, y) */
   | { type: 'loop'; x: number; y: number; r: number };
 
