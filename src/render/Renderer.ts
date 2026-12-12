@@ -1,0 +1,971 @@
+import * as pl from 'planck';
+import type { GameWorld, Ent } from '../game/World';
+import { BALL_R } from '../game/World';
+import type { Camera } from '../game/Camera';
+import type { Particles } from './Particles';
+import { drawBackground, THEMES } from './background';
+import type { P, TerrainDef } from '../levels/types';
+
+const OUTLINE = '#2d2a26';
+
+interface TerrainVis {
+  path: Path2D;
+  style: 'grass' | 'stone';
+  topY: number;
+  runs: P[][];
+  tufts: { x: number; y: number; a: number; h: number; c: number }[];
+  flowers: { x: number; y: number; c: string; s: number }[];
+}
+
+function hash(n: number) {
+  const s = Math.sin(n * 91.345 + 47.853) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+const FLOWER_COLORS = ['#ffffff', '#ffe066', '#ff8fab', '#c3a6ff', '#ff6b6b'];
+
+export interface BallVis {
+  x: number;
+  y: number;
+  a: number;
+  squash: number;
+  squashAngle: number;
+  visible: boolean;
+  trail: { x: number; y: number }[];
+}
+
+export class Renderer {
+  ctx: CanvasRenderingContext2D;
+  w = 0;
+  h = 0;
+  dpr = 1;
+  private terrain: TerrainVis[] = [];
+  private dirt: CanvasPattern | null = null;
+  private stone: CanvasPattern | null = null;
+  private world: GameWorld | null = null;
+
+  constructor(public canvas: HTMLCanvasElement) {
+    this.ctx = canvas.getContext('2d')!;
+    this.dirt = this.makeDirt();
+    this.stone = this.makeStone();
+  }
+
+  resize() {
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    this.w = window.innerWidth;
+    this.h = window.innerHeight;
+    this.canvas.width = Math.round(this.w * this.dpr);
+    this.canvas.height = Math.round(this.h * this.dpr);
+  }
+
+  private makeDirt(): CanvasPattern | null {
+    const S = 256;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#b5774a';
+    g.fillRect(0, 0, S, S);
+    const wrap = (fn: (dx: number, dy: number) => void) => {
+      for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) fn(dx, dy);
+    };
+    // soft blotches
+    for (let i = 0; i < 26; i++) {
+      const x = hash(i * 7.1) * S;
+      const y = hash(i * 3.7 + 50) * S;
+      const r = 14 + hash(i + 900) * 26;
+      g.fillStyle = hash(i + 33) > 0.5 ? 'rgba(140,80,40,0.18)' : 'rgba(210,150,100,0.14)';
+      wrap((dx, dy) => {
+        g.beginPath();
+        g.ellipse(x + dx, y + dy, r * 1.5, r, 0, 0, Math.PI * 2);
+        g.fill();
+      });
+    }
+    // speckles
+    for (let i = 0; i < 160; i++) {
+      const x = hash(i * 1.3 + 7) * S;
+      const y = hash(i * 2.9 + 100) * S;
+      const r = 1 + hash(i + 200) * 3;
+      g.fillStyle = hash(i + 300) > 0.45 ? 'rgba(80,42,20,0.35)' : 'rgba(255,220,170,0.18)';
+      wrap((dx, dy) => {
+        g.beginPath();
+        g.ellipse(x + dx, y + dy, r * 1.4, r, hash(i) * 3, 0, Math.PI * 2);
+        g.fill();
+      });
+    }
+    // pebbles
+    for (let i = 0; i < 16; i++) {
+      const x = hash(i * 5.3 + 500) * S;
+      const y = hash(i * 4.1 + 600) * S;
+      const rx = 4 + hash(i + 11) * 6;
+      const ry = 3 + hash(i + 12) * 3;
+      const a = hash(i + 13) * 3;
+      const shade = ['#a8988a', '#8f7f72', '#c4b2a0'][i % 3];
+      wrap((dx, dy) => {
+        g.fillStyle = shade;
+        g.strokeStyle = 'rgba(60,35,20,0.7)';
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.ellipse(x + dx, y + dy, rx, ry, a, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        g.fillStyle = 'rgba(255,255,255,0.35)';
+        g.beginPath();
+        g.ellipse(x + dx - rx * 0.3, y + dy - ry * 0.35, rx * 0.35, ry * 0.25, a, 0, Math.PI * 2);
+        g.fill();
+      });
+    }
+    const p = this.ctx.createPattern(c, 'repeat');
+    p?.setTransform(new DOMMatrix().scale(0.024, -0.024));
+    return p;
+  }
+
+  private makeStone(): CanvasPattern | null {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#9aa3ad';
+    g.fillRect(0, 0, 64, 64);
+    g.strokeStyle = '#6b7480';
+    g.lineWidth = 2;
+    for (let row = 0; row < 4; row++) {
+      const y = row * 16;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(64, y);
+      g.stroke();
+      const off = row % 2 ? 16 : 0;
+      for (let x = off; x < 64 + 16; x += 32) {
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x, y + 16);
+        g.stroke();
+      }
+    }
+    g.fillStyle = 'rgba(255,255,255,0.12)';
+    for (let i = 0; i < 20; i++) g.fillRect(hash(i) * 64, hash(i + 9) * 64, 3, 2);
+    const p = this.ctx.createPattern(c, 'repeat');
+    p?.setTransform(new DOMMatrix().scale(0.025, -0.025));
+    return p;
+  }
+
+  setWorld(world: GameWorld) {
+    this.world = world;
+    this.terrain = world.level.terrain.map((t, i) => this.buildTerrain(t, i));
+  }
+
+  private buildTerrain(t: TerrainDef, idx: number): TerrainVis {
+    const path = new Path2D();
+    t.poly.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
+    path.closePath();
+    const top = t.poly.slice(0, t.topCount);
+    const runs: P[][] = [];
+    let cur: P[] = [];
+    for (let i = 0; i < top.length - 1; i++) {
+      const [x0, y0] = top[i];
+      const [x1, y1] = top[i + 1];
+      const dx = x1 - x0;
+      const walkable = dx > 0.05 && Math.abs((y1 - y0) / dx) < 1.6;
+      if (walkable) {
+        if (!cur.length) cur.push(top[i]);
+        cur.push(top[i + 1]);
+      } else if (cur.length) {
+        runs.push(cur);
+        cur = [];
+      }
+    }
+    if (cur.length) runs.push(cur);
+    const tufts: TerrainVis['tufts'] = [];
+    const flowers: TerrainVis['flowers'] = [];
+    let seed = idx * 1000;
+    if ((t.style ?? 'grass') === 'grass') {
+      for (const run of runs) {
+        for (let i = 0; i < run.length - 1; i++) {
+          const [x0, y0] = run[i];
+          const [x1, y1] = run[i + 1];
+          const len = Math.hypot(x1 - x0, y1 - y0);
+          const a = Math.atan2(y1 - y0, x1 - x0);
+          for (let d = 0; d < len; d += 0.22) {
+            seed++;
+            const x = x0 + (x1 - x0) * (d / len);
+            const y = y0 + (y1 - y0) * (d / len);
+            tufts.push({ x, y: y + 0.1, a: a + (hash(seed) - 0.5) * 0.5, h: 0.18 + hash(seed + 0.5) * 0.22, c: hash(seed + 0.7) });
+            if (hash(seed * 1.7) > 0.965) {
+              flowers.push({ x, y: y + 0.12, c: FLOWER_COLORS[Math.floor(hash(seed * 3.3) * FLOWER_COLORS.length)], s: 0.8 + hash(seed * 2.1) * 0.5 });
+            }
+          }
+        }
+      }
+    }
+    return { path, style: t.style ?? 'grass', topY: Math.max(...top.map((p) => p[1])), runs, tufts, flowers };
+  }
+
+  render(world: GameWorld, cam: Camera, particles: Particles, ball: BallVis, alpha: number, time: number) {
+    const { ctx, w, h, dpr } = this;
+    const ppm = cam.ppm;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawBackground(ctx, THEMES[world.level.theme], w, h, cam.x + cam.ox, cam.y, ppm, time);
+
+    // world transform: y up
+    const cx = cam.x + cam.ox;
+    const cy = cam.y + cam.oy;
+    ctx.setTransform(dpr * ppm, 0, 0, -dpr * ppm, dpr * (w / 2 - cx * ppm), dpr * (h / 2 + cy * ppm));
+    const viewX0 = cx - w / 2 / ppm - 2;
+    const viewX1 = cx + w / 2 / ppm + 2;
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    // behind-terrain items
+    for (const e of world.ents) {
+      if (e.kind === 'sign') this.drawSign(e, ppm);
+      if (e.kind === 'checkpoint') this.drawCheckpoint(e, time);
+      if (e.kind === 'pendulum') this.drawPendulumRope(e, alpha);
+    }
+
+    this.drawTerrain(time, viewX0, viewX1);
+
+    for (const e of world.ents) {
+      switch (e.kind) {
+        case 'water':
+          break;
+        case 'crate':
+          this.drawCrate(e, alpha);
+          break;
+        case 'seesaw':
+          this.drawSeesaw(e, alpha);
+          break;
+        case 'mover':
+          this.drawMover(e, alpha);
+          break;
+        case 'mushroom':
+          this.drawMushroom(e);
+          break;
+        case 'spikes':
+          this.drawSpikes(e);
+          break;
+        case 'gem':
+          if (!e.taken) this.drawGem(e, time);
+          break;
+        case 'bridge':
+          this.drawBridge(e, alpha);
+          break;
+        case 'pendulum':
+          this.drawPendulum(e, alpha);
+          break;
+      }
+    }
+
+    this.drawStar(world.level.star, time);
+    if (ball.visible) this.drawBall(world, ball);
+    for (const e of world.ents) if (e.kind === 'water') this.drawWater(e, time);
+    particles.draw(ctx);
+
+    // soft vignette
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.max(w, h) * 0.8);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(20,30,50,0.22)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  private drawTerrain(time: number, x0: number, x1: number) {
+    const ctx = this.ctx;
+    for (const t of this.terrain) {
+      // fill
+      ctx.fillStyle = (t.style === 'stone' ? this.stone : this.dirt) ?? '#b5774a';
+      ctx.fill(t.path);
+      // depth shading
+      ctx.save();
+      ctx.clip(t.path);
+      const g = ctx.createLinearGradient(0, t.topY, 0, t.topY - 9);
+      g.addColorStop(0, 'rgba(60,30,10,0)');
+      g.addColorStop(1, 'rgba(50,25,10,0.55)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x0, t.topY - 30, x1 - x0, 31);
+      // inner top shadow under grass
+      if (t.style === 'grass') {
+        ctx.strokeStyle = 'rgba(70,35,15,0.35)';
+        ctx.lineWidth = 0.9;
+        for (const run of t.runs) this.polyline(run, 0, -0.15);
+      }
+      ctx.restore();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.09;
+      ctx.stroke(t.path);
+
+      if (t.style === 'grass') {
+        for (const run of t.runs) {
+          if (run[run.length - 1][0] < x0 || run[0][0] > x1) continue;
+          ctx.strokeStyle = OUTLINE;
+          ctx.lineWidth = 0.62;
+          this.polyline(run, 0, 0.02);
+          ctx.strokeStyle = '#3e9b3a';
+          ctx.lineWidth = 0.48;
+          this.polyline(run, 0, 0.02);
+          ctx.strokeStyle = '#62c94f';
+          ctx.lineWidth = 0.3;
+          this.polyline(run, 0, 0.08);
+          ctx.strokeStyle = 'rgba(200,255,150,0.55)';
+          ctx.lineWidth = 0.07;
+          this.polyline(run, 0, 0.2);
+        }
+        // tufts
+        const sway = time * 2;
+        ctx.lineWidth = 0.06;
+        for (const tf of t.tufts) {
+          if (tf.x < x0 || tf.x > x1) continue;
+          const s = Math.sin(sway + tf.x * 0.8) * 0.05;
+          ctx.strokeStyle = tf.c > 0.5 ? '#4fb843' : '#79d65e';
+          ctx.beginPath();
+          ctx.moveTo(tf.x, tf.y);
+          ctx.quadraticCurveTo(tf.x + s, tf.y + tf.h * 0.6, tf.x + s * 2 + (tf.c - 0.5) * 0.12, tf.y + tf.h);
+          ctx.stroke();
+        }
+        for (const f of t.flowers) {
+          if (f.x < x0 || f.x > x1) continue;
+          const s = Math.sin(sway * 0.7 + f.x) * 0.04;
+          ctx.strokeStyle = '#3a8f35';
+          ctx.lineWidth = 0.05;
+          ctx.beginPath();
+          ctx.moveTo(f.x, f.y);
+          ctx.lineTo(f.x + s, f.y + 0.35 * f.s);
+          ctx.stroke();
+          ctx.fillStyle = f.c;
+          const fx = f.x + s;
+          const fy = f.y + 0.35 * f.s;
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.arc(fx + Math.cos(a) * 0.08 * f.s, fy + Math.sin(a) * 0.08 * f.s, 0.065 * f.s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#ffb703';
+          ctx.beginPath();
+          ctx.arc(fx, fy, 0.05 * f.s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // stone cap
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.lineWidth = 0.08;
+        for (const run of t.runs) this.polyline(run, 0, -0.06);
+      }
+    }
+  }
+
+  private polyline(pts: P[], dx: number, dy: number) {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x + dx, y + dy) : ctx.moveTo(x + dx, y + dy)));
+    ctx.stroke();
+  }
+
+  private bodyXf(b: pl.Body, alpha: number) {
+    return this.world!.xf(b, alpha);
+  }
+
+  private roundRect(x: number, y: number, w: number, h: number, r: number) {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+  }
+
+  private drawCrate(e: Extract<Ent, { kind: 'crate' }>, alpha: number) {
+    const ctx = this.ctx;
+    const { x, y, a } = this.bodyXf(e.body, alpha);
+    const s = e.size / 2;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    this.roundRect(-s, -s, s * 2, s * 2, 0.08);
+    ctx.fillStyle = '#e0a35f';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.08;
+    ctx.stroke();
+    // planks
+    ctx.strokeStyle = '#a8662f';
+    ctx.lineWidth = 0.05;
+    for (const k of [-s / 3, s / 3]) {
+      ctx.beginPath();
+      ctx.moveTo(-s + 0.15, k);
+      ctx.lineTo(s - 0.15, k);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#8a4f22';
+    ctx.lineWidth = 0.14;
+    this.roundRect(-s + 0.1, -s + 0.1, s * 2 - 0.2, s * 2 - 0.2, 0.05);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-s + 0.15, -s + 0.15);
+    ctx.lineTo(s - 0.15, s - 0.15);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.fillRect(-s + 0.1, s - 0.18, s * 2 - 0.2, 0.06);
+    ctx.restore();
+  }
+
+  private drawSeesaw(e: Extract<Ent, { kind: 'seesaw' }>, alpha: number) {
+    const ctx = this.ctx;
+    const [px, py] = e.pivot;
+    // pivot base
+    ctx.fillStyle = '#8d96a0';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.08;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px - 0.55, py - 0.75);
+    ctx.lineTo(px + 0.55, py - 0.75);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    const { x, y, a } = this.bodyXf(e.body, alpha);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    this.plank(e.length, 0.3);
+    ctx.fillStyle = '#c0c8d0';
+    ctx.beginPath();
+    ctx.arc(0, 0, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private plank(len: number, th: number) {
+    const ctx = this.ctx;
+    this.roundRect(-len / 2, -th / 2, len, th, th / 2);
+    ctx.fillStyle = '#d4934f';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.07;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,60,20,0.45)';
+    ctx.lineWidth = 0.03;
+    ctx.beginPath();
+    ctx.moveTo(-len / 2 + 0.2, 0);
+    ctx.lineTo(len / 2 - 0.2, 0);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,230,190,0.5)';
+    ctx.beginPath();
+    ctx.moveTo(-len / 2 + 0.2, th / 2 - 0.06);
+    ctx.lineTo(len / 2 - 0.2, th / 2 - 0.06);
+    ctx.stroke();
+  }
+
+  private drawMover(e: Extract<Ent, { kind: 'mover' }>, alpha: number) {
+    const ctx = this.ctx;
+    // track
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 0.08;
+    ctx.setLineDash([0.15, 0.3]);
+    ctx.beginPath();
+    ctx.moveTo(e.from[0], e.from[1]);
+    ctx.lineTo(e.to[0], e.to[1]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const p of [e.from, e.to]) {
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], 0.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const { x, y } = this.bodyXf(e.body, alpha);
+    const hw = e.width / 2;
+    ctx.save();
+    ctx.translate(x, y);
+    // underside rock
+    ctx.fillStyle = '#9b6a43';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.08;
+    ctx.beginPath();
+    ctx.moveTo(-hw, 0.1);
+    ctx.lineTo(hw, 0.1);
+    ctx.quadraticCurveTo(hw * 0.6, -0.9, 0, -0.9);
+    ctx.quadraticCurveTo(-hw * 0.6, -0.9, -hw, 0.1);
+    ctx.fill();
+    ctx.stroke();
+    this.roundRect(-hw, -0.25, e.width, 0.5, 0.18);
+    ctx.fillStyle = '#b5774a';
+    ctx.fill();
+    ctx.stroke();
+    this.roundRect(-hw - 0.05, 0.02, e.width + 0.1, 0.3, 0.15);
+    ctx.fillStyle = '#5cc94a';
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(210,255,170,0.6)';
+    ctx.fillRect(-hw + 0.2, 0.2, e.width - 0.4, 0.05);
+    ctx.restore();
+  }
+
+  private drawMushroom(e: Extract<Ent, { kind: 'mushroom' }>) {
+    const ctx = this.ctx;
+    const sq = e.squish;
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    // stem
+    this.roundRect(-0.25, 0, 0.5, 0.62 - sq * 0.2, 0.12);
+    ctx.fillStyle = '#fbeed5';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.07;
+    ctx.stroke();
+    // cap
+    ctx.translate(0, 0.55 - sq * 0.2);
+    ctx.scale(1 + sq * 0.35, 1 - sq * 0.45);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 0.92, 0.52, 0, 0, Math.PI);
+    ctx.quadraticCurveTo(0, -0.12, 0.92, 0);
+    ctx.fillStyle = '#ff4d5a';
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    for (const [sx, sy, r] of [[-0.45, 0.22, 0.13], [0.1, 0.38, 0.11], [0.5, 0.18, 0.1], [-0.12, 0.15, 0.07]]) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 0.06;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 0.75, 0.4, 0, Math.PI * 0.6, Math.PI * 0.85);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private drawSpikes(e: Extract<Ent, { kind: 'spikes' }>) {
+    const ctx = this.ctx;
+    const n = Math.max(2, Math.round(e.width / 0.4));
+    const sw = e.width / n;
+    const x0 = e.x - e.width / 2;
+    ctx.fillStyle = '#5b4636';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.06;
+    this.roundRect(x0 - 0.05, e.y - 0.05, e.width + 0.1, 0.16, 0.05);
+    ctx.fill();
+    ctx.stroke();
+    for (let i = 0; i < n; i++) {
+      const bx = x0 + i * sw;
+      ctx.beginPath();
+      ctx.moveTo(bx + 0.02, e.y + 0.1);
+      ctx.lineTo(bx + sw / 2, e.y + 0.62);
+      ctx.lineTo(bx + sw - 0.02, e.y + 0.1);
+      ctx.closePath();
+      ctx.fillStyle = '#dfe6ea';
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(bx + sw / 2, e.y + 0.6);
+      ctx.lineTo(bx + sw - 0.04, e.y + 0.12);
+      ctx.lineTo(bx + sw / 2, e.y + 0.12);
+      ctx.fillStyle = '#9aa7b0';
+      ctx.fill();
+    }
+  }
+
+  private drawWater(e: Extract<Ent, { kind: 'water' }>, time: number) {
+    const ctx = this.ctx;
+    const g = ctx.createLinearGradient(0, e.y1, 0, e.y0);
+    g.addColorStop(0, 'rgba(79,195,247,0.8)');
+    g.addColorStop(1, 'rgba(2,96,170,0.92)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(e.x0, e.y0);
+    const top = (x: number) => e.y1 + Math.sin(x * 2.2 + time * 2.5) * 0.06 + Math.sin(x * 0.9 - time * 1.7) * 0.05;
+    for (let x = e.x0; x <= e.x1 + 0.001; x += 0.2) ctx.lineTo(x, top(x));
+    ctx.lineTo(e.x1, e.y0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#e1f7ff';
+    ctx.lineWidth = 0.1;
+    ctx.beginPath();
+    for (let x = e.x0; x <= e.x1 + 0.001; x += 0.2) (x === e.x0 ? ctx.moveTo(x, top(x)) : ctx.lineTo(x, top(x)));
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    for (let i = 0; i < 6; i++) {
+      const x = e.x0 + ((i * 1.7 + time * 0.4) % (e.x1 - e.x0));
+      ctx.fillRect(x, e.y1 - 0.35 - (i % 3) * 0.4, 0.5, 0.05);
+    }
+  }
+
+  private drawGem(e: Extract<Ent, { kind: 'gem' }>, time: number) {
+    const ctx = this.ctx;
+    const bob = Math.sin(time * 3 + e.x) * 0.12;
+    const spin = Math.cos(time * 2.2 + e.x * 0.5);
+    ctx.save();
+    ctx.translate(e.x, e.y + bob);
+    const glow = ctx.createRadialGradient(0, 0, 0.05, 0, 0, 0.8);
+    glow.addColorStop(0, 'rgba(160,240,255,0.7)');
+    glow.addColorStop(1, 'rgba(160,240,255,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(-0.8, -0.8, 1.6, 1.6);
+    ctx.scale(0.35 + Math.abs(spin) * 0.65, 1);
+    ctx.beginPath();
+    ctx.moveTo(0, 0.42);
+    ctx.lineTo(0.32, 0.12);
+    ctx.lineTo(0, -0.42);
+    ctx.lineTo(-0.32, 0.12);
+    ctx.closePath();
+    ctx.fillStyle = '#38c7f2';
+    ctx.fill();
+    ctx.strokeStyle = '#0d4f7a';
+    ctx.lineWidth = 0.06;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, 0.42);
+    ctx.lineTo(-0.32, 0.12);
+    ctx.lineTo(0, 0.12);
+    ctx.closePath();
+    ctx.fillStyle = '#b8f2ff';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, -0.42);
+    ctx.lineTo(0.32, 0.12);
+    ctx.lineTo(0, 0.12);
+    ctx.closePath();
+    ctx.fillStyle = '#1e94c8';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  private drawCheckpoint(e: Extract<Ent, { kind: 'checkpoint' }>, time: number) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.14;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 2.4);
+    ctx.stroke();
+    ctx.strokeStyle = '#e8e2d5';
+    ctx.lineWidth = 0.07;
+    ctx.stroke();
+    ctx.fillStyle = '#ffd23f';
+    ctx.beginPath();
+    ctx.arc(0, 2.45, 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    // flag
+    const amp = e.active ? 0.1 : 0.03;
+    const t = time * 5 + e.wave;
+    ctx.beginPath();
+    ctx.moveTo(0.04, 2.35);
+    const len = 1.1;
+    for (let i = 1; i <= 8; i++) {
+      const fx = (i / 8) * len;
+      ctx.lineTo(fx, 2.35 + Math.sin(t - i * 0.7) * amp * (i / 8) - (e.active ? 0 : (i / 8) * 0.15));
+    }
+    for (let i = 8; i >= 0; i--) {
+      const fx = (i / 8) * len;
+      ctx.lineTo(fx, 1.75 + Math.sin(t - i * 0.7) * amp * (i / 8) - (e.active ? 0 : (i / 8) * 0.15));
+    }
+    ctx.closePath();
+    ctx.fillStyle = e.active ? '#3bd16f' : '#c9c3b8';
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.06;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private drawBridge(e: Extract<Ent, { kind: 'bridge' }>, alpha: number) {
+    const ctx = this.ctx;
+    const pts = e.planks.map((p) => this.bodyXf(p, alpha));
+    // posts
+    for (const x of [e.x0, e.x1]) {
+      ctx.fillStyle = '#8a5a33';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.07;
+      this.roundRect(x - 0.12, e.y - 0.2, 0.24, 1.4, 0.08);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // rope rail
+    ctx.strokeStyle = '#7a5532';
+    ctx.lineWidth = 0.07;
+    ctx.beginPath();
+    ctx.moveTo(e.x0, e.y + 1.05);
+    for (const p of pts) ctx.lineTo(p.x, p.y + 0.9);
+    ctx.lineTo(e.x1, e.y + 1.05);
+    ctx.stroke();
+    ctx.lineWidth = 0.04;
+    for (const p of pts) {
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x, p.y + 0.9);
+      ctx.stroke();
+    }
+    for (const p of pts) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.a);
+      this.plank(e.plankW - 0.06, 0.28);
+      ctx.restore();
+    }
+  }
+
+  private drawPendulumRope(e: Extract<Ent, { kind: 'pendulum' }>, alpha: number) {
+    const ctx = this.ctx;
+    const { a } = this.bodyXf(e.body, alpha);
+    const [ax, ay] = e.anchor;
+    const bx = ax + Math.sin(a) * e.length;
+    const by = ay - Math.cos(a) * e.length;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.14;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+    ctx.strokeStyle = '#c9a26b';
+    ctx.lineWidth = 0.07;
+    ctx.stroke();
+    ctx.fillStyle = '#6b7480';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.07;
+    ctx.beginPath();
+    ctx.arc(ax, ay, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  private drawPendulum(e: Extract<Ent, { kind: 'pendulum' }>, alpha: number) {
+    const ctx = this.ctx;
+    const { a } = this.bodyXf(e.body, alpha);
+    const [ax, ay] = e.anchor;
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(a);
+    ctx.translate(0, -e.length);
+    const r = e.radius;
+    const g = ctx.createRadialGradient(-r * 0.3, r * 0.3, r * 0.1, 0, 0, r);
+    g.addColorStop(0, '#b9c0c8');
+    g.addColorStop(1, '#6f7882');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.08;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = (i / 10) * Math.PI * 2;
+      const rr = r * (0.93 + hash(i + ax) * 0.07);
+      ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(40,40,50,0.4)';
+    ctx.lineWidth = 0.05;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.4, -r * 0.1);
+    ctx.lineTo(-r * 0.1, r * 0.1);
+    ctx.lineTo(r * 0.3, -r * 0.2);
+    ctx.stroke();
+    // metal band where rope attaches
+    ctx.fillStyle = '#4a4f57';
+    ctx.fillRect(-0.12, r * 0.85, 0.24, 0.2);
+    ctx.restore();
+  }
+
+  private drawSign(e: Extract<Ent, { kind: 'sign' }>, ppm: number) {
+    void ppm;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.fillStyle = '#8a5a33';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.07;
+    this.roundRect(-0.09, 0, 0.18, 1.4, 0.05);
+    ctx.fill();
+    ctx.stroke();
+    ctx.scale(1 / 40, -1 / 40);
+    ctx.font = '600 22px Fredoka, "Baloo 2", system-ui, sans-serif';
+    const tw = ctx.measureText(e.text).width;
+    const bw = tw + 36;
+    ctx.fillStyle = '#e8b878';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-bw / 2, -84, bw, 40, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#5a3a1e';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(e.text, 0, -63);
+    ctx.restore();
+  }
+
+  private drawStar([x, y]: P, time: number) {
+    const ctx = this.ctx;
+    const bob = Math.sin(time * 2) * 0.15;
+    ctx.save();
+    ctx.translate(x, y + bob);
+    const pulse = 1 + Math.sin(time * 4) * 0.08;
+    const glow = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 2.2 * pulse);
+    glow.addColorStop(0, 'rgba(255,236,120,0.85)');
+    glow.addColorStop(0.4, 'rgba(255,220,90,0.3)');
+    glow.addColorStop(1, 'rgba(255,220,90,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(-2.5, -2.5, 5, 5);
+    // rays
+    ctx.save();
+    ctx.rotate(time * 0.6);
+    ctx.fillStyle = 'rgba(255,245,180,0.35)';
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(0.3, -0.08);
+      ctx.lineTo(1.8 * pulse, 0);
+      ctx.lineTo(0.3, 0.08);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.rotate(Math.sin(time * 1.5) * 0.25);
+    const star = (R: number, r: number) => {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? R : r;
+        const a = Math.PI / 2 + (i / 10) * Math.PI * 2;
+        ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+    };
+    star(0.85, 0.4);
+    ctx.fillStyle = '#ffc61a';
+    ctx.fill();
+    ctx.strokeStyle = '#8a4b00';
+    ctx.lineWidth = 0.09;
+    ctx.stroke();
+    star(0.55, 0.26);
+    ctx.fillStyle = '#ffe680';
+    ctx.fill();
+    // eyes
+    ctx.fillStyle = '#5a3200';
+    ctx.beginPath();
+    ctx.ellipse(-0.14, 0.05, 0.05, 0.08, 0, 0, Math.PI * 2);
+    ctx.ellipse(0.14, 0.05, 0.05, 0.08, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#5a3200';
+    ctx.lineWidth = 0.04;
+    ctx.beginPath();
+    ctx.arc(0, -0.08, 0.1, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private drawBall(world: GameWorld, b: BallVis) {
+    const ctx = this.ctx;
+    const R = BALL_R;
+    // trail
+    for (let i = 0; i < b.trail.length; i++) {
+      const t = b.trail[i];
+      const k = i / b.trail.length;
+      ctx.fillStyle = `rgba(255,190,120,${0.18 * k})`;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, R * (0.5 + 0.5 * k), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // shadow via raycast
+    let hitY: number | null = null;
+    let hitFrac = 1;
+    world.pw.rayCast(pl.Vec2(b.x, b.y), pl.Vec2(b.x, b.y - 6), (f, p, _n, frac) => {
+      if (f.isSensor() || f.getBody() === world.ball) return -1;
+      if (frac < hitFrac) {
+        hitFrac = frac;
+        hitY = p.y;
+      }
+      return frac;
+    });
+    if (hitY !== null) {
+      const d = b.y - R - (hitY as number);
+      const k = Math.max(0, 1 - d / 5);
+      ctx.fillStyle = `rgba(30,20,10,${0.28 * k})`;
+      ctx.beginPath();
+      ctx.ellipse(b.x, (hitY as number) + 0.03, R * (0.6 + 0.5 * k), 0.12 * k + 0.02, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    // squash & stretch along an axis
+    const s = Math.max(-0.3, Math.min(0.3, b.squash));
+    ctx.rotate(b.squashAngle);
+    ctx.scale(1 - s, 1 + s * 0.8);
+    ctx.rotate(-b.squashAngle);
+
+    // body
+    const g = ctx.createRadialGradient(-R * 0.35, R * 0.4, R * 0.1, 0, 0, R * 1.05);
+    g.addColorStop(0, '#ffc27a');
+    g.addColorStop(0.55, '#ff7a3d');
+    g.addColorStop(1, '#d9442a');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.fill();
+
+    // rotating rune markings
+    ctx.save();
+    ctx.rotate(b.a);
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.strokeStyle = '#fff1d6';
+    ctx.lineWidth = 0.065;
+    // band
+    ctx.beginPath();
+    ctx.ellipse(0, 0, R * 0.98, R * 0.32, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // rune ᚱ on one side
+    ctx.lineWidth = 0.075;
+    ctx.beginPath();
+    ctx.moveTo(-0.1, 0.38);
+    ctx.lineTo(-0.1, 0.13);
+    ctx.moveTo(-0.1, 0.38);
+    ctx.lineTo(0.08, 0.3);
+    ctx.lineTo(-0.1, 0.24);
+    ctx.lineTo(0.1, 0.13);
+    ctx.stroke();
+    // rune ᛟ on the other
+    ctx.beginPath();
+    ctx.moveTo(-0.12, -0.38);
+    ctx.lineTo(0, -0.27);
+    ctx.lineTo(0.12, -0.38);
+    ctx.moveTo(-0.12, -0.12);
+    ctx.lineTo(0.08, -0.28);
+    ctx.moveTo(0.12, -0.12);
+    ctx.lineTo(-0.08, -0.28);
+    ctx.stroke();
+    // dots on band
+    ctx.fillStyle = '#fff1d6';
+    for (const x of [-0.38, 0.38]) {
+      ctx.beginPath();
+      ctx.arc(x, 0, 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // shading (fixed light)
+    const sh = ctx.createRadialGradient(-R * 0.3, R * 0.35, R * 0.5, 0, 0, R);
+    sh.addColorStop(0, 'rgba(0,0,0,0)');
+    sh.addColorStop(1, 'rgba(120,20,0,0.35)');
+    ctx.fillStyle = sh;
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.fill();
+    // highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath();
+    ctx.ellipse(-R * 0.38, R * 0.45, R * 0.22, R * 0.13, 0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.beginPath();
+    ctx.arc(-R * 0.12, R * 0.62, R * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+    // outline
+    ctx.strokeStyle = '#4a1a0c';
+    ctx.lineWidth = 0.075;
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}

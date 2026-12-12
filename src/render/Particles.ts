@@ -1,0 +1,150 @@
+export type PKind = 'dust' | 'spark' | 'confetti' | 'drop' | 'leaf' | 'ring';
+
+export interface Particle {
+  kind: PKind;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  max: number;
+  size: number;
+  rot: number;
+  vr: number;
+  color: string;
+  g: number;
+}
+
+const CONFETTI = ['#ff5d73', '#ffd23f', '#3bceac', '#5aa9e6', '#b388eb', '#ff9f1c'];
+
+export class Particles {
+  list: Particle[] = [];
+
+  add(p: Partial<Particle> & { kind: PKind; x: number; y: number }) {
+    if (this.list.length > 900) this.list.shift();
+    this.list.push({ vx: 0, vy: 0, life: 1, max: 1, size: 0.2, rot: 0, vr: 0, color: '#fff', g: 0, ...p });
+  }
+
+  dust(x: number, y: number, n: number, spread = 1, color = '#e9dcc0') {
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * (0.1 + 0.8 * Math.random());
+      const s = (1 + Math.random() * 3) * spread;
+      const life = 0.4 + Math.random() * 0.4;
+      this.add({ kind: 'dust', x: x + (Math.random() - 0.5) * 0.6, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.6, life, max: life, size: 0.12 + Math.random() * 0.2, color, g: -1 });
+    }
+  }
+
+  sparkle(x: number, y: number, n: number, color = '#fff6a8', speed = 3) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = Math.random() * speed;
+      const life = 0.4 + Math.random() * 0.5;
+      this.add({ kind: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, size: 0.08 + Math.random() * 0.12, color, rot: Math.random() * 3, vr: 4 });
+    }
+  }
+
+  confetti(x: number, y: number, n: number) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * (0.15 + 0.7 * Math.random());
+      const s = 6 + Math.random() * 10;
+      const life = 1.5 + Math.random() * 1.5;
+      this.add({ kind: 'confetti', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, size: 0.12 + Math.random() * 0.1, color: CONFETTI[i % CONFETTI.length], rot: Math.random() * 6, vr: (Math.random() - 0.5) * 20, g: -9 });
+    }
+  }
+
+  splash(x: number, y: number, n: number) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * (0.2 + 0.6 * Math.random());
+      const s = 3 + Math.random() * 6;
+      const life = 0.6 + Math.random() * 0.4;
+      this.add({ kind: 'drop', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, size: 0.08 + Math.random() * 0.1, color: '#bfe9ff', g: -22 });
+    }
+  }
+
+  ring(x: number, y: number, color = '#ffffff') {
+    this.add({ kind: 'ring', x, y, life: 0.45, max: 0.45, size: 0.4, color });
+  }
+
+  update(dt: number) {
+    const l = this.list;
+    for (let i = l.length - 1; i >= 0; i--) {
+      const p = l[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        l.splice(i, 1);
+        continue;
+      }
+      p.vy += p.g * dt;
+      if (p.kind === 'confetti') {
+        p.vx *= Math.exp(-dt * 1.5);
+        p.vy = Math.max(p.vy, -3);
+      } else if (p.kind === 'dust') {
+        p.vx *= Math.exp(-dt * 3);
+        p.vy *= Math.exp(-dt * 3);
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+    }
+  }
+
+  draw(ctx: CanvasRenderingContext2D) {
+    for (const p of this.list) {
+      const t = p.life / p.max;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      switch (p.kind) {
+        case 'dust': {
+          ctx.globalAlpha = t * 0.8;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * (1.6 - t * 0.6), 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        }
+        case 'spark': {
+          ctx.globalAlpha = Math.min(1, t * 2);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          const s = p.size * (0.5 + t);
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const r = i % 2 === 0 ? s : s * 0.3;
+            const a = (i / 8) * Math.PI * 2;
+            ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          }
+          ctx.fill();
+          break;
+        }
+        case 'confetti': {
+          ctx.globalAlpha = Math.min(1, t * 3);
+          ctx.rotate(p.rot);
+          ctx.scale(1, Math.cos(p.rot * 1.7));
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size);
+          break;
+        }
+        case 'drop': {
+          ctx.globalAlpha = t;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        }
+        case 'ring': {
+          ctx.globalAlpha = t;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 0.05 + 0.15 * t;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size + (1 - t) * 1.6, 0, Math.PI * 2);
+          ctx.stroke();
+          break;
+        }
+        case 'leaf':
+          break;
+      }
+      ctx.restore();
+    }
+  }
+}

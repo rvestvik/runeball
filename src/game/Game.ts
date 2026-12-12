@@ -1,0 +1,305 @@
+import * as pl from 'planck';
+import { GameWorld, BALL_R } from './World';
+import { BallController } from './Ball';
+import { Camera } from './Camera';
+import { Particles } from '../render/Particles';
+import { Renderer, type BallVis } from '../render/Renderer';
+import type { Input } from '../input/Input';
+import type { Sfx } from '../audio/Sfx';
+import type { LevelDef } from '../levels/types';
+
+const DT = 1 / 60;
+
+export type Mode = 'demo' | 'play' | 'paused' | 'won';
+
+export interface GameHooks {
+  onHud(time: number, gems: number, gemTotal: number): void;
+  onWin(time: number, gems: number, gemTotal: number): void;
+}
+
+export class Game {
+  world!: GameWorld;
+  ctrl = new BallController();
+  cam = new Camera();
+  particles = new Particles();
+  renderer: Renderer;
+  mode: Mode = 'demo';
+  levelIndex = 0;
+  private acc = 0;
+  private last = 0;
+  private clock = 0;
+  private runTime = 0;
+  private gems = 0;
+  private respawn: [number, number] = [0, 0];
+  private deadTimer = 0;
+  private prevV = { x: 0, y: 0 };
+  private trail: { x: number; y: number }[] = [];
+  private rollDust = 0;
+  private winTimer = 0;
+  private demoT = 0;
+  private mushroomCd = 0;
+
+  constructor(
+    canvas: HTMLCanvasElement,
+    private input: Input,
+    private sfx: Sfx,
+    private hooks: GameHooks,
+  ) {
+    this.renderer = new Renderer(canvas);
+    const onResize = () => {
+      this.renderer.resize();
+      this.cam.resize(this.renderer.w, this.renderer.h);
+    };
+    window.addEventListener('resize', onResize);
+    onResize();
+    requestAnimationFrame((t) => this.frame(t));
+  }
+
+  load(level: LevelDef, index: number, mode: Mode) {
+    this.levelIndex = index;
+    this.world = new GameWorld(level);
+    // snap signs & checkpoints to the ground
+    for (const e of this.world.ents) {
+      if (e.kind === 'sign' || e.kind === 'checkpoint') e.y = this.world.groundY(e.x, e.y + 0.5);
+    }
+    this.renderer.setWorld(this.world);
+    this.ctrl.reset();
+    this.particles.list.length = 0;
+    this.respawn = [...level.start];
+    this.runTime = 0;
+    this.gems = 0;
+    this.deadTimer = 0;
+    this.winTimer = 0;
+    this.trail = [];
+    this.mode = mode;
+    this.demoT = 0;
+    this.input.reset();
+    const p = this.world.ball.getPosition();
+    this.cam.snap(p.x, p.y);
+    this.hooks.onHud(0, 0, this.world.gemTotal);
+  }
+
+  private frame(t: number) {
+    requestAnimationFrame((tt) => this.frame(tt));
+    const now = t / 1000;
+    let dt = this.last ? now - this.last : DT;
+    this.last = now;
+    if (dt > 0.25) dt = 0.25;
+    if (!this.world) return;
+    this.clock += dt;
+
+    if (this.mode !== 'paused') {
+      this.acc += dt;
+      let steps = 0;
+      while (this.acc >= DT && steps < 6) {
+        this.fixed(DT);
+        this.acc -= DT;
+        steps++;
+      }
+      if (steps === 6) this.acc = 0;
+      this.particles.update(dt);
+    }
+
+    const alpha = this.mode === 'paused' ? 1 : this.acc / DT;
+    const bx = this.world.xf(this.world.ball, alpha);
+    const v = this.world.ball.getLinearVelocity();
+    const lv = this.world.level;
+    if (this.mode === 'demo') {
+      this.demoT += dt;
+      const span = lv.bounds.x1 - lv.bounds.x0;
+      const x = lv.bounds.x0 + span * (0.5 - 0.5 * Math.cos(this.demoT * 0.04));
+      this.cam.update(dt, x, this.world.groundY(x, 12) + 2.5, 0, this.renderer.w, this.renderer.h, lv.bounds.x0, lv.bounds.x1, lv.killY + 2);
+    } else if (this.mode !== 'paused') {
+      this.cam.update(dt, bx.x, bx.y, v.x, this.renderer.w, this.renderer.h, lv.bounds.x0, lv.bounds.x1, lv.killY + 2);
+    }
+
+    const vis: BallVis = {
+      x: bx.x,
+      y: bx.y,
+      a: bx.a,
+      squash: this.ctrl.squash,
+      squashAngle: this.ctrl.squashAngle,
+      visible: this.deadTimer <= 0 && this.mode !== 'demo',
+      trail: this.trail,
+    };
+    this.renderer.render(this.world, this.cam, this.particles, vis, alpha, this.clock);
+  }
+
+  private fixed(dt: number) {
+    const w = this.world;
+    const ball = w.ball;
+    const pa = this.mode === 'play' && this.deadTimer <= 0;
+
+    if (this.deadTimer > 0) {
+      this.deadTimer -= dt;
+      if (this.deadTimer <= 0) this.doRespawn();
+    }
+
+    this.mushroomCd -= dt;
+    if (pa) this.ctrl.step(dt, w, this.input);
+    if (this.ctrl.jumped) {
+      this.sfx.jump();
+      const p = ball.getPosition();
+      this.particles.dust(p.x, p.y - BALL_R, 6, 0.8);
+    }
+
+    w.step(dt);
+
+    if (this.mode === 'play' && this.deadTimer <= 0) this.runTime += dt;
+
+    // world events
+    for (const ev of w.events) {
+      if (this.mode !== 'play' || this.deadTimer > 0) break;
+      const p = ball.getPosition();
+      switch (ev.type) {
+        case 'gem':
+          if (ev.ent.taken) break;
+          ev.ent.taken = true;
+          this.gems++;
+          this.sfx.gem();
+          this.particles.sparkle(ev.ent.x, ev.ent.y, 14, '#b8f2ff', 4);
+          this.particles.ring(ev.ent.x, ev.ent.y, '#b8f2ff');
+          break;
+        case 'checkpoint':
+          if (!ev.ent.active) {
+            for (const e of w.ents) if (e.kind === 'checkpoint') e.active = false;
+            ev.ent.active = true;
+            this.respawn = [ev.ent.x, ev.ent.y + 1];
+            this.sfx.checkpoint();
+            this.particles.sparkle(ev.ent.x + 0.5, ev.ent.y + 2.1, 12, '#a6ffbf', 3);
+          }
+          break;
+        case 'mushroom': {
+          if (this.mushroomCd <= 0) {
+            this.mushroomCd = 0.15;
+            // keep travel direction even if we hit the side of the mushroom
+            const side = p.y < ev.ent.y + 0.9;
+            const vx = side ? Math.sign(ev.vx || 1) * Math.max(Math.abs(ev.vx), 2.5) : ball.getLinearVelocity().x;
+            if (side) ball.setPosition(pl.Vec2(p.x, Math.max(p.y, ev.ent.y + 1.15)));
+            ball.setLinearVelocity(pl.Vec2(vx, ev.ent.power));
+            ev.ent.squish = 1;
+            this.ctrl.squash = -0.3;
+            this.ctrl.squashAngle = Math.PI / 2;
+            this.ctrl.jumping = false;
+            this.sfx.boing();
+            this.particles.sparkle(ev.ent.x, ev.ent.y + 1, 8, '#ffd6dc', 3);
+          }
+          break;
+        }
+        case 'hazard':
+          this.die(ev.water);
+          break;
+        case 'star':
+          this.win();
+          break;
+      }
+    }
+    w.events.length = 0;
+
+    if (this.mode === 'play' && this.deadTimer <= 0) {
+      const p = ball.getPosition();
+      const v = ball.getLinearVelocity();
+      if (p.y < w.level.killY) this.die(false);
+
+      // impacts -> squash, dust, sound
+      const dvx = v.x - this.prevV.x;
+      const dvy = v.y - this.prevV.y;
+      const imp = Math.hypot(dvx, dvy);
+      if (imp > 4.5 && !this.ctrl.jumped) {
+        const ang = Math.atan2(dvy, dvx);
+        this.ctrl.squash = Math.min(0.3, imp / 40);
+        this.ctrl.squashAngle = ang;
+        this.sfx.land(imp);
+        this.particles.dust(p.x - Math.cos(ang) * BALL_R, p.y - Math.sin(ang) * BALL_R, Math.min(14, Math.floor(imp)), 0.6 + imp / 20);
+        if (imp > 12) this.cam.shake = Math.min(0.35, imp / 60);
+      }
+      this.prevV = { x: v.x, y: v.y };
+
+      // rolling dust
+      if (this.ctrl.grounded && Math.abs(v.x) > 7) {
+        this.rollDust += dt * Math.abs(v.x);
+        if (this.rollDust > 1.5) {
+          this.rollDust = 0;
+          this.particles.dust(p.x - Math.sign(v.x) * 0.3, p.y - BALL_R, 1, 0.6);
+        }
+      }
+
+      // trail
+      this.trail.push({ x: p.x, y: p.y });
+      const speed = Math.hypot(v.x, v.y);
+      const maxTrail = speed > 9 ? 8 : speed > 6 ? 4 : 0;
+      while (this.trail.length > maxTrail) this.trail.shift();
+
+      this.hooks.onHud(this.runTime, this.gems, w.gemTotal);
+    }
+
+    // star sparkles
+    if (Math.random() < 0.25) {
+      const [sx, sy] = w.level.star;
+      this.particles.sparkle(sx + (Math.random() - 0.5) * 1.6, sy + (Math.random() - 0.5) * 1.6, 1, '#fff6a8', 0.6);
+    }
+
+    if (this.mode === 'won') {
+      this.winTimer += dt;
+      // ball celebrates: float toward the star
+      const [sx, sy] = w.level.star;
+      const p = ball.getPosition();
+      ball.setLinearVelocity(pl.Vec2((sx - p.x) * 3, (sy - p.y) * 3 + 0.9));
+      ball.setAngularVelocity(-10);
+    }
+  }
+
+  private die(water: boolean) {
+    if (this.deadTimer > 0) return;
+    const p = this.world.ball.getPosition();
+    if (water) {
+      this.sfx.splash();
+      this.particles.splash(p.x, p.y, 26);
+    } else {
+      this.sfx.die();
+      this.particles.sparkle(p.x, p.y, 20, '#ffb38a', 6);
+      this.particles.dust(p.x, p.y, 10, 1.5, '#ffd0b0');
+    }
+    this.cam.shake = 0.3;
+    this.deadTimer = 0.8;
+    this.trail.length = 0;
+    this.world.ball.setActive(false);
+  }
+
+  private doRespawn() {
+    const b = this.world.ball;
+    b.setActive(true);
+    b.setTransform(pl.Vec2(this.respawn[0], this.respawn[1]), 0);
+    b.setLinearVelocity(pl.Vec2(0, 0));
+    b.setAngularVelocity(0);
+    const it = this.world.interp.find((i) => i.body === b);
+    if (it) {
+      it.px = this.respawn[0];
+      it.py = this.respawn[1];
+    }
+    this.prevV = { x: 0, y: 0 };
+    this.ctrl.reset();
+    this.particles.ring(this.respawn[0], this.respawn[1], '#ffffff');
+    this.particles.sparkle(this.respawn[0], this.respawn[1], 12, '#ffffff', 3);
+  }
+
+  private win() {
+    if (this.mode !== 'play') return;
+    this.mode = 'won';
+    const [sx, sy] = this.world.level.star;
+    this.sfx.win();
+    this.particles.confetti(sx, sy, 90);
+    this.particles.sparkle(sx, sy, 30, '#fff6a8', 7);
+    this.particles.ring(sx, sy, '#fff6a8');
+    this.world.ball.setGravityScale(0);
+    this.hooks.onWin(this.runTime, this.gems, this.world.gemTotal);
+  }
+
+  pause(p: boolean) {
+    if (p && this.mode === 'play') this.mode = 'paused';
+    else if (!p && this.mode === 'paused') {
+      this.mode = 'play';
+      this.last = 0;
+    }
+  }
+}

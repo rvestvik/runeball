@@ -1,0 +1,235 @@
+import type { LevelDef } from '../levels/types';
+
+export interface Theme {
+  sky: [string, string, string];
+  sun: string;
+  sunPos: [number, number]; // fraction of screen
+  layers: { color: string; tree: string; trunk: string; f: number; base: number; amp: number; freq: number; trees: 'round' | 'pine' | 'none'; spacing: number; scale: number }[];
+  haze: string;
+  cloud: string;
+}
+
+export const THEMES: Record<LevelDef['theme'], Theme> = {
+  day: {
+    sky: ['#3fa9f5', '#8fd3ff', '#e2f6ff'],
+    sun: '#fff4b0',
+    sunPos: [0.82, 0.16],
+    haze: 'rgba(226,246,255,0.35)',
+    cloud: '#ffffff',
+    layers: [
+      { color: '#a9d9c8', tree: '#93cdb6', trunk: '#93cdb6', f: 0.12, base: 0.62, amp: 3.5, freq: 0.06, trees: 'none', spacing: 9, scale: 0.7 },
+      { color: '#86c97a', tree: '#6db966', trunk: '#7a6a4a', f: 0.28, base: 0.7, amp: 2.2, freq: 0.1, trees: 'round', spacing: 7, scale: 0.8 },
+      { color: '#5fb554', tree: '#3f9a43', trunk: '#6b4f2f', f: 0.5, base: 0.8, amp: 1.6, freq: 0.14, trees: 'round', spacing: 9, scale: 1.1 },
+    ],
+  },
+  forest: {
+    sky: ['#5cc7b2', '#a6e6c8', '#f1fbe3'],
+    sun: '#fffbd0',
+    sunPos: [0.2, 0.14],
+    haze: 'rgba(240,251,227,0.35)',
+    cloud: '#fbfff6',
+    layers: [
+      { color: '#9ccfae', tree: '#86c29e', trunk: '#86c29e', f: 0.12, base: 0.6, amp: 3, freq: 0.07, trees: 'pine', spacing: 2.6, scale: 0.7 },
+      { color: '#6db37a', tree: '#559f68', trunk: '#4f6b44', f: 0.28, base: 0.7, amp: 2, freq: 0.1, trees: 'pine', spacing: 3.2, scale: 0.95 },
+      { color: '#3f8f4c', tree: '#2c763b', trunk: '#5a3f26', f: 0.5, base: 0.82, amp: 1.4, freq: 0.15, trees: 'pine', spacing: 4.5, scale: 1.3 },
+    ],
+  },
+  sky: {
+    sky: ['#4f8ff7', '#9cc8ff', '#f4f9ff'],
+    sun: '#fff8c8',
+    sunPos: [0.75, 0.12],
+    haze: 'rgba(244,249,255,0.45)',
+    cloud: '#ffffff',
+    layers: [
+      { color: '#cfe3fb', tree: '#cfe3fb', trunk: '#cfe3fb', f: 0.1, base: 0.74, amp: 2.5, freq: 0.05, trees: 'none', spacing: 9, scale: 1 },
+      { color: '#a8d8a0', tree: '#8cc887', trunk: '#8c7a5a', f: 0.25, base: 0.86, amp: 1.6, freq: 0.09, trees: 'round', spacing: 8, scale: 0.7 },
+      { color: '#74c266', tree: '#58ad52', trunk: '#6b4f2f', f: 0.45, base: 0.95, amp: 1.2, freq: 0.12, trees: 'round', spacing: 11, scale: 1 },
+    ],
+  },
+  sunset: {
+    sky: ['#5b4fb8', '#ff8f6b', '#ffd38a'],
+    sun: '#ffe3a1',
+    sunPos: [0.7, 0.42],
+    haze: 'rgba(255,190,130,0.3)',
+    cloud: '#ffd9c2',
+    layers: [
+      { color: '#c78aa8', tree: '#b97a9a', trunk: '#b97a9a', f: 0.12, base: 0.62, amp: 3.5, freq: 0.06, trees: 'none', spacing: 9, scale: 0.7 },
+      { color: '#9a6496', tree: '#875488', trunk: '#875488', f: 0.28, base: 0.72, amp: 2.2, freq: 0.1, trees: 'round', spacing: 6, scale: 0.8 },
+      { color: '#6b4777', tree: '#573a66', trunk: '#4a3050', f: 0.5, base: 0.82, amp: 1.6, freq: 0.14, trees: 'pine', spacing: 5, scale: 1.2 },
+    ],
+  },
+};
+
+function hash(n: number): number {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+function hillH(u: number, freq: number, seed: number): number {
+  return (
+    Math.sin(u * freq + seed) * 0.5 +
+    Math.sin(u * freq * 2.3 + seed * 1.7) * 0.3 +
+    Math.sin(u * freq * 5.1 + seed * 0.3) * 0.12 +
+    0.6
+  );
+}
+
+export function drawBackground(
+  ctx: CanvasRenderingContext2D,
+  theme: Theme,
+  w: number,
+  h: number,
+  camX: number,
+  camY: number,
+  ppm: number,
+  time: number,
+) {
+  // sky
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, theme.sky[0]);
+  g.addColorStop(0.55, theme.sky[1]);
+  g.addColorStop(1, theme.sky[2]);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+
+  // sun
+  const sx = w * theme.sunPos[0];
+  const sy = h * theme.sunPos[1];
+  const sr = Math.min(w, h) * 0.07;
+  const glow = ctx.createRadialGradient(sx, sy, sr * 0.5, sx, sy, sr * 4);
+  glow.addColorStop(0, 'rgba(255,250,210,0.75)');
+  glow.addColorStop(1, 'rgba(255,250,210,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(sx - sr * 4, sy - sr * 4, sr * 8, sr * 8);
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.rotate(time * 0.05);
+  ctx.fillStyle = 'rgba(255,255,230,0.22)';
+  for (let i = 0; i < 12; i++) {
+    ctx.rotate((Math.PI * 2) / 12);
+    ctx.beginPath();
+    ctx.moveTo(sr * 1.2, -sr * 0.18);
+    ctx.lineTo(sr * 2.6, 0);
+    ctx.lineTo(sr * 1.2, sr * 0.18);
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle = theme.sun;
+  ctx.beginPath();
+  ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+  ctx.fill();
+
+  // clouds
+  drawClouds(ctx, theme, w, h, camX, ppm, time, 0.06, 0.18, 0.75);
+
+  const unit = ppm * 0.55; // background layers use a slightly smaller scale
+  for (let li = 0; li < theme.layers.length; li++) {
+    const L = theme.layers[li];
+    const seed = li * 13.37 + 2;
+    const baseY = h * L.base + Math.min(h * 0.25, Math.max(-h * 0.3, camY * ppm * L.f * 0.6));
+    const ox = camX * L.f;
+    const toU = (px: number) => ox + (px - w / 2) / unit;
+    const yAt = (u: number) => baseY - hillH(u, L.freq, seed) * L.amp * unit;
+
+    // trees behind the hill silhouette line
+    if (L.trees !== 'none') {
+      const u0 = toU(-100);
+      const u1 = toU(w + 100);
+      const k0 = Math.floor(u0 / L.spacing);
+      const k1 = Math.ceil(u1 / L.spacing);
+      for (let k = k0; k <= k1; k++) {
+        const r = hash(k * 3.1 + li * 101);
+        if (r < 0.25) continue;
+        const u = (k + hash(k + li * 7) * 0.8) * L.spacing;
+        const px = w / 2 + (u - ox) * unit;
+        const py = yAt(u) + 4;
+        const s = unit * L.scale * (0.7 + hash(k * 9.7 + li) * 0.6);
+        if (L.trees === 'round') roundTree(ctx, px, py, s, L.tree, L.trunk);
+        else pineTree(ctx, px, py, s, L.tree);
+      }
+    }
+
+    ctx.fillStyle = L.color;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let px = 0; px <= w + 8; px += 8) ctx.lineTo(px, yAt(toU(px)));
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // atmospheric haze between layers
+    if (li < theme.layers.length - 1) {
+      ctx.fillStyle = theme.haze;
+      ctx.fillRect(0, 0, w, h);
+    }
+  }
+}
+
+function drawClouds(ctx: CanvasRenderingContext2D, theme: Theme, w: number, h: number, camX: number, ppm: number, time: number, f: number, yMin: number, yMax: number) {
+  const unit = ppm * 0.6;
+  const spacing = 11;
+  const ox = camX * f + time * 0.25;
+  const u0 = ox - w / 2 / unit - 6;
+  const u1 = ox + w / 2 / unit + 6;
+  for (let k = Math.floor(u0 / spacing); k <= Math.ceil(u1 / spacing); k++) {
+    if (hash(k * 5.3) < 0.3) continue;
+    const u = (k + hash(k * 1.3) * 0.7) * spacing;
+    const px = w / 2 + (u - ox) * unit;
+    const py = h * (yMin + hash(k * 2.9) * (yMax - yMin) * 0.4);
+    const s = unit * (0.8 + hash(k * 4.1) * 0.9);
+    cloud(ctx, px, py, s, theme.cloud);
+  }
+}
+
+function cloud(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string) {
+  const puffs: [number, number, number][] = [
+    [-1.6, 0.2, 0.9],
+    [-0.6, -0.3, 1.25],
+    [0.7, -0.15, 1.05],
+    [1.7, 0.25, 0.8],
+    [0, 0.35, 1],
+  ];
+  ctx.fillStyle = 'rgba(120,150,190,0.18)';
+  ctx.beginPath();
+  for (const [px, py, r] of puffs) {
+    ctx.moveTo(x + px * s + r * s, y + py * s + s * 0.18);
+    ctx.arc(x + px * s, y + py * s + s * 0.18, r * s, 0, Math.PI * 2);
+  }
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (const [px, py, r] of puffs) {
+    ctx.moveTo(x + px * s + r * s, y + py * s);
+    ctx.arc(x + px * s, y + py * s, r * s, 0, Math.PI * 2);
+  }
+  ctx.fill();
+}
+
+function roundTree(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, leaf: string, trunk: string) {
+  ctx.fillStyle = trunk;
+  ctx.fillRect(x - s * 0.12, y - s * 1.6, s * 0.24, s * 1.6);
+  ctx.fillStyle = leaf;
+  ctx.beginPath();
+  ctx.arc(x, y - s * 2.1, s * 0.9, 0, Math.PI * 2);
+  ctx.arc(x - s * 0.6, y - s * 1.6, s * 0.65, 0, Math.PI * 2);
+  ctx.arc(x + s * 0.6, y - s * 1.65, s * 0.7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.beginPath();
+  ctx.arc(x - s * 0.25, y - s * 2.35, s * 0.45, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function pineTree(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, leaf: string) {
+  ctx.fillStyle = leaf;
+  ctx.beginPath();
+  for (let i = 0; i < 3; i++) {
+    const by = y - s * (0.3 + i * 0.8);
+    const bw = s * (0.95 - i * 0.22);
+    ctx.moveTo(x - bw, by);
+    ctx.lineTo(x, by - s * 1.3);
+    ctx.lineTo(x + bw, by);
+  }
+  ctx.fill();
+  ctx.fillRect(x - s * 0.1, y - s * 0.4, s * 0.2, s * 0.45);
+}

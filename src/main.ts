@@ -1,0 +1,222 @@
+import './ui/style.css';
+import { Game } from './game/Game';
+import { Input } from './input/Input';
+import { Sfx } from './audio/Sfx';
+import { LEVELS } from './levels';
+
+// ---------- progress ----------
+interface Progress {
+  unlocked: number;
+  best: Record<number, { stars: number; time: number; gems: number }>;
+}
+const SAVE_KEY = 'runeball.progress.v1';
+function loadProgress(): Progress {
+  try {
+    const p = JSON.parse(localStorage.getItem(SAVE_KEY) || '');
+    if (p && typeof p.unlocked === 'number') return p;
+  } catch {
+    /* fresh save */
+  }
+  return { unlocked: 0, best: {} };
+}
+const progress = loadProgress();
+const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
+
+// ---------- helpers ----------
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const fmt = (t: number) => {
+  const m = Math.floor(t / 60);
+  const s = t - m * 60;
+  return `${m}:${s.toFixed(1).padStart(4, '0')}`;
+};
+const starsFor = (gems: number, total: number) => 1 + (gems >= Math.ceil(total / 2) ? 1 : 0) + (gems >= total ? 1 : 0);
+
+const screens = ['title', 'levels', 'pause', 'win'] as const;
+type Screen = (typeof screens)[number] | null;
+function show(s: Screen) {
+  for (const id of screens) $(id).classList.toggle('hidden', id !== s);
+  const playing = s === null || s === 'pause' || s === 'win';
+  $('hud').classList.toggle('hidden', !playing);
+  $('touch').classList.toggle('hidden', !(s === null && isTouch));
+  document.body.classList.toggle('playing', playing);
+}
+
+// ---------- setup ----------
+const input = new Input();
+const sfx = new Sfx();
+let isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+if (isTouch) document.body.classList.add('touch');
+window.addEventListener(
+  'touchstart',
+  () => {
+    if (!isTouch) {
+      isTouch = true;
+      document.body.classList.add('touch');
+      if (game.mode === 'play') $('touch').classList.remove('hidden');
+    }
+  },
+  { passive: true },
+);
+
+let lastGems = 0;
+let winTimer = 0;
+const game = new Game($<HTMLCanvasElement>('game'), input, sfx, {
+  onHud(time, gems, total) {
+    $('hud-time').textContent = fmt(time);
+    $('hud-gems').textContent = `${gems}/${total}`;
+    if (gems !== lastGems) {
+      const pill = $('hud-gems').parentElement!;
+      pill.classList.remove('bump');
+      void pill.offsetWidth;
+      pill.classList.add('bump');
+      lastGems = gems;
+    }
+  },
+  onWin(time, gems, total) {
+    const i = game.levelIndex;
+    const stars = starsFor(gems, total);
+    const prev = progress.best[i];
+    const isBest = !prev || stars > prev.stars || (stars === prev.stars && time < prev.time);
+    if (isBest) progress.best[i] = { stars, time, gems };
+    progress.unlocked = Math.max(progress.unlocked, Math.min(LEVELS.length - 1, i + 1));
+    save();
+    clearTimeout(winTimer);
+    winTimer = window.setTimeout(() => {
+      if (game.mode !== 'won') return;
+      $('win-time').textContent = fmt(time);
+      $('win-gems').textContent = `${gems}/${total}`;
+      const starEls = $('win-stars').querySelectorAll('i');
+      starEls.forEach((el, k) => el.classList.toggle('on', k < stars));
+      $('win-best').textContent = isBest && prev ? 'New best!' : prev ? `Best: ${fmt(prev.time)}` : '';
+      const last = i === LEVELS.length - 1;
+      $('btn-next').textContent = last ? 'All done! 🎉' : 'Next level';
+      $('win').querySelector('h2')!.textContent = last ? 'You beat Runeball!' : 'Level complete!';
+      const panel = $('win').querySelector('.panel')!;
+      panel.classList.remove('pop');
+      void (panel as HTMLElement).offsetWidth;
+      panel.classList.add('pop');
+      show('win');
+    }, 1100);
+  },
+});
+
+function startLevel(i: number) {
+  clearTimeout(winTimer);
+  sfx.unlock();
+  lastGems = 0;
+  game.load(LEVELS[i], i, 'play');
+  $('hud-level').textContent = `${i + 1} · ${LEVELS[i].name}`;
+  show(null);
+}
+
+function buildLevelGrid() {
+  const grid = $('level-grid');
+  grid.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const b = document.createElement('button');
+    const locked = i > progress.unlocked;
+    const stars = progress.best[i]?.stars ?? 0;
+    b.className = `lvl t-${lv.theme}${locked ? ' locked' : ''}`;
+    b.innerHTML = `<span class="num">${i + 1}</span><span class="name">${lv.name}</span><span class="mini-stars">${[0, 1, 2]
+      .map((k) => (k < stars ? '<b>★</b>' : '★'))
+      .join('')}</span>`;
+    b.title = lv.subtitle;
+    b.addEventListener('click', () => {
+      if (locked) return;
+      sfx.unlock();
+      sfx.click();
+      startLevel(i);
+    });
+    grid.appendChild(b);
+  });
+}
+
+function toTitle() {
+  game.load(LEVELS[Math.min(progress.unlocked, LEVELS.length - 1)], 0, 'demo');
+  show('title');
+}
+
+function openLevels() {
+  sfx.unlock();
+  sfx.click();
+  buildLevelGrid();
+  if (game.mode !== 'demo') game.load(LEVELS[Math.min(progress.unlocked, LEVELS.length - 1)], 0, 'demo');
+  show('levels');
+}
+
+// ---------- buttons ----------
+$('btn-play').addEventListener('click', () => {
+  sfx.unlock();
+  sfx.click();
+  const next = Object.keys(progress.best).length === 0 ? 0 : progress.unlocked;
+  startLevel(next);
+});
+$('btn-levels').addEventListener('click', openLevels);
+$('btn-levels-back').addEventListener('click', () => {
+  sfx.click();
+  show('title');
+});
+$('btn-pause').addEventListener('click', () => togglePause());
+$('btn-resume').addEventListener('click', () => togglePause());
+$('btn-restart').addEventListener('click', () => {
+  sfx.click();
+  startLevel(game.levelIndex);
+});
+$('btn-pause-levels').addEventListener('click', openLevels);
+$('btn-win-levels').addEventListener('click', openLevels);
+$('btn-replay').addEventListener('click', () => {
+  sfx.click();
+  startLevel(game.levelIndex);
+});
+$('btn-next').addEventListener('click', () => {
+  sfx.click();
+  if (game.levelIndex < LEVELS.length - 1) startLevel(game.levelIndex + 1);
+  else openLevels();
+});
+const muteBtn = $('btn-mute');
+muteBtn.classList.toggle('muted', sfx.muted);
+muteBtn.addEventListener('click', () => {
+  sfx.unlock();
+  sfx.setMuted(!sfx.muted);
+  muteBtn.classList.toggle('muted', sfx.muted);
+  muteBtn.blur();
+});
+
+function togglePause() {
+  if (game.mode === 'play') {
+    game.pause(true);
+    show('pause');
+  } else if (game.mode === 'paused') {
+    game.pause(false);
+    show(null);
+  }
+}
+input.onPause = togglePause;
+input.onRestart = () => {
+  if (game.mode === 'play' || game.mode === 'paused' || game.mode === 'won') startLevel(game.levelIndex);
+};
+
+// keyboard shortcut from menus
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  if (!$('title').classList.contains('hidden')) $('btn-play').click();
+  else if (!$('win').classList.contains('hidden')) $('btn-next').click();
+});
+// unlock audio on first interaction
+window.addEventListener('pointerdown', () => sfx.unlock(), { once: true });
+window.addEventListener('keydown', () => sfx.unlock(), { once: true });
+// auto-pause when tab hidden
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && game.mode === 'play') togglePause();
+});
+
+input.bindTouch($('t-left'), 'left');
+input.bindTouch($('t-right'), 'right');
+input.bindTouch($('t-jump'), 'jump');
+
+toTitle();
+
+if (import.meta.env.DEV) {
+  Object.assign(window, { __game: game, __input: input, __start: startLevel });
+  void import('./dev/bot').then((m) => m.installBot(game, startLevel));
+}
