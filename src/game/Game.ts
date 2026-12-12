@@ -180,6 +180,8 @@ export class Game {
 
     const live = this.mode === 'play' && this.deadTimer <= 0;
     this.sfx.rush(live ? Math.hypot(v.x, v.y) : 0, this.ctrl.grounded);
+    if (live) this.ambience(bx.x, bx.y);
+    else this.sfx.ambience(0, 0);
 
     const vis: BallVis = {
       x: bx.x,
@@ -402,6 +404,25 @@ export class Game {
       ball.setLinearVelocity(pl.Vec2((sx - p.x) * 3, (sy - p.y) * 3 + 0.9));
       ball.setAngularVelocity(-10);
     }
+  }
+
+  /** audio-only: how loud nearby gusts and belts should be at the ball's position */
+  private ambience(x: number, y: number) {
+    let gust = 0;
+    let belt = 0;
+    for (const e of this.world.ents) {
+      if (e.kind === 'wind') {
+        // full inside the zone, fading out over 22 m
+        const dx = Math.max(e.x0 - x, 0, x - e.x1);
+        const dy = Math.max(e.y0 - y, 0, y - e.y1);
+        gust = Math.max(gust, e.level * Math.max(0, 1 - Math.hypot(dx, dy) / 22));
+      } else if (e.kind === 'conveyor') {
+        const dx = Math.max(Math.abs(x - e.x) - e.width / 2, 0);
+        const dy = Math.max(Math.abs(y - e.y) - 1, 0);
+        belt = Math.max(belt, Math.max(0, 1 - Math.hypot(dx, dy) / 14));
+      }
+    }
+    this.sfx.ambience(gust, belt * belt);
   }
 
   /** boost pads: on contact, push the ball to at least the pad's speed along the ground */

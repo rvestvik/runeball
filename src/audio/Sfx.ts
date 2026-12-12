@@ -5,7 +5,7 @@ export class Sfx {
   private master: GainNode | null = null;
   muted = localStorage.getItem('runeball.muted') === '1';
   /** continuous rolling rumble + wind rush, driven by rush() every frame */
-  private bed: { rumble: GainNode; wind: GainNode; windF: BiquadFilterNode } | null = null;
+  private bed: { rumble: GainNode; wind: GainNode; windF: BiquadFilterNode; gust: GainNode; gustF: BiquadFilterNode; hum: GainNode } | null = null;
   /** audio time of the last grounded frame: rolling hops briefly, so contact is held for a moment */
   private groundAt = -1;
 
@@ -87,9 +87,50 @@ export class Sfx {
     wind.gain.value = 0;
     src.connect(rumbleF).connect(rumble).connect(this.master);
     src.connect(windF).connect(wind).connect(this.master);
+    // gust howl: a narrow, low band of the same noise, so wind zones are audible before you reach them
+    const gustF = c.createBiquadFilter();
+    gustF.type = 'bandpass';
+    gustF.frequency.value = 320;
+    gustF.Q.value = 2.2;
+    const gust = c.createGain();
+    gust.gain.value = 0;
+    src.connect(gustF).connect(gust).connect(this.master);
     src.start();
-    this.bed = { rumble, wind, windF };
+    // belt hum: a buzzy low motor tone with a mechanical flutter
+    const motor = c.createOscillator();
+    motor.type = 'sawtooth';
+    motor.frequency.value = 58;
+    const motorF = c.createBiquadFilter();
+    motorF.type = 'lowpass';
+    motorF.frequency.value = 260;
+    const flutter = c.createGain();
+    flutter.gain.value = 0.7;
+    const lfo = c.createOscillator();
+    lfo.frequency.value = 11;
+    const lfoDepth = c.createGain();
+    lfoDepth.gain.value = 0.3;
+    lfo.connect(lfoDepth).connect(flutter.gain);
+    const hum = c.createGain();
+    hum.gain.value = 0;
+    motor.connect(motorF).connect(flutter).connect(hum).connect(this.master);
+    motor.start();
+    lfo.start();
+    this.bed = { rumble, wind, windF, gust, gustF, hum };
     return this.bed;
+  }
+
+  /**
+   * call every frame: `gust` 0..1 is the nearest wind zone's strength scaled by closeness, `belt` 0..1
+   * how close a conveyor is (1 = riding it). Both 0 fades the ambience out
+   */
+  ambience(gust: number, belt: number) {
+    const bed = this.ensureBed();
+    if (!bed || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    bed.gust.gain.setTargetAtTime(0.5 * gust * gust, t, 0.12);
+    // the howl rises in pitch as the gust fills
+    bed.gustF.frequency.setTargetAtTime(260 + 260 * gust, t, 0.2);
+    bed.hum.gain.setTargetAtTime(0.11 * belt, t, 0.15);
   }
 
   /** call every frame: speed in m/s, grounded or not; speed 0 fades everything out */
