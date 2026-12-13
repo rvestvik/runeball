@@ -178,6 +178,17 @@ let introShown = -1;
 function buildLevelGrid() {
   const grid = $('level-grid');
   grid.innerHTML = '';
+  // overall progress: stars earned of all available, and levels cleared
+  let stars = 0;
+  let cleared = 0;
+  for (let i = 0; i < LEVELS.length; i++) {
+    const b = progress.best[i];
+    if (b) {
+      cleared++;
+      stars += b.stars;
+    }
+  }
+  $('level-tally').textContent = `★ ${stars} / ${LEVELS.length * 3}  ·  ${cleared} of ${LEVELS.length} levels cleared`;
   LEVELS.forEach((lv, i) => {
     const b = document.createElement('button');
     const locked = i > progress.unlocked;

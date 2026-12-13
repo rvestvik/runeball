@@ -469,3 +469,7 @@ Verified: build ✓ · tsc ✓ · verify 36/36 ✓ · check 36: OK (learner 3/3,
 ## 2026-12-13 · visuals · Moving platforms show their route: cable, end brackets, ghost stops
 Horizontal movers drew a thin white dashed track that vanished on snow skies; on L36's 16 m ferry you couldn't see where the platform goes or stops. The track is now a two-tone dashed cable (dark under white) that reads on any background, with a small steel bracket at each end of the run and a faint dashed outline of the platform at both stops. Drawing only; lifts (vertical movers) keep their own art.
 Verified: build ✓ · tsc ✓ · verify 36/36 ✓ · browser: L36 (snow, long ferry) and L9 (snow, short gap filler) both show the route clearly; no console errors
+
+## 2026-12-13 · polish · Level select shows overall progress
+A quick-baseline sweep (`quick all`) found nothing regressed (every non-tutorial level fails hold→; casual wins at most 4/40), and keyboard navigation of the grid already existed, so this turn adds a progress tally. Under "Choose a level", a line now reads e.g. "★ 22 / 108 · 11 of 36 levels cleared", computed from saved progress each time the grid opens, with aria-live so screen readers hear it. Spacing is tight so the 36-card grid still fits without scrolling at 1600×800 (547/547 px). It is hidden on very short screens (≤520 px tall).
+Verified: build ✓ · tsc ✓ · verify 36/36 ✓ · browser: tally correct for the saved progress; grid fits without scroll; no console errors
