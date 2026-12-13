@@ -548,6 +548,25 @@ body.playing #btn-mute {
   clip-path: polygon(50% 0, 100% 35%, 50% 100%, 0 35%);
   background: linear-gradient(135deg, #b8f2ff, #38c7f2 50%, #1e94c8);
 }
+#hud-time {
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.3s, color 0.3s;
+}
+#hud-best {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.6;
+}
+#hud-best:empty {
+  display: none;
+}
+#hud-time.over {
+  background: #ffd9c7;
+}
+#hud-time.over #hud-best {
+  opacity: 0.85;
+  color: #b4471f;
+}
 .pill.bump {
   animation: bump 0.3s;
 }

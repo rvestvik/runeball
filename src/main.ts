@@ -81,7 +81,10 @@ let lastGems = 0;
 let winTimer = 0;
 const game = new Game($<HTMLCanvasElement>('game'), input, sfx, {
   onHud(time, gems, total) {
-    $('hud-time').textContent = fmt(time);
+    $('hud-time-v').textContent = fmt(time);
+    // past your best time on this level: the timer turns warm so you know this run won't beat it
+    const best = progress.best[game.levelIndex];
+    $('hud-time').classList.toggle('over', !!best && time > best.time);
     $('hud-gems').textContent = `${gems}/${total}`;
     if (gems !== lastGems) {
       const pill = $('hud-gems').parentElement!;
@@ -148,6 +151,9 @@ function startLevel(i: number) {
   lastGems = 0;
   game.load(LEVELS[i], i, 'play');
   $('hud-level').textContent = `${i + 1} · ${LEVELS[i].name}`;
+  const best = progress.best[i];
+  $('hud-best').textContent = best ? `best ${fmt(best.time)}` : '';
+  $('hud-time').classList.remove('over');
   show(null);
   // title card, only when arriving at a different level (not on replays of the same one)
   if (i !== introShown) {
