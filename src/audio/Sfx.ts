@@ -255,12 +255,19 @@ export class Sfx {
     this.tone(2300 + 600 * k, 2200, 0.09, 'sine', 0.07 + 0.06 * k);
     if (k > 0.5) this.noise(0.05 + 0.08 * k, 0.12 * k, 4500);
   }
-  glass(speed: number) {
-    // a bright smash: a high noise burst, then a scatter of falling tinkles
+  glass(speed: number, size = 0) {
+    // a bright smash: a high noise burst, then a scatter of falling tinkles.
+    // big panes (size → 1) add a lower crash body and a longer, wider cascade of shards landing
     const v = Math.min(1, speed / 20);
-    this.noise(0.18, 0.3 + 0.15 * v, 5200);
+    this.noise(0.18 + 0.14 * size, 0.3 + 0.15 * v, 5200 - 1800 * size);
     this.tone(2600, 1800, 0.12, 'triangle', 0.08);
-    [3100, 2400, 3600, 2000, 2800].forEach((f, i) => this.tone(f, f * 0.85, 0.07, 'sine', 0.05, 0.04 + i * 0.045));
+    if (size > 0.3) this.tone(420, 180, 0.22, 'triangle', 0.08 * size);
+    const tinkles = [3100, 2400, 3600, 2000, 2800, 3300, 2200, 3800, 2600];
+    const n = 5 + Math.round(4 * size);
+    for (let i = 0; i < n; i++) {
+      const f = tinkles[i];
+      this.tone(f, f * 0.85, 0.07, 'sine', 0.05 * (1 - i / (n + 2)), 0.04 + i * (0.045 + 0.02 * size));
+    }
   }
   fall() {
     // a cartoon falling whistle sliding down, then a distant thump

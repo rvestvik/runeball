@@ -393,8 +393,18 @@ export class Game {
         case 'glass': {
           // shards spray through along the ball's motion; the pane's outline dissolves into glitter
           const e = ev.ent;
-          this.sfx.glass(Math.hypot(ev.vx, ev.vy));
+          const long = Math.max(e.width, e.height);
+          this.sfx.glass(Math.hypot(ev.vx, ev.vy), Math.min(1, long / 10));
           this.particles.shatter(p.x, p.y, ev.vx * 0.8, ev.vy * 0.8, 22, GLASS_SHARDS);
+          // the rest of the pane comes down too: a shard shower along its whole length, so big panes collapse
+          const along = e.width >= e.height;
+          const steps = Math.min(12, Math.floor(long / 1.2));
+          for (let i = 0; i < steps; i++) {
+            const t = (i + 0.5) / steps;
+            const sx = along ? e.x - e.width / 2 + t * e.width : e.x;
+            const sy = along ? e.y + e.height / 2 : e.y + t * e.height;
+            this.particles.shatter(sx, sy, ev.vx * 0.15, 0, 3, GLASS_SHARDS);
+          }
           this.particles.sparkle(e.x, e.y + e.height / 2, 14, '#e8f8ff', 4);
           this.ctrl.squash = 0.25;
           this.ctrl.squashAngle = Math.atan2(ev.ny, ev.nx);
