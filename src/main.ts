@@ -381,9 +381,14 @@ input.onPadKey = (key) => {
 // unlock audio on first interaction
 window.addEventListener('pointerdown', () => sfx.unlock(), { once: true });
 window.addEventListener('keydown', () => sfx.unlock(), { once: true });
-// auto-pause when tab hidden
+// auto-pause when the tab is hidden, or when the window loses focus (switching to another app with the
+// game still in view): held keys are dropped on blur anyway, so the ball would roll on unattended.
+// Bot replays (watch) run on autopilot and keep going.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && game.mode === 'play') togglePause();
+});
+window.addEventListener('blur', () => {
+  if (game.mode === 'play' && !game.autopilot) togglePause();
 });
 
 input.bindTouch($('t-left'), 'left');
