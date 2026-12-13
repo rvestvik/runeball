@@ -196,6 +196,13 @@
       "time": 8.53,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Moon Drift": {
+      "hash": "12c92bb4",
+      "plan": "R13 N1 R17 N6 R14 N6 R19 N1 R17 N3 R3 N2",
+      "time": 10.23,
+      "deaths": 1,
+      "verdict": "OK"
     }
   }
 }

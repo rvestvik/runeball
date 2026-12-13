@@ -970,4 +970,33 @@ const level28: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28];
+// 29: low gravity + gusting headwind. One long bubble jump over thorns: the ceiling thorns punish a
+// full-speed launch, and inside the bubble a gust shoves a floating ball back like a leaf. Brake for a
+// low arc and launch as the gust dies.
+const level29: LevelDef = {
+  name: 'Moon Drift',
+  subtitle: 'Float low, between gusts',
+  theme: 'sunset',
+  start: [2, 0.6],
+  star: [68, 0],
+  bounds: { x0: -12, x1: 76 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(19, 0).easeIn(24, 1.5).to(24.2, -12).to(46, -12).to(46.2, 0).easeOut(52, -0.6).to(86, -0.6).solid(-30, 'stone'),
+    beam(28, 39, 5.77, 6.37),
+  ],
+  objects: [
+    { type: 'lowgrav', x0: 23, x1: 45, y0: -11, y1: 6.9, scale: 0.3 },
+    { type: 'wind', x0: 26, x1: 44, y0: -11, y1: 5.3, force: -22, period: 5, on: 0.45, phase: 0.2 },
+    { type: 'spikes', x: 35, y: -12, width: 21.4 },
+    { type: 'spikes', x: 33.5, y: 5.77, width: 11, down: true },
+    { type: 'sign', x: 10, y: 0, text: 'low, and between gusts' },
+    { type: 'gem', x: 14, y: 0.6 },
+    { type: 'gem', x: 33.9, y: 4.1 },
+    { type: 'gem', x: 54, y: 0 },
+    // off the line: up the slope behind the start
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29];
