@@ -149,7 +149,18 @@ function startLevel(i: number) {
   game.load(LEVELS[i], i, 'play');
   $('hud-level').textContent = `${i + 1} · ${LEVELS[i].name}`;
   show(null);
+  // title card, only when arriving at a different level (not on replays of the same one)
+  if (i !== introShown) {
+    introShown = i;
+    $('intro-name').textContent = `${i + 1} · ${LEVELS[i].name}`;
+    $('intro-sub').textContent = LEVELS[i].subtitle ?? '';
+    const intro = $('intro');
+    intro.classList.remove('show');
+    void intro.offsetWidth;
+    intro.classList.add('show');
+  }
 }
+let introShown = -1;
 
 function buildLevelGrid() {
   const grid = $('level-grid');
