@@ -1524,6 +1524,16 @@ export class Renderer {
   }
 
   private drawSpikes(e: Extract<Ent, { kind: 'spikes' }>, viewX0: number, viewX1: number) {
+    if (e.down) {
+      // hanging teeth: the same strip mirrored about its base line
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.translate(0, 2 * e.y);
+      ctx.scale(1, -1);
+      this.drawSpikes({ ...e, down: false }, viewX0, viewX1);
+      ctx.restore();
+      return;
+    }
     const ctx = this.ctx;
     const n = Math.max(2, Math.round(e.width / 0.4));
     const sw = e.width / n;

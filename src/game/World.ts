@@ -16,7 +16,7 @@ export type Ent =
   | { kind: 'seesaw'; body: pl.Body; length: number; pivot: P }
   | { kind: 'mover'; body: pl.Body; from: P; to: P; width: number; period: number; phase: number; dwell: number }
   | { kind: 'mushroom'; x: number; y: number; power: number; squish: number }
-  | { kind: 'spikes'; x: number; y: number; width: number }
+  | { kind: 'spikes'; x: number; y: number; width: number; down: boolean }
   | { kind: 'water'; x0: number; x1: number; y0: number; y1: number }
   | { kind: 'gem'; x: number; y: number; taken: boolean; body: pl.Body; hue: number }
   | { kind: 'checkpoint'; x: number; y: number; active: boolean; wave: number }
@@ -241,12 +241,12 @@ export class GameWorld {
       }
       case 'spikes': {
         this.ground.createFixture({
-          shape: pl.Box(o.width / 2 - 0.12, 0.22, pl.Vec2(o.x, o.y + 0.25)),
+          shape: pl.Box(o.width / 2 - 0.12, 0.22, pl.Vec2(o.x, o.y + (o.down ? -0.25 : 0.25))),
           isSensor: true,
           userData: { kind: 'hazard' } satisfies FxTag,
         });
         // solid base so it is not a hole
-        this.ents.push({ kind: 'spikes', x: o.x, y: o.y, width: o.width });
+        this.ents.push({ kind: 'spikes', x: o.x, y: o.y, width: o.width, down: !!o.down });
         break;
       }
       case 'water': {

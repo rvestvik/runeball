@@ -184,9 +184,9 @@
       "verdict": "OK"
     },
     "Rope Run": {
-      "hash": "28a35629",
-      "plan": "R34 N6 R30 N12 R17 N15 R3 N8 R28",
-      "time": 15.28,
+      "hash": "1ec26b63",
+      "plan": "N21 R16 N33 R27 N4 R1 N11 R11 L5 N1 L1 R24",
+      "time": 15.48,
       "deaths": 0,
       "verdict": "OK"
     }
