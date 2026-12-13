@@ -24,9 +24,9 @@
     },
     "Frozen Peaks": {
       "hash": "3718b0c1",
-      "plan": "N2 L4 N1 L5 R41 L12 R16 N36 R12 N21 L1 R1 L6 R29 N17 R11 N5 R4",
-      "time": 22.33,
-      "deaths": 1,
+      "plan": "R7 L12 R16 N36 R12 N21 L1 R1 L6 R29 N17 R11 N5 R4",
+      "time": 17.28,
+      "deaths": 0,
       "verdict": "OK"
     },
     "Sky Lifts": {
@@ -66,9 +66,9 @@
     },
     "Bumper Bay": {
       "hash": "8d567938",
-      "plan": "R17 L4 R3 N28 R34 N8 R4 N7 R5 N1 R7 L4 N1 R15 N2 L3 N10 R25 N16",
-      "time": 19.43,
-      "deaths": 1,
+      "plan": "N11 R34 N8 R4 N7 R5 N1 R7 L4 N1 R15 N2 L3 N10 R25 N16",
+      "time": 15.33,
+      "deaths": 0,
       "verdict": "OK"
     },
     "Midnight Drift": {
@@ -143,9 +143,9 @@
     },
     "Crystal Spring": {
       "hash": "1bd47a92",
-      "plan": "N1 R2 N1 R18 L1 R16 N19 L10 R2 L1 R11 N3 R8 N2 R1 N1",
-      "time": 12.25,
-      "deaths": 1,
+      "plan": "R4 N19 L10 R2 L1 R11 N3 R8 N2 R1 N1",
+      "time": 8.82,
+      "deaths": 0,
       "verdict": "OK"
     },
     "Gust Breaker": {
@@ -311,9 +311,9 @@
     },
     "Ice Relay": {
       "hash": "6bd35112",
-      "plan": "R9 N3 R17 L3 R19 N17 R29 L2",
-      "time": 9.85,
-      "deaths": 1,
+      "plan": "L1 R19 N17 R29 L2",
+      "time": 6.75,
+      "deaths": 0,
       "verdict": "OK"
     }
   }

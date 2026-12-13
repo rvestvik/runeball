@@ -22,6 +22,9 @@
 //   rehash <n|all>                                           after a cosmetic edit (gem, sign, theme): re-stamp a
 //                                                            stale saved solution with the level's new hash, only if
 //                                                            its plan still wins. Not for physics changes: re-run check
+//   clean <n|all>                                            saved lines that die and then win from the restart: drop
+//                                                            the opening chunks up to the respawn, so the plan wins
+//                                                            without dying (what watch() shows, and what margin nudges)
 //
 // Levels are numbered from 1 like the in-game HUD. Solutions live in src/levels/solutions.json.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -246,6 +249,39 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
     }
     if (changed) save();
     return bad ? 1 : 0;
+  }
+
+  if (cmd === 'clean') {
+    let changed = 0;
+    for (const i of levelsFor(pos[1])) {
+      const lv = LEVELS[i];
+      const name = `${i + 1} · ${lv.name}`;
+      const s = store.levels[lv.name];
+      if (!s || !s.deaths) {
+        if (pos[1] !== 'all') console.log(`· ${name}: ${s ? 'already clean' : 'no saved solution'}`);
+        continue;
+      }
+      const plan = decodePlan(s.plan);
+      // the restart replays the level from scratch, so some suffix of the plan is a clean run on its own when
+      // nothing timed re-phases on respawn: try every cut and keep the fastest clean win
+      let best: { k: number; steps: number; gems: number } | null = null;
+      for (let k = 1; k < plan.length; k++) {
+        const r = runPlan(lv, plan.slice(k));
+        if (r.won && !r.deaths && (!best || r.steps < best.steps)) best = { k, steps: r.steps, gems: r.gems };
+      }
+      if (!best) {
+        console.log(`✗ ${name}: ${s.deaths} death(s), and no cut of the plan wins cleanly (it restarts at a checkpoint, or timed objects re-phase): left as is`);
+        continue;
+      }
+      const before = s.time;
+      s.plan = encodePlan(plan.slice(best.k));
+      s.time = +(best.steps / 60).toFixed(2);
+      s.deaths = 0;
+      changed++;
+      console.log(`✓ ${name}: dropped ${best.k} opening chunks · ${fmt(before)}s with deaths → ${fmt(s.time)}s clean (${best.gems} gems)`);
+    }
+    if (changed) save();
+    return 0;
   }
 
   if (cmd === 'play') {
