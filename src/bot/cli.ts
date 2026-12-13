@@ -14,7 +14,8 @@
 //   margin <n|all>                                           how forgiving the saved line is: every input change
 //                                                            nudged ±0.1 s / ±0.2 s, how many still win, and the
 //                                                            tight spots where both 0.1 s nudges fail, plus where
-//                                                            the failed nudges die (`--why`: one line per tight spot)
+//                                                            the failed nudges die, named by the thorns/water/fall that
+//                                                            killed them (`--why`: one line per tight spot)
 //   gems   <n|all>                                           which gems are reachable: those the saved line takes, then
 //                                                            probe runs (hold→, roll back left first, casual play) for
 //                                                            the rest; gems nothing reaches are flagged for a look by hand
@@ -372,10 +373,32 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
         continue;
       }
       const plan = decodePlan(text);
-      if (!runPlan(lv, plan).won) {
+      // ball x at every step of the saved line, so tight spots can say where the ball is
+      const lineX: number[] = [];
+      if (!runPlan(lv, plan, { onStep: (g) => void (lineX[g.steps] = g.world.ball.getPosition().x) }).won) {
         console.log(`✗ ${i + 1} · ${lv.name}: saved solution no longer wins`);
         continue;
       }
+      const xAt = (t: number) => lineX[Math.min(lineX.length - 1, Math.max(1, Math.round(t * 60)))] ?? 0;
+      // what killed a failed nudge: the nearest thorn strip or water to the death spot, else a fall
+      const hazards: { name: string; x0: number; x1: number; y: number }[] = [];
+      for (const o of lv.objects) {
+        if (o.type === 'spikes') hazards.push({ name: o.down ? 'ceiling thorns' : 'thorns', x0: o.x - o.width / 2, x1: o.x + o.width / 2, y: o.y });
+        else if (o.type === 'water') hazards.push({ name: 'water', x0: o.x0, x1: o.x1, y: o.y1 });
+      }
+      const killer = (x: number, y: number) => {
+        let best = '';
+        let bd = 3; // only blame a hazard within 3 m
+        for (const h of hazards) {
+          const dx = x < h.x0 ? h.x0 - x : x > h.x1 ? x - h.x1 : 0;
+          const d = Math.hypot(dx, y - h.y);
+          if (d < bd) {
+            bd = d;
+            best = `${h.name} x${fmt(h.x0)}–${fmt(h.x1)}`;
+          }
+        }
+        return best || (y < lv.killY + 3 ? `fell at x${fmt(x)}` : `died at x${fmt(x)}`);
+      };
       // change points: where the action differs from the previous one; the plan's end counts too,
       // since the ball then holds right
       const acts = [...plan, 1 as const];
@@ -393,11 +416,15 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
       const why: string[] = [];
       // where failed nudges end: the first death after the nudge (the saved line may die earlier on its own),
       // else the furthest x of the stall/timeout. Bucketed to 5 m for the summary
-      const fails = new Map<number, number>();
+      const fails = new Map<string, number>();
       const failAt = (r: ReturnType<typeof runPlan>, from: number) => {
         const d = r.deathAt.find((e) => e.t >= from);
-        if (d) return { x: d.x, s: `dies x${fmt(d.x)} (t${fmt(d.t)})` };
-        return { x: r.maxX, s: `${r.end} at x${fmt(r.maxX)}` };
+        if (d) {
+          const k = killer(d.x, d.y);
+          return { key: k, s: `${k} (t${fmt(d.t)})` };
+        }
+        const k = `${r.end} at x≈${Math.round(r.maxX / 5) * 5}`;
+        return { key: k, s: `${r.end} at x${fmt(r.maxX)}` };
       };
       const NAMES = { [-1]: 'L', 0: 'N', 1: 'R' } as Record<number, string>;
       for (const cut of cuts) {
@@ -409,14 +436,13 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
           if (ok[d]) wins[Math.abs(d) as 1 | 2]++;
           else {
             const f = failAt(r, (cut + Math.min(0, d)) / 10);
-            const b = Math.round(f.x / 5) * 5;
-            fails.set(b, (fails.get(b) ?? 0) + 1);
+            fails.set(f.key, (fails.get(f.key) ?? 0) + 1);
             notes[d] = f.s;
           }
         }
         if (!ok[-1] && !ok[1]) {
-          tight.push(`${fmt(cut / 10)}s`);
-          why.push(`    ${fmt(cut / 10)}s ${NAMES[acts[cut - 1]]}→${NAMES[acts[cut]]}: sooner ${notes[-1]} · later ${notes[1]}`);
+          tight.push(`${fmt(cut / 10)}s (x${Math.round(xAt(cut / 10))})`);
+          why.push(`    ${fmt(cut / 10)}s at x${fmt(xAt(cut / 10))} ${NAMES[acts[cut - 1]]}→${NAMES[acts[cut]]}: sooner ${notes[-1]} · later ${notes[1]}`);
         }
       }
       const n = cuts.length * 2;
@@ -427,7 +453,7 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
       );
       if (fails.size) {
         const top = [...fails].sort((a, b) => b[1] - a[1]).slice(0, 4);
-        console.log(`    failed nudges end at ${top.map(([x, n]) => `x≈${x}×${n}`).join(' ')}`);
+        console.log(`    failed nudges end at: ${top.map(([k, n]) => `${k} ×${n}`).join(' · ')}`);
       }
       if (flags.why) for (const l of why) console.log(l);
     }
