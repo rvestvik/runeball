@@ -390,7 +390,10 @@ export class Renderer {
     }
 
     this.drawStar(world.level.star, time);
-    if (ball.visible) this.drawBall(world, ball);
+    if (ball.visible) {
+      this.drawBall(world, ball);
+      this.drawMudFront(world, ball, time);
+    }
     for (const e of world.ents) if (e.kind === 'loop') this.drawLoop(e, true);
     for (const e of world.ents) if (e.kind === 'water' && e.x1 > viewX0 && e.x0 < viewX1) this.drawWater(e, time, viewX0, viewX1);
     particles.draw(ctx);
@@ -1372,6 +1375,59 @@ export class Renderer {
   }
 
   /** mud pool: a glossy brown slick over the ground with slow bubbles swelling and popping */
+  /**
+   * the ball wading through mud: a lip of mud drawn over its lower part, with a bow wave heaped up ahead
+   * of it that grows with speed, so you can see it sink and plough
+   */
+  private drawMudFront(world: GameWorld, ball: BallVis, time: number) {
+    for (const e of world.ents) {
+      if (e.kind !== 'mud') continue;
+      const x0 = e.x - e.width / 2;
+      const x1 = e.x + e.width / 2;
+      const top = e.y + 0.36;
+      if (ball.x < x0 - 0.3 || ball.x > x1 + 0.3 || ball.y - BALL_R > top || ball.y - BALL_R < e.y - 0.3) continue;
+      const ctx = this.ctx;
+      const vx = world.ball.getLinearVelocity().x;
+      const dir = Math.sign(vx) || 1;
+      const wave = Math.min(0.22, Math.abs(vx) * 0.025);
+      const a = Math.max(x0, ball.x - 0.75);
+      const b = Math.min(x1, ball.x + 0.75);
+      if (b <= a) continue;
+      const n = 10;
+      ctx.beginPath();
+      ctx.moveTo(a, e.y);
+      for (let i = 0; i <= n; i++) {
+        const x = a + ((b - a) * i) / n;
+        const edge = Math.min(1, (x - x0) / 0.4, (x1 - x) / 0.4);
+        // bow wave: a bump just ahead of the ball, a small trough behind
+        const u = (x - ball.x) * dir;
+        const bump = wave * Math.exp(-((u - 0.45) ** 2) / 0.05) - wave * 0.4 * Math.exp(-((u + 0.45) ** 2) / 0.06);
+        ctx.lineTo(x, e.y + (top - e.y) * edge + Math.sin(time * 1.3 + x * 2.1) * 0.025 * edge + bump * edge);
+      }
+      ctx.lineTo(b, e.y);
+      ctx.closePath();
+      // the pool's own gradient, so the lip blends into it without seams
+      const g = ctx.createLinearGradient(0, top, 0, e.y - 0.3);
+      g.addColorStop(0, '#7a5434');
+      g.addColorStop(1, '#4a2f1a');
+      ctx.fillStyle = g;
+      ctx.fill();
+      // a glossy line along the lip, and the outline only across the ball's width so it blends into the pool
+      ctx.strokeStyle = 'rgba(255,236,200,0.45)';
+      ctx.lineWidth = 0.05;
+      ctx.beginPath();
+      for (let i = 2; i <= n - 2; i++) {
+        const x = a + ((b - a) * i) / n;
+        const u = (x - ball.x) * dir;
+        const bump = wave * Math.exp(-((u - 0.45) ** 2) / 0.05) - wave * 0.4 * Math.exp(-((u + 0.45) ** 2) / 0.06);
+        const y = top - 0.06 + Math.sin(time * 1.3 + x * 2.1) * 0.025 + bump;
+        if (i === 2) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+
   private drawMud(e: Extract<Ent, { kind: 'mud' }>, time: number) {
     const ctx = this.ctx;
     const x0 = e.x - e.width / 2;
