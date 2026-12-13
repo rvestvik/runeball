@@ -19,7 +19,8 @@ export type ObjDef =
   | { type: 'gem'; x: number; y: number }
   | { type: 'checkpoint'; x: number; y: number }
   | { type: 'bridge'; x0: number; x1: number; y: number; planks: number }
-  | { type: 'pendulum'; x: number; y: number; length: number; radius?: number; angle?: number }
+  /** `look` is art only (a boulder by default, or a bronze bell); the collider is always the circle */
+  | { type: 'pendulum'; x: number; y: number; length: number; radius?: number; angle?: number; look?: 'rock' | 'bell' }
   | { type: 'sign'; x: number; y: number; text: string }
   /** keeps and amplifies the incoming fall (unlike a mushroom's fixed launch) */
   | { type: 'trampoline'; x: number; y: number; width?: number; power?: number }

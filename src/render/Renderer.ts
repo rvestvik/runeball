@@ -1602,6 +1602,11 @@ export class Renderer {
     ctx.rotate(a);
     ctx.translate(0, -e.length);
     const r = e.radius;
+    if (e.look === 'bell') {
+      this.drawBell(r, a);
+      ctx.restore();
+      return;
+    }
     const g = ctx.createRadialGradient(-r * 0.3, r * 0.3, r * 0.1, 0, 0, r);
     g.addColorStop(0, '#b9c0c8');
     g.addColorStop(1, '#6f7882');
@@ -1628,6 +1633,65 @@ export class Renderer {
     ctx.fillStyle = '#4a4f57';
     ctx.fillRect(-0.12, r * 0.85, 0.24, 0.2);
     ctx.restore();
+  }
+
+  /** bronze bell filling the pendulum's collision circle (local frame: +y points at the pivot) */
+  private drawBell(r: number, swing: number) {
+    const ctx = this.ctx;
+    const lipY = -r * 0.78;
+    // clapper hangs straight down, so it lags the swing a little inside the mouth
+    ctx.save();
+    ctx.rotate(-swing * 0.6);
+    ctx.strokeStyle = '#3b2a14';
+    ctx.lineWidth = 0.1;
+    ctx.beginPath();
+    ctx.moveTo(0, r * 0.2);
+    ctx.lineTo(0, lipY - r * 0.05);
+    ctx.stroke();
+    ctx.fillStyle = '#5a4020';
+    ctx.beginPath();
+    ctx.arc(0, lipY - r * 0.1, r * 0.17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // body: crown, shoulders, waist and a flared lip
+    const g = ctx.createLinearGradient(-r, 0, r, 0);
+    g.addColorStop(0, '#8a5a1c');
+    g.addColorStop(0.35, '#e8bb55');
+    g.addColorStop(0.55, '#f6d98a');
+    g.addColorStop(1, '#9a6522');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.09;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.98, lipY);
+    ctx.quadraticCurveTo(-r * 0.62, lipY + r * 0.25, -r * 0.6, r * 0.25);
+    ctx.bezierCurveTo(-r * 0.58, r * 0.92, r * 0.58, r * 0.92, r * 0.6, r * 0.25);
+    ctx.quadraticCurveTo(r * 0.62, lipY + r * 0.25, r * 0.98, lipY);
+    ctx.quadraticCurveTo(0, lipY - r * 0.16, -r * 0.98, lipY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // decorative bands and a highlight
+    ctx.strokeStyle = 'rgba(90,55,15,0.55)';
+    ctx.lineWidth = 0.06;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.6, r * 0.32);
+    ctx.quadraticCurveTo(0, r * 0.22, r * 0.6, r * 0.32);
+    ctx.moveTo(-r * 0.86, lipY + r * 0.14);
+    ctx.quadraticCurveTo(0, lipY + r * 0.02, r * 0.86, lipY + r * 0.14);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,248,215,0.7)';
+    ctx.lineWidth = 0.1;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.32, r * 0.6);
+    ctx.quadraticCurveTo(-r * 0.42, r * 0.05, -r * 0.6, lipY + r * 0.2);
+    ctx.stroke();
+    // crown loop where the chain attaches
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.12;
+    ctx.beginPath();
+    ctx.arc(0, r * 0.88, r * 0.14, 0, Math.PI * 2);
+    ctx.stroke();
   }
 
   private drawSign(e: Extract<Ent, { kind: 'sign' }>, ppm: number) {

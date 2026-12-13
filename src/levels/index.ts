@@ -830,9 +830,9 @@ const level24: LevelDef = {
   ],
   objects: [
     { type: 'spikes', x: 36.6, y: -10, width: 8.4 },
-    { type: 'pendulum', x: 37, y: 12, length: 9, radius: 2, angle: 1.4 },
+    { type: 'pendulum', x: 37, y: 12, length: 9, radius: 2, angle: 1.4, look: 'bell' },
     { type: 'spikes', x: 68.6, y: -10, width: 8.4 },
-    { type: 'pendulum', x: 69, y: 11, length: 7.5, radius: 2, angle: -1.3 },
+    { type: 'pendulum', x: 69, y: 11, length: 7.5, radius: 2, angle: -1.3, look: 'bell' },
     { type: 'sign', x: 5, y: 0, text: 'watch the bell…' },
     { type: 'gem', x: 20, y: 0.6 },
     { type: 'gem', x: 37, y: 4.5 },

@@ -21,7 +21,7 @@ export type Ent =
   | { kind: 'gem'; x: number; y: number; taken: boolean; body: pl.Body; hue: number }
   | { kind: 'checkpoint'; x: number; y: number; active: boolean; wave: number }
   | { kind: 'bridge'; planks: pl.Body[]; plankW: number; x0: number; x1: number; y: number }
-  | { kind: 'pendulum'; body: pl.Body; anchor: P; length: number; radius: number }
+  | { kind: 'pendulum'; body: pl.Body; anchor: P; length: number; radius: number; look: 'rock' | 'bell' }
   | { kind: 'sign'; x: number; y: number; text: string }
   | {
       kind: 'trampoline'; x: number; y: number; width: number; power: number; squish: number;
@@ -312,7 +312,7 @@ export class GameWorld {
         pw.createJoint(pl.RevoluteJoint({}, this.ground, body, pl.Vec2(o.x, o.y)));
         body.setAngle(o.angle ?? 1);
         this.track(body);
-        this.ents.push({ kind: 'pendulum', body, anchor: [o.x, o.y], length: o.length, radius: r });
+        this.ents.push({ kind: 'pendulum', body, anchor: [o.x, o.y], length: o.length, radius: r, look: o.look ?? 'rock' });
         break;
       }
       case 'bumper': {
