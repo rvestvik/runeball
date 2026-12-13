@@ -414,34 +414,70 @@ function factory(ctx: CanvasRenderingContext2D, x: number, base: number, s: numb
 
 /** twinkling stars in the upper sky; they drift very slightly with the camera.
  * Batched: brightness is quantised into a few levels and each level is one path (fill + glint stroke),
- * so 140 stars cost ~16 draw calls instead of ~150. */
+ * so 140 stars cost ~16 draw calls instead of ~150. Each star's fixed traits (position seed, size, twinkle
+ * rate, base brightness) are hashed once, and stars are bucketed by level in one pass per frame. */
 const STAR_LEVELS = 8;
-// per-frame scratch, reused (visual only)
+// per-star constants, built once per star count (visual only)
+let starN = -1;
+let starU = new Float32Array(0); // x seed, 0..1
+let starV = new Float32Array(0); // height, as a fraction of the sky band
+let starR = new Float32Array(0); // radius, px
+let starW = new Float32Array(0); // twinkle rate
+let starB = new Float32Array(0); // base brightness
+// per-frame scratch, reused
 let starX = new Float32Array(0);
 let starY = new Float32Array(0);
-let starL = new Int8Array(0);
-function drawStars(ctx: CanvasRenderingContext2D, n: number, w: number, h: number, camX: number, time: number) {
-  if (starX.length < n) {
-    starX = new Float32Array(n);
-    starY = new Float32Array(n);
-    starL = new Int8Array(n);
+let starOrder = new Uint16Array(0); // star indices grouped by level
+const starStart = new Uint16Array(STAR_LEVELS + 1);
+const starFill = new Uint16Array(STAR_LEVELS);
+let starLevel = new Int8Array(0);
+function buildStars(n: number) {
+  starN = n;
+  starU = new Float32Array(n);
+  starV = new Float32Array(n);
+  starR = new Float32Array(n);
+  starW = new Float32Array(n);
+  starB = new Float32Array(n);
+  starX = new Float32Array(n);
+  starY = new Float32Array(n);
+  starOrder = new Uint16Array(n);
+  starLevel = new Int8Array(n);
+  for (let i = 0; i < n; i++) {
+    starU[i] = hash(i * 1.7);
+    starV[i] = hash(i * 3.3 + 1) ** 1.6 * 0.62;
+    starR[i] = 1 + hash(i * 7.7) * 1.6;
+    starW[i] = 1.2 + hash(i * 5.1) * 2.5;
+    starB[i] = 0.55 + 0.45 * hash(i * 9.1);
   }
+}
+function drawStars(ctx: CanvasRenderingContext2D, n: number, w: number, h: number, camX: number, time: number) {
+  if (starN !== n) buildStars(n);
   const span = w * 1.5;
   const drift = camX * 0.6;
+  starStart.fill(0);
   for (let i = 0; i < n; i++) {
-    starX[i] = ((((hash(i * 1.7) * span - drift) % span) + span) % span) - w * 0.25;
-    starY[i] = hash(i * 3.3 + 1) ** 1.6 * h * 0.62;
-    const tw = 0.55 + 0.45 * Math.sin(time * (1.2 + hash(i * 5.1) * 2.5) + i);
-    starL[i] = Math.min(STAR_LEVELS - 1, Math.floor((0.55 + 0.45 * hash(i * 9.1)) * tw * STAR_LEVELS));
+    starX[i] = ((((starU[i] * span - drift) % span) + span) % span) - w * 0.25;
+    starY[i] = starV[i] * h;
+    const tw = 0.55 + 0.45 * Math.sin(time * starW[i] + i);
+    const lv = Math.min(STAR_LEVELS - 1, Math.floor(starB[i] * tw * STAR_LEVELS));
+    starLevel[i] = lv;
+    starStart[lv + 1]++;
   }
+  // counting sort: starOrder[starStart[lv] .. starStart[lv + 1]) holds the stars at level lv
+  for (let lv = 0; lv < STAR_LEVELS; lv++) starStart[lv + 1] += starStart[lv];
+  for (let lv = 0; lv < STAR_LEVELS; lv++) starFill[lv] = starStart[lv];
+  for (let i = 0; i < n; i++) starOrder[starFill[starLevel[i]]++] = i;
   ctx.lineWidth = 0.8;
   for (let lv = 0; lv < STAR_LEVELS; lv++) {
+    const s0 = starStart[lv];
+    const s1 = starStart[lv + 1];
+    if (s0 === s1) continue;
     const a = (lv + 0.5) / STAR_LEVELS;
     let glints = false;
     ctx.beginPath();
-    for (let i = 0; i < n; i++) {
-      if (starL[i] !== lv) continue;
-      const r = 1 + hash(i * 7.7) * 1.6;
+    for (let k = s0; k < s1; k++) {
+      const i = starOrder[k];
+      const r = starR[i];
       ctx.moveTo(starX[i] + r, starY[i]);
       ctx.arc(starX[i], starY[i], r, 0, Math.PI * 2);
       if (r > 2.2) glints = true;
@@ -451,9 +487,9 @@ function drawStars(ctx: CanvasRenderingContext2D, n: number, w: number, h: numbe
     if (!glints) continue;
     // the brightest get a cross glint
     ctx.beginPath();
-    for (let i = 0; i < n; i++) {
-      if (starL[i] !== lv) continue;
-      const r = 1 + hash(i * 7.7) * 1.6;
+    for (let k = s0; k < s1; k++) {
+      const i = starOrder[k];
+      const r = starR[i];
       if (r <= 2.2) continue;
       const x = starX[i];
       const y = starY[i];
