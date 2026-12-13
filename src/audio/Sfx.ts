@@ -229,6 +229,17 @@ export class Sfx {
     this.noise(0.06, 0.18 * v, 1500);
     this.tone(1900, 1700, 0.04, 'square', 0.03 * v, 0.09);
   }
+  /** crossing a low-gravity bubble's rim: entering swells up and airy, leaving drops with a soft pop */
+  bubble(entering: boolean) {
+    if (entering) {
+      this.tone(260, 620, 0.32, 'sine', 0.12);
+      this.tone(520, 1240, 0.26, 'sine', 0.04, 0.03);
+      this.noise(0.2, 0.05, 2400);
+    } else {
+      this.tone(560, 220, 0.22, 'sine', 0.1);
+      this.tone(900, 900, 0.05, 'triangle', 0.05, 0.02);
+    }
+  }
   checkpoint() {
     [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.15, 'square', 0.06, i * 0.07));
   }

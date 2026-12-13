@@ -92,6 +92,8 @@ export class Game {
   private seesawSpin = new Map<object, number>();
   /** feedback only: each lift's vertical speed last step, to clunk when it arrives at a stop */
   private liftSpeed = new Map<object, number>();
+  /** feedback only: whether the ball was inside each low-gravity bubble last step */
+  private inBubble = new Map<object, boolean>();
   private boostCd = 0;
 
   /** pass canvas = null for a headless game: no rendering, no animation loop; drive it with step() */
@@ -121,6 +123,16 @@ export class Game {
   private seesawThunks(w: GameWorld) {
     const bp = w.ball.getPosition();
     for (const e of w.ents) {
+      // low-gravity bubbles: a soft whoomp and a puff of bubbles crossing the rim, in or out
+      if (e.kind === 'lowgrav') {
+        const was = this.inBubble.get(e) ?? e.inside;
+        this.inBubble.set(e, e.inside);
+        if (was !== e.inside && this.mode === 'play' && this.deadTimer <= 0) {
+          this.sfx.bubble(e.inside);
+          this.particles.bubbles(bp.x, bp.y, 10, w.ball.getLinearVelocity().x * 0.15);
+        }
+        continue;
+      }
       // lifts (vertical movers) clunk on arrival at either stop, if the ball is near enough to hear
       if (e.kind === 'mover' && Math.abs(e.from[0] - e.to[0]) < 0.01) {
         const vy = e.body.getLinearVelocity().y;
@@ -175,6 +187,7 @@ export class Game {
     this.bumperCd = 0;
     this.seesawSpin.clear();
     this.liftSpeed.clear();
+    this.inBubble.clear();
     this.boostCd = 0;
     this.particles.list.length = 0;
     this.respawn = [...level.start];

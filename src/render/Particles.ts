@@ -1,4 +1,4 @@
-export type PKind = 'dust' | 'spark' | 'confetti' | 'drop' | 'leaf' | 'ring';
+export type PKind = 'dust' | 'spark' | 'confetti' | 'drop' | 'leaf' | 'ring' | 'bubble';
 
 export interface Particle {
   kind: PKind;
@@ -78,6 +78,26 @@ export class Particles {
     }
   }
 
+  /** low-gravity rim crossing: pale violet rings drifting slowly up */
+  bubbles(x: number, y: number, n: number, drift = 0) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 0.6 + Math.random() * 1.6;
+      this.add({
+        kind: 'bubble',
+        x: x + Math.cos(a) * 0.4,
+        y: y + Math.sin(a) * 0.4,
+        vx: Math.cos(a) * sp + drift,
+        vy: Math.sin(a) * sp + 1.2,
+        g: 1.5,
+        life: 0.7 + Math.random() * 0.5,
+        max: 1.2,
+        rot: Math.random() * 6,
+        size: 0.1 + Math.random() * 0.14,
+        color: Math.random() < 0.5 ? '#e6dcff' : '#cfe6ff',
+      });
+    }
+  }
   sparkle(x: number, y: number, n: number, color = '#fff6a8', speed = 3) {
     if (!this.enabled) return;
     for (let i = 0; i < n; i++) {
@@ -195,6 +215,16 @@ export class Particles {
           ctx.lineWidth = 0.05 + 0.15 * t;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.size + (1 - t) * 1.6, 0, Math.PI * 2);
+          ctx.stroke();
+          break;
+        }
+        case 'bubble': {
+          // hollow bubble wobbling as it rises
+          ctx.globalAlpha = Math.min(1, t * 1.6);
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 0.04;
+          ctx.beginPath();
+          ctx.arc(p.x + Math.sin(p.rot + t * 9) * 0.06, p.y, p.size, 0, Math.PI * 2);
           ctx.stroke();
           break;
         }
