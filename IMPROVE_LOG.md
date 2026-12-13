@@ -411,3 +411,7 @@ A gem is picked up when the ball's centre comes within 0.95 m (0.5 ball + 0.45 g
 - L9 Glacier Ferry: (38.5, 13) floated 2.5 m over a flat ramp top with no launch and moved to (38.5, 11.3).
 Kept: the L26 floor gem (44, 0.6) is a real skill gem. The saved plan with braking on the ledge (`N1 L6 R4 N1 R7 L14 N10 R18 N2 L7 N10 L2 R21 L12 N30`) takes it and still wins. The L19 jet-stream gem and the L21 extra-pump gem are deliberate pump-skill gems, still unproven (the probes don't pump).
 Verified: build ✓ · verify 31/31 ✓ · rehash 7, 8, 9 (plans still win) · gems all: 3 remaining flags, all explained above
+
+## 2026-12-13 · effects · Loops cheer when you make it round
+Going through a loop had no payoff. Game now tracks, as feedback-only state cleared in load(), the ball's unwrapped angle around each loop's centre while it is within r + 0.6 of it. After about 333° swept (1.85π) it fires once: a whoosh sweeping up into a bright two-note chime (`sfx.loopDone`), 12 sparkle bursts spaced round the rim and a small shake. Leaving the loop resets it, so a slow ball that falls out and rolls back never cheers.
+Verified: build ✓ · tsc ✓ · verify 31/31 ✓ · browser: fires exactly once per loop on every loop level: L3 (x 98.9), L6 (42.9 and 58.5), L31 (41.3); sparkle ring visible; no console errors. Sound traced, not heard

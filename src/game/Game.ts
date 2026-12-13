@@ -94,6 +94,8 @@ export class Game {
   private liftSpeed = new Map<object, number>();
   /** feedback only: whether the ball was inside each low-gravity bubble last step */
   private inBubble = new Map<object, boolean>();
+  /** feedback only: ball's unwrapped angle swept round each loop while near it, and whether it already cheered */
+  private loopSweep = new Map<object, { last: number; swept: number; done: boolean }>();
   private boostCd = 0;
 
   /** pass canvas = null for a headless game: no rendering, no animation loop; drive it with step() */
@@ -123,6 +125,35 @@ export class Game {
   private seesawThunks(w: GameWorld) {
     const bp = w.ball.getPosition();
     for (const e of w.ents) {
+      // loops: once the ball has swept most of the way round, a rising whoosh and a ring of sparks on the rim
+      if (e.kind === 'loop') {
+        const dx = bp.x - e.cx;
+        const dy = bp.y - e.cy;
+        const near = Math.hypot(dx, dy) < e.r + 0.6 && w.ball.isActive();
+        const a = Math.atan2(dy, dx);
+        const st = this.loopSweep.get(e);
+        if (!near) {
+          if (st) this.loopSweep.delete(e);
+        } else if (!st) {
+          this.loopSweep.set(e, { last: a, swept: 0, done: false });
+        } else {
+          let d = a - st.last;
+          if (d > Math.PI) d -= Math.PI * 2;
+          if (d < -Math.PI) d += Math.PI * 2;
+          st.swept += d;
+          st.last = a;
+          if (!st.done && Math.abs(st.swept) > Math.PI * 1.85 && this.mode === 'play' && this.deadTimer <= 0) {
+            st.done = true;
+            this.sfx.loopDone();
+            for (let k = 0; k < 12; k++) {
+              const t = (k / 12) * Math.PI * 2;
+              this.particles.sparkle(e.cx + Math.cos(t) * e.r, e.cy + Math.sin(t) * e.r, 2, k % 2 ? '#fff6a8' : '#bfe8ff', 2.5);
+            }
+            this.cam.shake = Math.max(this.cam.shake, 0.12);
+          }
+        }
+        continue;
+      }
       // low-gravity bubbles: a soft whoomp and a puff of bubbles crossing the rim, in or out
       if (e.kind === 'lowgrav') {
         const was = this.inBubble.get(e) ?? e.inside;
@@ -188,6 +219,7 @@ export class Game {
     this.seesawSpin.clear();
     this.liftSpeed.clear();
     this.inBubble.clear();
+    this.loopSweep.clear();
     this.boostCd = 0;
     this.particles.list.length = 0;
     this.respawn = [...level.start];

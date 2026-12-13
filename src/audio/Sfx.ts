@@ -229,6 +229,13 @@ export class Sfx {
     this.noise(0.06, 0.18 * v, 1500);
     this.tone(1900, 1700, 0.04, 'square', 0.03 * v, 0.09);
   }
+  /** made it round a loop: a whoosh sweeping up, capped with a bright two-note chime */
+  loopDone() {
+    this.noise(0.35, 0.16, 1800);
+    this.tone(320, 980, 0.3, 'sine', 0.08);
+    this.tone(1046, 1046, 0.14, 'triangle', 0.08, 0.2);
+    this.tone(1568, 1568, 0.22, 'triangle', 0.07, 0.29);
+  }
   /** crossing a low-gravity bubble's rim: entering swells up and airy, leaving drops with a soft pop */
   bubble(entering: boolean) {
     if (entering) {
