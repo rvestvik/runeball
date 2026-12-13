@@ -437,6 +437,30 @@ body.playing #btn-mute {
 .lvl.t-sky {
   background: linear-gradient(#4f8ff7, #f4f9ff 60%, #a8d8a0 60%, #74c266);
 }
+/* wide but not tall (a laptop or a 1600×800 window): ten columns of shorter cards, so all 50 levels
+   (5 rows) stay in view without scrolling */
+@media (min-width: 1240px) and (max-height: 900px) {
+  #levels .grid {
+    grid-template-columns: repeat(10, minmax(110px, 1fr));
+    gap: 10px;
+  }
+  .lvl {
+    padding: 5px 6px 4px;
+    gap: 1px;
+    border-radius: 16px;
+  }
+  .lvl .num {
+    font-size: 26px;
+  }
+  .lvl .name {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+  .lvl .mini-stars {
+    font-size: 15px;
+    line-height: 1.1;
+  }
+}
 .lvl.t-desert {
   background: linear-gradient(#4f9fd8, #fbe8c4 58%, #e4b47c 58%, #d99a62);
 }
