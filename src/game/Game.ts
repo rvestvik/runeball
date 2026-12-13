@@ -74,6 +74,9 @@ export class Game {
   gems = 0;
   private respawn: [number, number] = [0, 0];
   private deadTimer = 0;
+  /** feedback only: the ball went past the star without touching it; `starMiss` fades 1 → 0 to wobble it */
+  private starPassed = false;
+  private starMiss = 0;
   /** visual only: red flash after a hazard hit, 1 → 0 */
   private hurt = 0;
   private prevV = { x: 0, y: 0 };
@@ -275,6 +278,8 @@ export class Game {
     this.runTime = 0;
     this.gems = 0;
     this.deadTimer = 0;
+    this.starPassed = false;
+    this.starMiss = 0;
     this.hurt = 0;
     this.winTimer = 0;
     this.winStars = 0;
@@ -328,6 +333,20 @@ export class Game {
     }
 
     const live = this.mode === 'play' && this.deadTimer <= 0;
+    // overshot the star: it wobbles, an "aww" falls and a puff of sparkles marks it, so you know to turn
+    // back. Re-arms once the ball is back on the near side.
+    {
+      const [sx, sy] = lv.star;
+      if (bx.x < sx) this.starPassed = false;
+      else if (live && !this.starPassed && bx.x > sx + 1.6 && Math.abs(bx.y - sy) < 6) {
+        this.starPassed = true;
+        this.starMiss = 1;
+        this.sfx.aww();
+        this.particles.sparkle(sx, sy, 10, '#fff6a8', 3);
+      }
+      this.starMiss = Math.max(0, this.starMiss - dt * 1.4);
+      renderer.starWobble = this.starMiss;
+    }
     this.sfx.rush(live ? Math.hypot(v.x, v.y) : 0, this.ctrl.grounded);
     if (live) this.ambience(bx.x, bx.y);
     else this.sfx.ambience(0, 0);

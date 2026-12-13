@@ -2194,11 +2194,15 @@ export class Renderer {
     return entry;
   }
 
+  /** set by the game when the ball overshoots the star: 1 → 0, shakes it side to side */
+  starWobble = 0;
+
   private drawStar([x, y]: P, time: number) {
     const ctx = this.ctx;
     const bob = Math.sin(time * 2) * 0.15;
     ctx.save();
     ctx.translate(x, y + bob);
+    if (this.starWobble > 0) ctx.rotate(Math.sin(time * 26) * 0.35 * this.starWobble);
     const pulse = 1 + Math.sin(time * 4) * 0.08;
     const glow = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 2.2 * pulse);
     glow.addColorStop(0, 'rgba(255,236,120,0.85)');

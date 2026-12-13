@@ -248,6 +248,11 @@ export class Sfx {
     this.noise(0.28, 0.04 + 0.12 * k, 500 + 500 * k);
     this.tone(150 + 60 * k, 95, 0.24, 'sine', 0.03 + 0.05 * k);
   }
+  /** sailed past the star: a soft two-step falling "aww" */
+  aww() {
+    this.tone(660, 520, 0.16, 'triangle', 0.07);
+    this.tone(520, 330, 0.28, 'triangle', 0.07, 0.15);
+  }
   /** made it round a loop: a whoosh sweeping up, capped with a bright two-note chime */
   loopDone() {
     this.noise(0.35, 0.16, 1800);
