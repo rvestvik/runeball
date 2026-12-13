@@ -8,6 +8,9 @@
 //                                                            deaths, gems and checkpoints (default: saved plan)
 //   quick  <n|all>                                           hold→ and casual-play baselines only (no learner):
 //                                                            a fast first look while tuning a level
+//                                                            (a hold→ win "after N deaths" means retries beat a timing
+//                                                            gate: add something hold→ fails every time; casual wins
+//                                                            show how many were clean)
 //   margin <n|all>                                           how forgiving the saved line is: every input change
 //                                                            nudged ±0.1 s / ±0.2 s, how many still win, and the
 //                                                            tight spots where both 0.1 s nudges fail, plus where
@@ -23,7 +26,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { LEVELS } from '../levels';
 import { learn, type LearnOpts, type LearnResult } from './learn';
 import { assess, casualPlan, DIFFICULTY, type Assessment } from './assess';
-import { runPlan } from './sim';
+import { runPlan, type RunResult } from './sim';
 import { CHUNK, decodePlan, encodePlan, levelHash } from './plan';
 
 export interface SolutionEntry {
@@ -166,7 +169,7 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
       console.log(`${a.verdict === 'OK' || easyOk ? '✓' : '✗'} ${i + 1} · ${lv.name}: ${tag}`);
       console.log(
         `    learner ${a.solvedSeeds}/${a.seeds} seeds, replays-to-solve [${a.solveReplays.map((n) => n ?? '—').join(', ')}]` +
-          ` · hold→ ${a.holdRight.won ? 'wins' : `fails at x=${fmt(a.holdRight.maxX)}`} · casual ${a.casualWins}/${a.casualTrials}` +
+          ` · hold→ ${holdText(a.holdRight, 'wins')} · casual ${a.casualWins}/${a.casualTrials}` +
           (a.best?.won ? ` · best ${fmt(a.best.result.steps / 60)}s` : ''),
       );
       for (const r of a.reasons) console.log(`    - ${r}`);
@@ -279,6 +282,14 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
     return r.won ? 0 : 1;
   }
 
+  /** hold→ outcome; a win that needed deaths is retry luck against a timing gate, so say where it died */
+  const holdText = (r: RunResult, win = 'WINS') => {
+    if (!r.won) return `fails x=${fmt(r.maxX)}`;
+    if (!r.deaths) return `${win} clean`;
+    const at = [...new Set(r.deathAt.map((d) => Math.round(d.x)))].slice(0, 4).map((x) => `x≈${x}`).join(' ');
+    return `${win} after ${r.deaths} death${r.deaths > 1 ? 's' : ''} (${at}: retries beat a timing gate)`;
+  };
+
   if (cmd === 'quick') {
     const idx = levelsFor(pos[1]);
     for (const i of idx) {
@@ -286,10 +297,13 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
       const hold = runPlan(lv, []);
       const fails: number[] = [];
       let wins = 0;
+      let clean = 0;
       for (let k = 0; k < DIFFICULTY.casualTrials; k++) {
         const r = runPlan(lv, casualPlan(k + 1));
-        if (r.won) wins++;
-        else fails.push(Math.round(r.maxX));
+        if (r.won) {
+          wins++;
+          if (!r.deaths) clean++;
+        } else fails.push(Math.round(r.maxX));
       }
       const easy = hold.won || wins / DIFFICULTY.casualTrials >= DIFFICULTY.maxCasualWinRate;
       // where naive play gets stuck, most common first: the level's real obstacles
@@ -297,7 +311,8 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
       for (const x of fails) stuck.set(Math.round(x / 5) * 5, (stuck.get(Math.round(x / 5) * 5) ?? 0) + 1);
       const top = [...stuck].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([x, n]) => `x≈${x}×${n}`).join(' ');
       console.log(
-        `${easy && !lv.tutorial ? '✗' : '·'} ${i + 1} · ${lv.name}${lv.tutorial ? ' (tutorial)' : ''}: hold→ ${hold.won ? 'WINS' : `fails x=${fmt(hold.maxX)}`} · casual ${wins}/${DIFFICULTY.casualTrials}` +
+        `${easy && !lv.tutorial ? '✗' : '·'} ${i + 1} · ${lv.name}${lv.tutorial ? ' (tutorial)' : ''}: hold→ ${holdText(hold)} · casual ${wins}/${DIFFICULTY.casualTrials}` +
+          (wins ? ` (${clean} clean)` : '') +
           (top ? ` · stuck at ${top}` : ''),
       );
     }
