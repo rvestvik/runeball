@@ -88,6 +88,8 @@ export class Game {
   private mushroomCd = 0;
   private trampCd = 0;
   private bumperCd = 0;
+  /** feedback only: each seesaw's angular speed last step, to spot it slamming into its stop */
+  private seesawSpin = new Map<object, number>();
   private boostCd = 0;
 
   /** pass canvas = null for a headless game: no rendering, no animation loop; drive it with step() */
@@ -112,6 +114,26 @@ export class Game {
     requestAnimationFrame((t) => this.frame(t));
   }
 
+  /** a seesaw that stops dead (it hit its limit) thunks and kicks dust off the end that went down.
+   *  Reads the bodies only, so the simulation is untouched. */
+  private seesawThunks(w: GameWorld) {
+    for (const e of w.ents) {
+      if (e.kind !== 'seesaw') continue;
+      const spin = e.body.getAngularVelocity();
+      const prev = this.seesawSpin.get(e) ?? 0;
+      this.seesawSpin.set(e, spin);
+      if (Math.abs(prev) < 0.5 || Math.abs(spin) > Math.abs(prev) * 0.3) continue;
+      const k = Math.min(1, Math.abs(prev) / 2.5);
+      const a = e.body.getAngle();
+      const side = prev > 0 ? -1 : 1; // spinning counter-clockwise brings the left end down
+      const ex = e.pivot[0] + Math.cos(a) * side * e.length * 0.5;
+      const ey = e.pivot[1] + Math.sin(a) * side * e.length * 0.5;
+      this.sfx.thunk(k);
+      this.particles.dust(ex, ey - 0.1, 3 + Math.round(k * 6), 0.8);
+      if (k > 0.5) this.cam.shake = Math.max(this.cam.shake, 0.06 * k);
+    }
+  }
+
   load(level: LevelDef, index: number, mode: Mode) {
     this.levelIndex = index;
     this.world = new GameWorld(level);
@@ -132,6 +154,7 @@ export class Game {
     this.mushroomCd = 0;
     this.trampCd = 0;
     this.bumperCd = 0;
+    this.seesawSpin.clear();
     this.boostCd = 0;
     this.particles.list.length = 0;
     this.respawn = [...level.start];
@@ -371,6 +394,7 @@ export class Game {
       }
     }
     w.events.length = 0;
+    this.seesawThunks(w);
 
     if (this.mode === 'play' && this.deadTimer <= 0) {
       const p = ball.getPosition();

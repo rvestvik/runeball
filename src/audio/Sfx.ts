@@ -213,6 +213,13 @@ export class Sfx {
     this.noise(0.09, 0.28 * v, 700);
     this.tone(150, 70, 0.16, 'sine', 0.2 * v);
   }
+  /** seesaw plank hitting its stop: a hollow wooden thunk with a short knock on top */
+  thunk(k: number) {
+    const v = 0.4 + 0.6 * k;
+    this.tone(210, 120, 0.14, 'triangle', 0.16 * v);
+    this.tone(95, 70, 0.12, 'sine', 0.2 * v);
+    this.noise(0.05, 0.14 * v, 900);
+  }
   checkpoint() {
     [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.15, 'square', 0.06, i * 0.07));
   }

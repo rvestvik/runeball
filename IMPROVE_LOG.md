@@ -317,3 +317,7 @@ Verified: build ✓ · tsc ✓ · verify 25/25 ✓ · check 25: OK (learner 3/3,
 ## 2026-12-13 · visuals · Hanging chains for Teeter Steps' thorn beams
 Level 25's thorn beams floated in mid-air. Terrain pieces can now set an art-only `hang` flag, with a `beam()` helper that is `block()` plus `hang: true`. The renderer draws two steel chains from brackets on the beam's top up past the top of the view, culled to the view and batched per pass: links alternate face-on ovals and edge-on bars, with an outline pass then a steel pass. They're drawn behind the terrain, so the beam and its spikes sit in front. L25's three beams use it, and the level was re-stamped with `rehash 25`.
 Verified: build ✓ · tsc ✓ · verify 25/25 ✓ · rehash 25 (plan still wins 14.5 s) · browser: three beams hang on chains running off the top of the screen; no console errors
+
+## 2026-12-13 · effects · Seesaws thunk when they hit their stop
+Seesaws tipped silently. Game now remembers each seesaw's angular speed from the last step. When a plank that was spinning (>0.5 rad/s) stops dead (to under 30% of that in one step), meaning it hit its limit, it plays a hollow wooden thunk (triangle and sine drops plus a short knock), puffs dust off the end that went down, and on hard slams adds a slight shake. It only reads the bodies, and the map is cleared in load(), so the simulation is untouched.
+Verified: build ✓ · tsc ✓ · verify 25/25 ✓ · browser: the L25 bot run thunks 6 times (each plank's tip, k 0.54–0.82, and its softer swing back, k 0.26–0.33); no console errors
