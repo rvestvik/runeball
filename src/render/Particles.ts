@@ -137,46 +137,55 @@ export class Particles {
   }
 
   draw(ctx: CanvasRenderingContext2D) {
+    if (!this.list.length) return;
+    // no save/restore or transforms per particle: everything is drawn as paths in world space
+    // one save/restore around the whole pass keeps styles from leaking into later drawing
+    ctx.save();
     for (const p of this.list) {
       const t = p.life / p.max;
-      ctx.save();
-      ctx.translate(p.x, p.y);
       switch (p.kind) {
         case 'dust': {
           ctx.globalAlpha = t * 0.8;
           ctx.fillStyle = p.color;
           ctx.beginPath();
-          ctx.arc(0, 0, p.size * (1.6 - t * 0.6), 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, p.size * (1.6 - t * 0.6), 0, Math.PI * 2);
           ctx.fill();
           break;
         }
         case 'spark': {
           ctx.globalAlpha = Math.min(1, t * 2);
-          ctx.rotate(p.rot);
           ctx.fillStyle = p.color;
           const s = p.size * (0.5 + t);
           ctx.beginPath();
           for (let i = 0; i < 8; i++) {
             const r = i % 2 === 0 ? s : s * 0.3;
-            const a = (i / 8) * Math.PI * 2;
-            ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            const a = (i / 8) * Math.PI * 2 + p.rot;
+            ctx.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
           }
           ctx.fill();
           break;
         }
         case 'confetti': {
           ctx.globalAlpha = Math.min(1, t * 3);
-          ctx.rotate(p.rot);
-          ctx.scale(1, Math.cos(p.rot * 1.7));
+          // a spinning flake: rect (2s × s) squashed on its local y by the flip, then rotated
+          const c = Math.cos(p.rot);
+          const sn = Math.sin(p.rot);
+          const hx = p.size;
+          const hy = p.size * 0.5 * Math.cos(p.rot * 1.7);
           ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size);
+          ctx.beginPath();
+          ctx.moveTo(p.x - hx * c + hy * sn, p.y - hx * sn - hy * c);
+          ctx.lineTo(p.x + hx * c + hy * sn, p.y + hx * sn - hy * c);
+          ctx.lineTo(p.x + hx * c - hy * sn, p.y + hx * sn + hy * c);
+          ctx.lineTo(p.x - hx * c - hy * sn, p.y - hx * sn + hy * c);
+          ctx.fill();
           break;
         }
         case 'drop': {
           ctx.globalAlpha = t;
           ctx.fillStyle = p.color;
           ctx.beginPath();
-          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
           ctx.fill();
           break;
         }
@@ -185,14 +194,14 @@ export class Particles {
           ctx.strokeStyle = p.color;
           ctx.lineWidth = 0.05 + 0.15 * t;
           ctx.beginPath();
-          ctx.arc(0, 0, p.size + (1 - t) * 1.6, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, p.size + (1 - t) * 1.6, 0, Math.PI * 2);
           ctx.stroke();
           break;
         }
         case 'leaf':
           break;
       }
-      ctx.restore();
     }
+    ctx.restore();
   }
 }
