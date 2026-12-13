@@ -307,13 +307,21 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
         if (r.won) {
           wins++;
           if (!r.deaths) clean++;
-        } else fails.push(Math.round(r.maxX));
+        } else fails.push(r.maxX > lv.star[0] + 1 ? Infinity : Math.round(r.maxX));
       }
       const easy = hold.won || wins / DIFFICULTY.casualTrials >= DIFFICULTY.maxCasualWinRate;
       // where naive play gets stuck, most common first: the level's real obstacles
       const stuck = new Map<number, number>();
-      for (const x of fails) stuck.set(Math.round(x / 5) * 5, (stuck.get(Math.round(x / 5) * 5) ?? 0) + 1);
-      const top = [...stuck].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([x, n]) => `x≈${x}×${n}`).join(' ');
+      // a run whose furthest x is past the star went over it without touching it: say so, not "stuck"
+      for (const x of fails) {
+        const key = x === Infinity ? x : Math.round(x / 5) * 5;
+        stuck.set(key, (stuck.get(key) ?? 0) + 1);
+      }
+      const top = [...stuck]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4)
+        .map(([x, n]) => (x === Infinity ? `overshot the star×${n}` : `x≈${x}×${n}`))
+        .join(' ');
       console.log(
         `${easy && !lv.tutorial ? '✗' : '·'} ${i + 1} · ${lv.name}${lv.tutorial ? ' (tutorial)' : ''}: hold→ ${holdText(hold)} · casual ${wins}/${DIFFICULTY.casualTrials}` +
           (wins ? ` (${clean} clean)` : '') +
@@ -425,6 +433,7 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
           const k = killer(d.x, d.y);
           return { key: k, s: `${k} (t${fmt(d.t)})` };
         }
+        if (r.maxX > lv.star[0] + 1) return { key: 'overshot the star', s: `overshot the star (furthest x${fmt(r.maxX)})` };
         const k = `${r.end} at x≈${Math.round(r.maxX / 5) * 5}`;
         return { key: k, s: `${r.end} at x${fmt(r.maxX)}` };
       };
