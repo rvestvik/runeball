@@ -608,3 +608,12 @@ Verified: build ✓ · tsc ✓ · verify 46/46 ✓ · browser: watch(46) dips th
 ## 2026-12-13 · new-level · 47 Pane Relay (soft jump, hard smash, soft jump)
 Factory, stone. Two thorn-capped kickers (beams 2.0 and 2.2 m, gaps 6) with a glass pane (strength 13) 10 m past the first landing. Ease off for the first beam, accelerate hard enough to smash the pane (the readiness glow shows green at ~13.5 m/s), and the glass's speed bleed sets up the second capped jump. Failed nudges split between the first beam and the pane holding (stalled at x≈40), so both halves matter. Strength 14 also passed but with a tighter margin (50%).
 Verified: build ✓ · tsc ✓ · verify 47/47 ✓ · check 47: OK (learner 3/3, replays [99, 75, 46], hold→ fails x=25.5, casual 0/40) · margin 47: ±0.1 s 75% · clean line · gems 47: all reachable (3 on the line, 1 by probes) · browser: pane glowing green at 13.5 m/s; no console errors
+
+## 2026-12-13 · performance · abandoned: no hotspot left worth taking (profile notes)
+Profiled everything; nothing gave a measurable win, so no code change.
+- **Backgrounds** (browser, 1600×800, per frame): 49–100 µs for every theme (swamp 100, night 88, day 70).
+- **Full frames:** median 0.7–1.2 ms per frame (performance.now, 0.1 ms resolution) during each level's replay, with no outlier level. Re-rendering a frozen L3 frame costs 220 µs of CPU, and stubbing any single draw method saves under ~40 µs (noise level). The rest is GPU raster time, which CPU timing can't see.
+- **Bot (Node `--cpu-prof` of `check 47`):** planck dominates (velocity solver 9%, TOI/Distance/sweeps ~15% from continuous collision on the ball, setRotAngle 5%). Game code: `fixed` 4%, ball step 3%, `seesawThunks` 1.3%.
+- **Tried:** skipping `seesawThunks` (feedback only) when headless. `check 31/27/47` timings were unchanged within noise (19–20 s, ~23 s, ~3 s). Reverted.
+- **Next time:** a real gain needs GPU-side work (fewer large gradient fills, or caching static layers to offscreen canvases) or fewer planck TOI events, which would change physics.
+Verified: reverted · verify 47/47 ✓
