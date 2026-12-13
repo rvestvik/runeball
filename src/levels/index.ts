@@ -1069,4 +1069,37 @@ const level31: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31];
+// 32: mushroom distance jumps. A mushroom's launch height is fixed, but it keeps your run speed
+// (2.5 to 7 m/s) sideways, so how hard you arrive sets how far you fly. Short drops into the thorn pit;
+// long lands on the thorn-topped beam past the pad. Two mushrooms, two different run-up speeds.
+const level32: LevelDef = {
+  name: 'Toadstool Toss',
+  subtitle: 'Arrive just so',
+  theme: 'forest',
+  start: [2, 0.6],
+  star: [85.5, 0.6],
+  bounds: { x0: -12, x1: 93.5 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(23.1, 0).to(24.9, 0).to(25.1, -10).to(28.5, -10).to(28.7, 0).to(59.1, 0).to(60.9, 0).to(61.1, -10).to(63.5, -10).to(63.7, 0).to(120, 0).solid(-30, 'grass'),
+    beam(31, 34.5, 1.7, 2.2),
+    beam(65.5, 69, 1.7, 2.2),
+  ],
+  objects: [
+    { type: 'mushroom', x: 24, y: 0, power: 16 },
+    { type: 'spikes', x: 26.8, y: -10, width: 3.2 },
+    { type: 'spikes', x: 32.75, y: 2.2, width: 3.5 },
+    { type: 'mushroom', x: 60, y: 0, power: 13 },
+    { type: 'spikes', x: 62.3, y: -10, width: 2.2 },
+    { type: 'spikes', x: 67.25, y: 2.2, width: 3.5 },
+    { type: 'sign', x: 14, y: 0, text: 'not too hard…' },
+    { type: 'gem', x: 12, y: 0.6 },
+    { type: 'gem', x: 29.75, y: 0.6 },
+    { type: 'gem', x: 26.75, y: 4.43077 },
+    { type: 'gem', x: 64.5, y: 0.6 },
+    // off the line: up the slope behind the start
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32];

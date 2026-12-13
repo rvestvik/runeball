@@ -217,6 +217,13 @@
       "time": 11.62,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Toadstool Toss": {
+      "hash": "7d27746e",
+      "plan": "N8 L1 N2 L7 N6 R1 N9 R21 N11 R25 L2 N1 R3 L2 N5 L1 N4 L3 N1",
+      "time": 13.38,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }
