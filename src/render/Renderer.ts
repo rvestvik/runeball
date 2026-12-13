@@ -247,7 +247,7 @@ export class Renderer {
     const flowers: TerrainVis['flowers'] = [];
     let seed = idx * 1000;
     const st = t.style ?? 'grass';
-    if (st === 'grass' || st === 'ice') {
+    if (st === 'grass' || st === 'ice' || st === 'stone') {
       for (const run of runs) {
         for (let i = 0; i < run.length - 1; i++) {
           const [x0, y0] = run[i];
@@ -545,11 +545,43 @@ export class Renderer {
           ctx.lineTo(tf.x, tf.y - r * 0.3);
           ctx.fill();
         }
+      } else if (this.world?.level.theme === 'snow') {
+        // stone under a soft snow cap with a few lumps, so snowy levels don't show bare masonry tops
+        for (const run of t.runs) {
+          if (run[run.length - 1][0] < x0 || run[0][0] > x1) continue;
+          ctx.strokeStyle = OUTLINE;
+          ctx.lineWidth = 0.42;
+          this.polyline(run, 0, 0.04);
+          ctx.strokeStyle = '#f2f8fc';
+          ctx.lineWidth = 0.3;
+          this.polyline(run, 0, 0.06);
+          ctx.strokeStyle = 'rgba(160,190,215,0.6)';
+          ctx.lineWidth = 0.05;
+          this.polyline(run, 0, -0.07);
+        }
+        ctx.fillStyle = '#f2f8fc';
+        ctx.beginPath();
+        for (const tf of t.tufts) {
+          if (tf.x < x0 || tf.x > x1 || tf.c < 0.86) continue;
+          const r = 0.1 + tf.h * 0.5;
+          ctx.moveTo(tf.x + r, tf.y + 0.02);
+          ctx.arc(tf.x, tf.y + 0.02, r, 0, Math.PI, true);
+        }
+        ctx.fill();
       } else {
-        // stone cap
-        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-        ctx.lineWidth = 0.08;
-        for (const run of t.runs) this.polyline(run, 0, -0.06);
+        // dressed-stone coping: a lighter capstone strip along the top, with a highlight
+        for (const run of t.runs) {
+          if (run[run.length - 1][0] < x0 || run[0][0] > x1) continue;
+          ctx.strokeStyle = OUTLINE;
+          ctx.lineWidth = 0.36;
+          this.polyline(run, 0, 0.01);
+          ctx.strokeStyle = '#a3a8b0';
+          ctx.lineWidth = 0.22;
+          this.polyline(run, 0, 0.02);
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.lineWidth = 0.05;
+          this.polyline(run, 0, 0.08);
+        }
       }
     }
   }
