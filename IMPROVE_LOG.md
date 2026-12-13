@@ -501,3 +501,10 @@ Verified: build ✓ · tsc ✓ · verify 39/39 ✓ · browser: L39 just after la
 ## 2026-12-13 · bot · `margin all` ranks every level and flags knife-edges
 `margin all` printed 39 separate blocks, and spotting the weak levels meant sorting them by hand. It now ends with a summary: the six lowest ±0.1 s scores, then either the levels under 30% (knife-edges, rework candidates) or "no knife-edge levels" with the median. Single-level output is unchanged. First full survey (18.6 s): no knife-edges; lowest are 33 Belt Toss 36%, 25 Teeter Steps 38%, 17 Bog Run 39%, 3 Timber Woods 40%, 27 Rope Run 41%, 10 Bumper Bay 45%; median 58%.
 Verified: build ✓ · tsc ✓ · verify 39/39 ✓ · margin all summary checked against the per-level lines
+
+## 2026-12-13 · new-level · abandoned: 40 (bumper hammer, then a pendulum over mud)
+abandoned: neither design reached a fair OK.
+1. "Bumper Hammer": a bumper meant to fire you flat through a pane too strong to roll into. It can't work: bumpers kick straight away from their centre, so meeting one from the left always bats you back left (the trace showed vx +13.5 → −7.8). Noting it for future designs: a bumper only sends you right if you hit its right half.
+2. "Wallow Swing": a rock swinging over 6 m of mud, a thorn trench behind, and a capped kicker after. The beam height had no fair setting. At 1.9 m the margin was 0% (all nudges die on the beam); at 1.95–2.2 m hold→ clears the beam at full speed and gets past the swing after one respawn (respawn re-phases the pendulum, so retries beat the timing); at 1.95 m with a shorter run the margin was 13%. The swing gate alone fails hold→ only on the first life, which `check` rightly treats as not a real gate.
+Reverted src/levels/index.ts and solutions.json.
+Verified: verify 39/39 ✓ after the revert
