@@ -751,9 +751,9 @@ const level21: LevelDef = {
     { type: 'gem', x: 8.3, y: 6.3 },
     { type: 'gem', x: 17.1, y: 7.4 },
     { type: 'gem', x: 40, y: 6.6 },
-    // off the line: behind the start, and one pump too many (land off the mat to start over)
+    // off the line: behind the start, and high over the mat's right side: pump hard (long, full rocks)
     { type: 'gem', x: -5, y: 0.6 },
-    { type: 'gem', x: 8.6, y: 8.2 },
+    { type: 'gem', x: 10.4, y: 8.6 },
   ],
 };
 
