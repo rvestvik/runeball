@@ -1,0 +1,43 @@
+name: Build and deploy to Azure Static Web Apps - runeball
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: npm
+
+      - name: Install and build
+        # `npm run build` typechecks before vite build, so a type error fails
+        # the deploy rather than shipping.
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy
+        # skip_app_build: build above and hand the action the finished dist/,
+        # which carries staticwebapp.config.json copied out of public/.
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: dist
+          skip_app_build: true
