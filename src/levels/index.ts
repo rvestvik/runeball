@@ -843,4 +843,36 @@ const level24: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24];
+// 25: seesaw chain over a thorn pit. Each plank rests with its far end up: rush it and it's a ramp that
+// flings you over the next pillar into the thorns; roll on gently and it tips under you and sets you down.
+const level25: LevelDef = {
+  name: 'Teeter Steps',
+  subtitle: 'Ease on, let it tip',
+  theme: 'forest',
+  start: [2, 0.6],
+  star: [72.2, -0.43],
+  bounds: { x0: -14, x1: 80.2 },
+  killY: -16,
+  terrain: [
+    surf(-16, 6).curve(4, 0).to(16, 0).to(19.6, -1.03).to(19.8, -10).to(23.72, -10).to(23.82, -0.30).to(24.42, -0.30).to(24.52, -10).to(28.24, -10).to(28.34, -1.03).to(30.74, -1.03).to(30.84, -10).to(34.46, -10).to(34.56, -0.30).to(35.16, -0.30).to(35.26, -10).to(38.99, -10).to(39.09, -1.03).to(41.49, -1.03).to(41.59, -10).to(45.21, -10).to(45.31, -0.30).to(45.91, -0.30).to(46.01, -10).to(49.73, -10).to(49.83, -1.03).to(52.23, -1.03).to(82.23, -1.03).solid(-30, 'stone'),
+    block(28.04, 31.34, 0.3, 0.9),
+    block(38.79, 42.09, 0.3, 0.9),
+    block(49.53, 52.83, 0.3, 0.9),
+  ],
+  objects: [
+    { type: 'spikes', x: 36.01, y: -10, width: 32.03 },
+    { type: 'seesaw', x: 24.12, y: 0.3, length: 8, limit: 0.3 }, { type: 'seesaw', x: 34.86, y: 0.3, length: 8, limit: 0.3 }, { type: 'seesaw', x: 45.61, y: 0.3, length: 8, limit: 0.3 },
+    { type: 'spikes', x: 29.69, y: 0.9, width: 3.30 },
+    { type: 'spikes', x: 40.44, y: 0.9, width: 3.30 },
+    { type: 'spikes', x: 51.18, y: 0.9, width: 3.30 },
+    { type: 'sign', x: 8, y: 0, text: 'easy does it…' },
+    { type: 'gem', x: 12, y: 0.6 },
+    { type: 'gem', x: 29.49, y: -0.43 },
+    { type: 'gem', x: 50.98, y: -0.43 },
+    { type: 'gem', x: 40.24, y: -0.43 },
+    // off the line: up the slope behind the start
+    { type: 'gem', x: -12, y: 6 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25];
