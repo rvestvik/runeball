@@ -8,6 +8,8 @@ export class Input {
   private padPrev: boolean[] = [];
   onPause: () => void = () => {};
   onRestart: () => void = () => {};
+  /** menu keys from a gamepad (ArrowLeft/Right/Up/Down, Enter, Escape), on press only */
+  onPadKey: (key: string) => void = () => {};
 
   constructor() {
     window.addEventListener('keydown', (e) => {
@@ -84,14 +86,19 @@ export class Input {
       const edge = (i: number) => pressed[i] && !this.padPrev[i];
       if (edge(9)) this.onPause();
       if (edge(8) || edge(3)) this.onRestart();
-      if (edge(0)) {
-        const el = document.activeElement;
-        if (el instanceof HTMLButtonElement) el.click();
-        else {
-          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-          window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
-        }
-      }
+      if (edge(0)) this.onPadKey('Enter');
+      if (edge(1)) this.onPadKey('Escape');
+      // menu directions: d-pad (12–15) or the stick past half-tilt, as virtual buttons 100–103
+      const ay = pads.reduce((m, p) => (p && Math.abs(p.axes[1] ?? 0) > Math.abs(m) ? p.axes[1] : m), 0);
+      const ax0 = pads.reduce((m, p) => (p && Math.abs(p.axes[0] ?? 0) > Math.abs(m) ? p.axes[0] : m), 0);
+      pressed[100] = !!pressed[12] || ay < -0.5;
+      pressed[101] = !!pressed[13] || ay > 0.5;
+      pressed[102] = !!pressed[14] || ax0 < -0.5;
+      pressed[103] = !!pressed[15] || ax0 > 0.5;
+      if (edge(100)) this.onPadKey('ArrowUp');
+      if (edge(101)) this.onPadKey('ArrowDown');
+      if (edge(102)) this.onPadKey('ArrowLeft');
+      if (edge(103)) this.onPadKey('ArrowRight');
       this.padPrev = pressed;
       if (left !== this.pad.left || right !== this.pad.right) {
         this.pad.left = left;

@@ -313,7 +313,10 @@ function moveFocus(items: HTMLElement[], d: [number, number], wrap: boolean): bo
 }
 
 // level select: arrows move between cards, Enter / Space start the focused level, Escape goes back
-function levelGridKeys(e: KeyboardEvent) {
+/** a key press for the menus, from the keyboard or synthesised from a gamepad */
+type MenuKey = Pick<KeyboardEvent, 'key' | 'repeat' | 'preventDefault'>;
+
+function levelGridKeys(e: MenuKey) {
   const cards = [...$('level-grid').children] as HTMLElement[];
   if (e.key === 'Escape') {
     sfx.click();
@@ -329,7 +332,7 @@ function levelGridKeys(e: KeyboardEvent) {
 }
 
 // title / pause / win panels: arrows move between their buttons (held keys from play are ignored)
-function panelKeys(e: KeyboardEvent, id: 'title' | 'pause' | 'win') {
+function panelKeys(e: MenuKey, id: 'title' | 'pause' | 'win') {
   const d = DIRS[e.key];
   if (!d || e.repeat) return;
   const buttons = [...$(id).querySelectorAll<HTMLElement>('button')];
@@ -342,7 +345,7 @@ function panelKeys(e: KeyboardEvent, id: 'title' | 'pause' | 'win') {
 }
 
 // keyboard shortcut from menus
-window.addEventListener('keydown', (e) => {
+function menuKeys(e: MenuKey) {
   if (!$('levels').classList.contains('hidden')) {
     levelGridKeys(e);
     return;
@@ -360,7 +363,21 @@ window.addEventListener('keydown', (e) => {
   if (document.activeElement instanceof HTMLButtonElement) return;
   if (!$('title').classList.contains('hidden')) $('btn-play').click();
   else if (!$('win').classList.contains('hidden')) $('btn-next').click();
-});
+}
+window.addEventListener('keydown', menuKeys);
+// gamepad: d-pad/stick move focus in menus, A confirms, B backs out (or resumes from pause)
+input.onPadKey = (key) => {
+  if (game.mode === 'play') return; // in play the pad only rolls (and Start / Back / Y)
+  if (key === 'Enter' && document.activeElement instanceof HTMLButtonElement) {
+    document.activeElement.click();
+    return;
+  }
+  if (key === 'Escape' && !$('pause').classList.contains('hidden')) {
+    togglePause();
+    return;
+  }
+  menuKeys({ key, repeat: false, preventDefault() {} });
+};
 // unlock audio on first interaction
 window.addEventListener('pointerdown', () => sfx.unlock(), { once: true });
 window.addEventListener('keydown', () => sfx.unlock(), { once: true });
