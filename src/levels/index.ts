@@ -814,4 +814,33 @@ const level23: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23];
+// 24: pendulum + jump. A kicker throws you over a thorn pit and a heavy bell swings right through the
+// flight. Leave the lip as it swings away and you sail under it; leave as it swings back and it
+// swats you into the thorns. Hold back, watch the swing, then go.
+const level24: LevelDef = {
+  name: 'Bell Gap',
+  subtitle: 'Jump behind the swing',
+  theme: 'night',
+  start: [2, 0.6],
+  star: [89, 0.6],
+  bounds: { x0: -12, x1: 97 },
+  killY: -16,
+  terrain: [
+    surf(-18, 4).curve(-6, 0).to(28, 0).easeIn(32, 2).to(32.2, -10).to(41, -10).to(41.2, 0).to(60, 0).easeIn(64, 2).to(64.2, -10).to(73, -10).to(73.2, 0).to(111, 0).solid(-30, 'stone'),
+  ],
+  objects: [
+    { type: 'spikes', x: 36.6, y: -10, width: 8.4 },
+    { type: 'pendulum', x: 37, y: 12, length: 9, radius: 2, angle: 1.4 },
+    { type: 'spikes', x: 68.6, y: -10, width: 8.4 },
+    { type: 'pendulum', x: 69, y: 11, length: 7.5, radius: 2, angle: -1.3 },
+    { type: 'sign', x: 5, y: 0, text: 'watch the bell…' },
+    { type: 'gem', x: 20, y: 0.6 },
+    { type: 'gem', x: 37, y: 4.5 },
+    { type: 'gem', x: 47, y: 0.6 },
+    // off the line: up the slope behind the start, and over the bell's pivot
+    { type: 'gem', x: -10, y: 2.8 },
+    { type: 'gem', x: 81, y: 0.6 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24];
