@@ -280,6 +280,13 @@
       "time": 7.62,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Gale Toss": {
+      "hash": "1ebf9ba3",
+      "plan": "N9 L2 R7 L17 R18 N1 R7 N19 R23 N8 R15 N8",
+      "time": 15.92,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

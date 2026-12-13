@@ -1333,4 +1333,37 @@ const level40: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40];
+// 41: a mushroom distance jump in gusting wind. The launch height is fixed and your run speed (2.5 to
+// 7 m/s) sets how far you fly: full speed overshoots onto the thorn-topped beam past the pad, and a
+// headwind gust over the jump cuts you short into the pit. Arrive at a middling speed, in a lull. The
+// second mushroom is calm but weaker: a slower run-up again.
+const level41: LevelDef = {
+  name: 'Gale Toss',
+  subtitle: 'Toss it in a lull',
+  theme: 'swamp',
+  start: [2, 0.6],
+  star: [83.5, 0.6],
+  bounds: { x0: -12, x1: 91.5 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(23.1, 0).to(24.9, 0).to(25.1, -10).to(28.5, -10).to(28.7, 0).to(59.4, 0).to(59.6, -10).to(62, -10).to(62.2, 0).to(107.5, 0).solid(-30, 'grass'),
+    beam(31, 34.5, 1.7, 2.2),
+    beam(64, 67.5, 1.7, 2.2),
+  ],
+  objects: [
+    { type: 'mushroom', x: 24, y: 0, power: 16 },
+    { type: 'wind', x0: 24.5, x1: 34.5, y0: -10, y1: 14, force: -12, period: 5, on: 0.4, phase: 0.5 },
+    { type: 'spikes', x: 26.8, y: -10, width: 3.2 },
+    { type: 'spikes', x: 32.75, y: 2.2, width: 3.5 },
+    { type: 'mushroom', x: 58.5, y: 0, power: 13 },
+    { type: 'spikes', x: 60.8, y: -10, width: 2.2 },
+    { type: 'spikes', x: 65.75, y: 2.2, width: 3.5 },
+    { type: 'sign', x: 14, y: 0, text: 'wait for a lull' },
+    { type: 'gem', x: 12, y: 0.6 },
+    { type: 'gem', x: 29.75, y: 0.6 },
+    { type: 'gem', x: 63, y: 0.6 },
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41];
