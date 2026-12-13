@@ -294,6 +294,13 @@
       "time": 10.65,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Loop and Pane": {
+      "hash": "83843bb6",
+      "plan": "R19 L1 N1 R20 N10 R13",
+      "time": 6.38,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

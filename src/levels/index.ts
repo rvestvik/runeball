@@ -1391,4 +1391,32 @@ const level42: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42];
+// 43: a loop, a glass pane and a capped kicker. The loop eats speed and the pane just past its exit
+// needs plenty: hit the loop flat out. Then the kicker's thorn beam wants you slower: smash through, then
+// ease off before the lip.
+const level43: LevelDef = {
+  name: 'Loop and Pane',
+  subtitle: 'Flat out, then ease off',
+  theme: 'night',
+  start: [2, 4.6],
+  star: [70, -3.4],
+  bounds: { x0: -12, x1: 78 },
+  killY: -20,
+  terrain: [
+    surf(-14, 6).curve(0, 4).curve(18, -4).to(45, -4).easeIn(50, -2.8).to(50.2, -16).to(56, -16).to(56.2, -4).to(86, -4).solid(-30, 'stone'),
+    beam(50.5, 55.5, -0.8, -0.2),
+  ],
+  objects: [
+    { type: 'loop', x: 34, y: -4, r: 3.5 },
+    { type: 'glass', x: 40, y: -4, width: 0.7, height: 3.5, strength: 17.8 },
+    { type: 'spikes', x: 53, y: -16, width: 5.4 },
+    { type: 'spikes', x: 53, y: -0.8, width: 5, down: true },
+    { type: 'sign', x: 10, y: 1.8, text: 'flat out…' },
+    { type: 'gem', x: 8.7, y: 0.9 },
+    { type: 'gem', x: 34, y: 1.8 },
+    { type: 'gem', x: 62, y: -3.4 },
+    { type: 'gem', x: -10, y: 6.6 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43];
