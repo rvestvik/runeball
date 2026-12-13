@@ -263,6 +263,7 @@ body.playing #btn-mute {
   gap: 14px;
   max-width: min(760px, 94vw);
   max-height: 92vh;
+  max-height: 92dvh;
   overflow: auto;
 }
 .panel.small {
@@ -298,13 +299,37 @@ body.playing #btn-mute {
   grid-template-columns: repeat(3, minmax(150px, 1fr));
   gap: 14px;
 }
+/* level select: the title and Back button stay put and only the cards scroll, so on a phone you can
+   always see where you are and get out without scrolling back up or down */
+#levels .panel {
+  overflow: hidden;
+}
+#levels .grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* room for the cards' drop shadow, hover lift and focus ring inside the scroller */
+  padding: 6px 6px 10px;
+  margin: -6px -6px 0;
+  scroll-padding: 12px;
+}
+@media (max-height: 520px) {
+  #levels .panel {
+    padding: 12px 20px 14px;
+    gap: 8px;
+  }
+  #levels .panel h2 {
+    font-size: 24px;
+  }
+}
 @media (max-width: 560px) {
   .grid {
     grid-template-columns: repeat(2, minmax(130px, 1fr));
   }
 }
 /* wide screens: a wider panel and more columns, so the whole list fits without scrolling
-   (21 levels = 3 rows of 7) */
+   (24 levels = 4 rows of 7) */
 @media (min-width: 900px) {
   #levels .panel {
     max-width: min(1000px, 96vw);
