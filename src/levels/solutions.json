@@ -329,6 +329,13 @@
       "time": 5.28,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Sandstorm": {
+      "hash": "6ae54fe2",
+      "plan": "R9 N5 R8 N5 R2 N1",
+      "time": 5.82,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }
