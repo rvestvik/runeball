@@ -776,7 +776,7 @@ const level22: LevelDef = {
     { type: 'wind', x0: 8, x1: 40, y0: -1, y1: 7, force: 14, period: 6, on: 0.3, phase: 0.3 },
     { type: 'glass', x: 38, y: 0, width: 0.8, height: 3.5, strength: 24 },
     { type: 'spikes', x: 48.1, y: -10, width: 7.6 },
-    { type: 'sign', x: 5, y: 0, text: 'wait for the tailwind →' },
+    { type: 'sign', x: -0.5, y: 0, text: 'wait for the tailwind →' },
     { type: 'gem', x: 20, y: 0.6 },
     { type: 'gem', x: 33, y: 0.6 },
     { type: 'gem', x: 47, y: 0.2 },

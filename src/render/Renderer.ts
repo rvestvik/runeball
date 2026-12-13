@@ -841,7 +841,19 @@ export class Renderer {
     g.addColorStop(0, `rgba(220,240,255,${0.04 + 0.12 * lv})`);
     g.addColorStop(1, `rgba(220,240,255,${0.02 + 0.04 * lv})`);
     ctx.fillStyle = g;
-    ctx.fillRect(e.x0, e.y0, w, h);
+    // drawn in horizontal bands that fade out toward the top and bottom, so the zone reads as a
+    // current of air rather than a pale box with hard edges (ground-level edges stay hidden anyway)
+    const fade = Math.min(1.5, h / 3);
+    const bands = 6;
+    const bh = fade / bands;
+    ctx.globalAlpha = 1;
+    ctx.fillRect(e.x0, e.y0 + fade, w, h - fade * 2);
+    for (let b = 0; b < bands; b++) {
+      ctx.globalAlpha = (b + 0.5) / bands;
+      ctx.fillRect(e.x0, e.y0 + b * bh, w, bh + 0.01);
+      ctx.fillRect(e.x0, e.y1 - (b + 1) * bh - 0.01, w, bh + 0.01);
+    }
+    ctx.globalAlpha = 1;
     // streaks: fixed lanes, drifting at a speed that follows the gust (time-based, visual only)
     const n = Math.max(6, Math.round((w * h) / 9));
     const speed = 6 + Math.abs(e.force) * 0.6;
