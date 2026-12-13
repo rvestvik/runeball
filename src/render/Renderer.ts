@@ -1271,6 +1271,16 @@ export class Renderer {
     const w = e.width;
     const h = e.height;
     ctx.save();
+    // tall thin panes read as a stray line, especially at night: give them a soft halo behind
+    const tall = h > w * 4;
+    if (tall) {
+      const g = ctx.createLinearGradient(x0 - 0.7, 0, x0 + w + 0.7, 0);
+      g.addColorStop(0, 'rgba(150,215,245,0)');
+      g.addColorStop(0.5, `rgba(170,225,255,${0.28 + 0.3 * e.hit})`);
+      g.addColorStop(1, 'rgba(150,215,245,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x0 - 0.7, e.y, w + 1.4, h);
+    }
     ctx.fillStyle = `rgba(150,215,245,${0.62 + 0.35 * e.hit})`;
     ctx.fillRect(x0, e.y, w, h);
     ctx.strokeStyle = OUTLINE;
@@ -1279,6 +1289,17 @@ export class Renderer {
     ctx.strokeStyle = 'rgba(255,255,255,0.9)';
     ctx.lineWidth = 0.05;
     ctx.strokeRect(x0 + 0.06, e.y + 0.06, w - 0.12, h - 0.12);
+    if (tall) {
+      // a metal footing and cap so it stands as a pane, not a line
+      ctx.fillStyle = '#7d8a96';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.07;
+      ctx.beginPath();
+      ctx.rect(x0 - 0.22, e.y, w + 0.44, 0.32);
+      ctx.rect(x0 - 0.12, e.y + h - 0.2, w + 0.24, 0.2);
+      ctx.fill();
+      ctx.stroke();
+    }
     // glints: short diagonal streaks clipped to the pane
     ctx.beginPath();
     ctx.rect(x0, e.y, w, h);
