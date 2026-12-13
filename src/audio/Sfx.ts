@@ -193,6 +193,26 @@ export class Sfx {
     this.tone(f * 2, f * 2, 0.35, 'sine', 0.07, 0.01);
     this.tone(f * 1.5, f * 1.5, 0.4, 'triangle', 0.08, 0.08);
   }
+  /** bronze bell struck: inharmonic partials (hum, prime, minor-third tierce, quint, nominal) ringing out long */
+  bell(speed: number) {
+    const v = 0.35 + 0.65 * Math.min(1, speed / 16);
+    const f = 392;
+    this.noise(0.03, 0.12 * v, 2800);
+    [
+      [0.5, 2.2, 0.09],
+      [1, 1.6, 0.14],
+      [1.2, 1.2, 0.07],
+      [1.5, 1.0, 0.05],
+      [2, 0.9, 0.08],
+      [2.76, 0.5, 0.03],
+    ].forEach(([m, dur, vol]) => this.tone(f * m, f * m * 0.998, dur, 'sine', vol * v));
+  }
+  /** boulder knocked: a dull stony clunk */
+  knock(speed: number) {
+    const v = 0.4 + 0.6 * Math.min(1, speed / 16);
+    this.noise(0.09, 0.28 * v, 700);
+    this.tone(150, 70, 0.16, 'sine', 0.2 * v);
+  }
   checkpoint() {
     [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.15, 'square', 0.06, i * 0.07));
   }

@@ -345,6 +345,19 @@ export class Game {
           this.cam.shake = Math.max(this.cam.shake, 0.25);
           break;
         }
+        case 'pendulum': {
+          const e = ev.ent;
+          if (e.look === 'bell') {
+            this.sfx.bell(ev.speed);
+            this.particles.ring(ev.x, ev.y, '#ffe08a');
+            this.particles.sparkle(ev.x, ev.y, 4 + Math.round(e.hitK * 8), '#ffd76a', 4);
+          } else {
+            this.sfx.knock(ev.speed);
+            this.particles.debris(ev.x, ev.y, 3 + Math.round(e.hitK * 5), 0.6, ['#9aa3ad', '#6f7882']);
+          }
+          this.cam.shake = Math.max(this.cam.shake, 0.08 + 0.17 * e.hitK);
+          break;
+        }
         case 'glassTap':
           this.sfx.glassTap(ev.k);
           this.particles.sparkle(ev.ent.cx, ev.ent.cy, 3 + Math.round(ev.k * 6), '#e8f8ff', 2);

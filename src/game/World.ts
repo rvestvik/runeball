@@ -21,7 +21,7 @@ export type Ent =
   | { kind: 'gem'; x: number; y: number; taken: boolean; body: pl.Body; hue: number }
   | { kind: 'checkpoint'; x: number; y: number; active: boolean; wave: number }
   | { kind: 'bridge'; planks: pl.Body[]; plankW: number; x0: number; x1: number; y: number }
-  | { kind: 'pendulum'; body: pl.Body; anchor: P; length: number; radius: number; look: 'rock' | 'bell' }
+  | { kind: 'pendulum'; body: pl.Body; anchor: P; length: number; radius: number; look: 'rock' | 'bell'; hitAt: number; hitK: number }
   | { kind: 'sign'; x: number; y: number; text: string }
   | {
       kind: 'trampoline'; x: number; y: number; width: number; power: number; squish: number;
@@ -48,7 +48,7 @@ export type FxTag =
   | { kind: 'trampoline'; ent: Extract<Ent, { kind: 'trampoline' }> }
   | { kind: 'loop'; ent: Extract<Ent, { kind: 'loop' }>; part: LoopPart }
   | { kind: 'ball' }
-  | { kind: 'solid' }
+  | { kind: 'solid'; pend?: Extract<Ent, { kind: 'pendulum' }> }
   | { kind: 'gem'; ent: Extract<Ent, { kind: 'gem' }> }
   | { kind: 'star' }
   | { kind: 'hazard'; water?: boolean }
@@ -66,7 +66,8 @@ export type WorldEvent =
   | { type: 'bumper'; ent: Extract<Ent, { kind: 'bumper' }> }
   | { type: 'glass'; ent: Extract<Ent, { kind: 'glass' }>; vx: number; vy: number; nx: number; ny: number }
   | { type: 'glassTap'; ent: Extract<Ent, { kind: 'glass' }>; k: number }
-  | { type: 'trampoline'; ent: Extract<Ent, { kind: 'trampoline' }>; vx: number; vy: number };
+  | { type: 'trampoline'; ent: Extract<Ent, { kind: 'trampoline' }>; vx: number; vy: number }
+  | { type: 'pendulum'; ent: Extract<Ent, { kind: 'pendulum' }>; speed: number; x: number; y: number };
 
 interface Interp {
   body: pl.Body;
@@ -302,17 +303,18 @@ export class GameWorld {
       case 'pendulum': {
         const r = o.radius ?? 0.9;
         const body = pw.createBody({ type: 'dynamic', position: pl.Vec2(o.x, o.y), angularDamping: 0 });
+        const ent = { kind: 'pendulum' as const, body, anchor: [o.x, o.y] as P, length: o.length, radius: r, look: o.look ?? 'rock', hitAt: -9, hitK: 0 };
         body.createFixture({
           shape: pl.Circle(pl.Vec2(0, -o.length), r),
           density: 3,
           friction: 0.5,
           restitution: 0.2,
-          userData: { kind: 'solid' } satisfies FxTag,
+          userData: { kind: 'solid', pend: ent } satisfies FxTag,
         });
         pw.createJoint(pl.RevoluteJoint({}, this.ground, body, pl.Vec2(o.x, o.y)));
         body.setAngle(o.angle ?? 1);
         this.track(body);
-        this.ents.push({ kind: 'pendulum', body, anchor: [o.x, o.y], length: o.length, radius: r, look: o.look ?? 'rock' });
+        this.ents.push(ent);
         break;
       }
       case 'bumper': {
@@ -424,6 +426,20 @@ export class GameWorld {
       case 'trampoline': {
         const v = this.ball.getLinearVelocity();
         this.events.push({ type: 'trampoline', ent: other.ent, vx: v.x, vy: v.y });
+        break;
+      }
+      case 'solid': {
+        // feedback only: how hard ball and pendulum bob met (relative speed), with a short re-trigger guard
+        const e = other.pend;
+        if (!e || this.time - e.hitAt < 0.12) break;
+        const p = this.ball.getPosition();
+        const vb = this.ball.getLinearVelocity();
+        const vp = e.body.getLinearVelocityFromWorldPoint(p);
+        const speed = Math.hypot(vb.x - vp.x, vb.y - vp.y);
+        if (speed < 2.5) break;
+        e.hitAt = this.time;
+        e.hitK = Math.min(1, speed / 16);
+        this.events.push({ type: 'pendulum', ent: e, speed, x: p.x, y: p.y });
         break;
       }
     }

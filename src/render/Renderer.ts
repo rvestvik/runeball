@@ -339,7 +339,7 @@ export class Renderer {
           this.drawBridge(e, alpha);
           break;
         case 'pendulum':
-          this.drawPendulum(e, alpha);
+          this.drawPendulum(e, alpha, world.time);
           break;
         case 'trampoline':
           this.drawTrampoline(e);
@@ -1593,7 +1593,7 @@ export class Renderer {
     ctx.stroke();
   }
 
-  private drawPendulum(e: Extract<Ent, { kind: 'pendulum' }>, alpha: number) {
+  private drawPendulum(e: Extract<Ent, { kind: 'pendulum' }>, alpha: number, simTime: number) {
     const ctx = this.ctx;
     const { a } = this.bodyXf(e.body, alpha);
     const [ax, ay] = e.anchor;
@@ -1603,6 +1603,9 @@ export class Renderer {
     ctx.translate(0, -e.length);
     const r = e.radius;
     if (e.look === 'bell') {
+      // a struck bell shivers for a moment
+      const since = simTime - e.hitAt;
+      if (since >= 0 && since < 1) ctx.rotate(Math.sin(since * 55) * Math.exp(-since * 5) * 0.07 * e.hitK);
       this.drawBell(r, a);
       ctx.restore();
       return;
