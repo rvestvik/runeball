@@ -182,6 +182,13 @@
       "time": 12.18,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Rope Run": {
+      "hash": "28a35629",
+      "plan": "R34 N6 R30 N12 R17 N15 R3 N8 R28",
+      "time": 15.28,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

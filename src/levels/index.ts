@@ -902,4 +902,38 @@ const level26: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26];
+// 27: rope bridge + kicker under a thorn beam. The hill hands you too much speed: race across the bridge
+// and the kicker flings you up into the hanging thorns; brake on the bridge to a speed that clears the
+// gap but stays under the beam.
+const level27: LevelDef = {
+  name: 'Rope Run',
+  subtitle: 'Brake on the bridge',
+  theme: 'forest',
+  start: [-10, 7.6],
+  star: [98, -5],
+  bounds: { x0: -16, x1: 106 },
+  killY: -16,
+  terrain: [
+    surf(-14, 8).to(-6, 6).curve(16, 0).to(24, 0).to(24.2, -12).to(35.8, -12).to(36, 0).curve(48, -5).easeIn(53, -3.4).to(53.2, -12).to(58, -12).to(58.2, -5).easeOut(64, -5.6).to(73, -5.6).easeIn(78, -4).to(78.2, -12).to(82, -12).to(82.2, -5.6).to(122, -5.6).solid(-30, 'grass'),
+    beam(55, 60, -2, -1.4),
+    beam(80, 85, -2.9, -2.3),
+  ],
+  objects: [
+    { type: 'bridge', x0: 24, x1: 36, y: 0, planks: 12 },
+    { type: 'spikes', x: 30, y: -12, width: 11.2 },
+    { type: 'spikes', x: 55.5, y: -12, width: 4.4 },
+    { type: 'spikes', x: 57.5, y: -1.4, width: 5 },
+    { type: 'spikes', x: 80, y: -12, width: 3.4 },
+    { type: 'spikes', x: 82.5, y: -2.3, width: 5 },
+    { type: 'sign', x: 18, y: 0, text: 'push across, then brake' },
+    { type: 'gem', x: 30, y: 0.2 },
+    { type: 'gem', x: 55.5, y: -3.2 },
+    { type: 'gem', x: 68, y: -5 },
+    { type: 'gem', x: 88, y: -5 },
+    // off the line: up the hill behind the start (roll left)
+    { type: 'gem', x: -13, y: 8.6 },
+    { type: 'gem', x: 6, y: 3.2 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27];
