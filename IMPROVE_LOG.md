@@ -427,3 +427,7 @@ Verified: build ✓ · tsc ✓ · verify 32/32 ✓ · browser: L20 replay's larg
 ## 2026-12-13 · visuals · Mushrooms show their strength
 Mushrooms in use range from power 13 to 21 but all looked the same, and L32 now asks for different run-ups at power 16 and 13. The cap colour now runs from golden (13) through the classic red (around 16–17) to crimson (21), and the stem carries 1–3 upward chevrons by tier (under 15, under 19, 19 and up). Drawing only; the collision shape is unchanged.
 Verified: build ✓ · tsc ✓ · verify 32/32 ✓ · browser: L32 power-13 golden, L23 power-20 crimson with three chevrons (zoomed); no console errors
+
+## 2026-12-13 · new-level · 33 Belt Toss (conveyors + mushroom distance jumps)
+Factory, stone. Builds on L32's mushroom distance gates (pit too short, thorn-topped beam too long) but sets each run-up on a conveyor. The first belt runs against you (−8), so you push to arrive with enough; the second runs with you (+10), so even a stopped ball is delivered fast and you hold back. The powers differ (16 golden-red, then 13 golden). The bot's line also uses the mushroom's held-direction rule, deliberately tossing itself back once at the first mushroom to set up the approach. The terrain was switched from grass to stone to suit the factory; the plan still wins (rehash) and check was re-run.
+Verified: build ✓ · tsc ✓ · verify 33/33 ✓ · check 33: OK (learner 3/3, replays [109, 61, 46], hold→ fails x=32.6, casual 0/40) · margin 33: ±0.1 s 36% · gems 33: all reachable · browser: belts, signs and mushrooms read clearly; no console errors

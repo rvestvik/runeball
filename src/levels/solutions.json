@@ -224,6 +224,13 @@
       "time": 13.38,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Belt Toss": {
+      "hash": "32ebb836",
+      "plan": "R23 L5 R12 L3 R2 L1 R1 N22 R28 N2 R2 N17 R18 N1",
+      "time": 14.37,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }
