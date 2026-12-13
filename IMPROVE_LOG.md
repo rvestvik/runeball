@@ -267,3 +267,7 @@ Verified: build ✓ · tsc ✓ · verify 23/23 ✓ · check 23: OK (learner 3/3,
 ## 2026-12-13 · visuals · Windsocks step clear of launchers; L19/L23 signs make room
 First browser look at L23 Spore Drift: the windsock, always planted 1.2 m upwind of its wind zone, stood right on the mushroom and against the sign. On L19 it stood on the trampoline mat. The renderer now picks each windsock spot once per level: it starts 1.2 m upwind and steps left past any mushroom (±1.4 m), trampoline or boost (half width + 0.8 m) until clear. The L23 and L19 signs moved left (5 → 2.5 and 2.5 → −2.5) so the sock has room. Signs don't affect play, so both saved plans were re-stamped with `rehash` after it confirmed they still win.
 Verified: build ✓ · tsc ✓ · verify 23/23 ✓ · rehash 19/23 ✓ (plans still win, 11.4 s / 21.4 s) · browser: L23 sock between sign and mushroom, L19 sock left of the mat; no console errors
+
+## 2026-12-13 · effects · Mushrooms burst into spores
+A mushroom launch used the generic pink sparkle shared with other pickups. Now it bursts into spores (`Particles.spores`): a ring of soft pink and cream puffs shooting sideways from the cap and settling, plus golden and pink specks that drift upward for 1–1.8 s. The launch reads as the mushroom exhaling, and it fits the new forest level Spore Drift. Visual only, disabled in headless runs like all particles.
+Verified: build ✓ · tsc ✓ · verify 23/23 ✓ · browser: L23 first launch shows the pink puff ring at the cap, with spores still drifting 0.5 s later; no console errors

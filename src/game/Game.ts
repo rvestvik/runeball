@@ -286,7 +286,7 @@ export class Game {
             this.ctrl.squash = -0.3;
             this.ctrl.squashAngle = Math.PI / 2;
             this.sfx.boing();
-            this.particles.sparkle(ev.ent.x, ev.ent.y + 1, 8, '#ffd6dc', 3);
+            this.particles.spores(ev.ent.x, ev.ent.y + 1, 14);
           }
           break;
         }

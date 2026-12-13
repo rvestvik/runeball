@@ -38,6 +38,22 @@ export class Particles {
     }
   }
 
+  /** mushroom launch: a ring of soft puffs bursting sideways from the cap, then pale spores drifting up */
+  spores(x: number, y: number, n: number) {
+    if (!this.enabled) return;
+    for (let i = 0; i < n; i++) {
+      const side = i % 2 ? 1 : -1;
+      const a = Math.PI * (0.02 + 0.22 * Math.random());
+      const s = 3 + Math.random() * 4;
+      const life = 0.45 + Math.random() * 0.35;
+      this.add({ kind: 'dust', x: x + side * (0.3 + Math.random() * 0.4), y: y + Math.random() * 0.2, vx: side * Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, size: 0.24 + Math.random() * 0.22, color: i % 3 ? '#f6b3c0' : '#fff1de', g: -2 });
+    }
+    for (let i = 0; i < Math.ceil(n * 0.75); i++) {
+      const life = 1 + Math.random() * 0.8;
+      this.add({ kind: 'dust', x: x + (Math.random() - 0.5) * 1.6, y: y + 0.2 + Math.random() * 0.4, vx: (Math.random() - 0.5) * 1.5, vy: 1.5 + Math.random() * 2.5, life, max: life, size: 0.08 + Math.random() * 0.06, color: i % 2 ? '#ffe27a' : '#ffc2d1', g: 1.2 });
+    }
+  }
+
   /** small chips kicked up from the ground that arc and fall: grass flecks, grit, ice shards */
   debris(x: number, y: number, n: number, spread: number, colors: readonly string[]) {
     if (!this.enabled) return;
