@@ -403,3 +403,11 @@ Verified: build ✓ · tsc ✓ · verify 31/31 ✓ · check 31: OK (learner 3/3,
 Gem checks were manual (trace the saved line, trace "roll left", guess the rest). The new command runs the saved line and records each gem's `taken` flag through onStep. For the gems it misses, it tries probes in order: hold→, roll back left for 20/40/70/110 chunks then right, then the 40 casual plans. It stops as soon as every gem is accounted for, and prints which probe found each off-line gem; gems nothing reaches are flagged "check it by hand". All 31 levels take about 3 s.
 First run flags 8 gems for a future rework: L7 Thorn Gorge (4, 7), (127, 6) and (160, 5.6); L8 (228, −20.2); L9 (38.5, 13); L19 (25, 11.4); L21 (8.6, 8.2); L26 (44, 0.6), the Freight Lift floor gem that an earlier entry claimed a slow exit reaches, which was never tested. Probes are naive, so some may still be reachable by skilled routes.
 Verified: build ✓ · tsc ✓ · verify 31/31 ✓ · gems all runs clean (output above)
+
+## 2026-12-13 · polish · Fix unreachable gems flagged by `gems all`
+A gem is picked up when the ball's centre comes within 0.95 m (0.5 ball + 0.45 gem). Fixes:
+- L7 Thorn Gorge: (4, 7) was buried about 1.9 m inside the left slope (surface y 8.9), so it moved to (4, 9.7). (127, 6) was 1.5 m over a ball riding the mover and moved to (127, 5.3). (160, 5.6) was 1.1 m over a rolling ball and moved to (160, 5.1).
+- L8 Gale Cliffs: (228, −20.2) was past the star (x 222) and moved to (214, −20.3).
+- L9 Glacier Ferry: (38.5, 13) floated 2.5 m over a flat ramp top with no launch and moved to (38.5, 11.3).
+Kept: the L26 floor gem (44, 0.6) is a real skill gem. The saved plan with braking on the ledge (`N1 L6 R4 N1 R7 L14 N10 R18 N2 L7 N10 L2 R21 L12 N30`) takes it and still wins. The L19 jet-stream gem and the L21 extra-pump gem are deliberate pump-skill gems, still unproven (the probes don't pump).
+Verified: build ✓ · verify 31/31 ✓ · rehash 7, 8, 9 (plans still win) · gems all: 3 remaining flags, all explained above

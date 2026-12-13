@@ -44,21 +44,21 @@
       "verdict": "OK"
     },
     "Thorn Gorge": {
-      "hash": "a6f9078b",
+      "hash": "bfee32c3",
       "plan": "R27 N9 R34 N17 R64 N18 R5 L12 R4 L6 R14 N13 R17 N10 R1 N7 L5 N3 R5 N6 R14 N2 R46 N1 R16 L1 R34 L7",
       "time": 45.75,
       "deaths": 5,
       "verdict": "OK"
     },
     "Gale Cliffs": {
-      "hash": "98c1aeb0",
+      "hash": "c94d2aa0",
       "plan": "N11 L16 R26 N15 R21 N10 R15 N4 R9 N4",
       "time": 13.1,
       "deaths": 0,
       "verdict": "OK"
     },
     "Glacier Ferry": {
-      "hash": "7455df08",
+      "hash": "b4e492d7",
       "plan": "R13 N10 R17 N5 R11 N3 R2 N1 R50 N1",
       "time": 15.07,
       "deaths": 0,
