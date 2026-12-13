@@ -289,7 +289,7 @@
       "verdict": "OK"
     },
     "Glass Ceiling": {
-      "hash": "479acbd7",
+      "hash": "d31b2ebe",
       "plan": "R4 N2 R8 N6 R9 N17 R14 N6 R14 N6 R14 N6 R1",
       "time": 10.65,
       "deaths": 0,

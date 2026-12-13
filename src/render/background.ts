@@ -4,7 +4,7 @@ export interface Theme {
   sky: [string, string, string];
   sun: string;
   sunPos: [number, number]; // fraction of screen
-  layers: { color: string; tree: string; trunk: string; f: number; base: number; amp: number; freq: number; trees: 'round' | 'pine' | 'factory' | 'willow' | 'reeds' | 'none'; spacing: number; scale: number }[];
+  layers: { color: string; tree: string; trunk: string; f: number; base: number; amp: number; freq: number; trees: 'round' | 'pine' | 'factory' | 'willow' | 'reeds' | 'cactus' | 'none'; spacing: number; scale: number }[];
   haze: string;
   cloud: string;
   /** night themes: a moon instead of the sun, a starfield, and a tint laid over the world */
@@ -105,6 +105,19 @@ export const THEMES: Record<LevelDef['theme'], Theme> = {
       { color: '#8fa78a', tree: '#839c80', trunk: '#839c80', f: 0.12, base: 0.6, amp: 1.2, freq: 0.06, trees: 'willow', spacing: 7, scale: 0.75 },
       { color: '#6d8a64', tree: '#5f7c58', trunk: '#4f6648', f: 0.28, base: 0.72, amp: 0.9, freq: 0.1, trees: 'willow', spacing: 9, scale: 1.05 },
       { color: '#4c6845', tree: '#3d5838', trunk: '#8a5a33', f: 0.5, base: 0.75, amp: 0.6, freq: 0.14, trees: 'reeds', spacing: 1.8, scale: 1.25 },
+    ],
+  },
+  // dry and warm: a bleached sky, banded mesas far off, then dunes dotted with saguaros
+  desert: {
+    sky: ['#4f9fd8', '#a9d6ec', '#fbe8c4'],
+    sun: '#fff6cf',
+    sunPos: [0.8, 0.13],
+    haze: 'rgba(251,232,196,0.38)',
+    cloud: '#fffaf0',
+    layers: [
+      { color: '#d9a07a', tree: '#d9a07a', trunk: '#d9a07a', f: 0.1, base: 0.6, amp: 4, freq: 0.035, trees: 'none', spacing: 9, scale: 0.7 },
+      { color: '#e4b47c', tree: '#8fa86a', trunk: '#8fa86a', f: 0.26, base: 0.72, amp: 1.6, freq: 0.08, trees: 'cactus', spacing: 8, scale: 0.75 },
+      { color: '#e9c48a', tree: '#5f8f4a', trunk: '#4c7a3c', f: 0.5, base: 0.82, amp: 1.1, freq: 0.12, trees: 'cactus', spacing: 10, scale: 1.1 },
     ],
   },
   sunset: {
@@ -213,6 +226,7 @@ export function drawBackground(
         else if (L.trees === 'factory') factory(ctx, px, py, s, L.tree, L.trunk, k * 7 + li * 131, time);
         else if (L.trees === 'willow') willow(ctx, px, py, s, L.tree, L.trunk, k * 5 + li * 37, time);
         else if (L.trees === 'reeds') reeds(ctx, px, py, s, L.tree, L.trunk, k * 3 + li * 17, time);
+        else if (L.trees === 'cactus') cactus(ctx, px, py, s, L.tree, k * 11 + li * 29);
         else pineTree(ctx, px, py, s, L.tree);
       }
     }
@@ -529,6 +543,28 @@ function roundTree(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
   ctx.fillStyle = 'rgba(255,255,255,0.12)';
   ctx.beginPath();
   ctx.arc(x - s * 0.25, y - s * 2.35, s * 0.45, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** saguaro: a tall rounded trunk with one or two upturned arms, all one path */
+function cactus(ctx: CanvasRenderingContext2D, x: number, base: number, s: number, col: string, seed: number) {
+  const h = s * (1.8 + hash(seed) * 1.1);
+  const tw = s * 0.32;
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.roundRect(x - tw / 2, base - h, tw, h + 2, tw / 2);
+  const arms = hash(seed + 1.7) < 0.35 ? 1 : 2;
+  for (let a = 0; a < arms; a++) {
+    const side = a === 0 ? (hash(seed + 3.1) < 0.5 ? -1 : 1) : -(hash(seed + 3.1) < 0.5 ? -1 : 1);
+    const ay = base - h * (0.38 + hash(seed + a * 5.3) * 0.22);
+    const reach = s * (0.42 + hash(seed + a * 2.9) * 0.18);
+    const up = h * (0.22 + hash(seed + a * 4.1) * 0.18);
+    const aw = tw * 0.8;
+    // elbow out from the trunk, then up
+    const ex = x + side * reach;
+    ctx.rect(Math.min(x, ex), ay - aw / 2, Math.abs(ex - x), aw);
+    ctx.roundRect(ex - aw / 2, ay - up, aw, up + aw / 2, aw / 2);
+  }
   ctx.fill();
 }
 

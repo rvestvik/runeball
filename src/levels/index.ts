@@ -1372,7 +1372,7 @@ const level41: LevelDef = {
 const level42: LevelDef = {
   name: 'Glass Ceiling',
   subtitle: 'Bounce through it',
-  theme: 'day',
+  theme: 'desert',
   start: [2, 0.6],
   star: [42.5, 8.6],
   bounds: { x0: -12, x1: 52.5 },

@@ -437,6 +437,9 @@ body.playing #btn-mute {
 .lvl.t-sky {
   background: linear-gradient(#4f8ff7, #f4f9ff 60%, #a8d8a0 60%, #74c266);
 }
+.lvl.t-desert {
+  background: linear-gradient(#4f9fd8, #fbe8c4 58%, #e4b47c 58%, #d99a62);
+}
 .lvl.t-sunset {
   background: linear-gradient(#5b4fb8, #ff8f6b 45%, #ffd38a 60%, #9a6496 60%, #6b4777);
 }
