@@ -1195,4 +1195,33 @@ const level35: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35];
+// 36: a long ferry over thorns, then a thorn-capped kicker. Board the platform and brake: it carries you
+// 16 m across the pit (roll on and you drop off its far end). Step off at the far side and build just
+// enough speed from a standstill to clear the kicker's gap without rising into the hanging thorns.
+const level36: LevelDef = {
+  name: 'Long Ferry',
+  subtitle: 'Ride still, then go',
+  theme: 'snow',
+  start: [2, 0.6],
+  star: [71.7, 0.6],
+  bounds: { x0: -12, x1: 79.7 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(20, 0).to(20.2, -10).to(40.2, -10).to(40.4, 0).to(45.2, 0).easeIn(50.2, 1.4).to(50.4, -12).to(55.7, -12).to(55.9, 0).to(95.7, 0).solid(-30, 'stone'),
+    beam(50.7, 55.7, 3.6, 4.2),
+  ],
+  objects: [
+    { type: 'mover', from: [22.2, -0.25], to: [38.2, -0.25], width: 4, period: 8, phase: 0, dwell: 0.8 },
+    { type: 'spikes', x: 30.2, y: -10, width: 19.6 },
+    { type: 'spikes', x: 52.95, y: -12, width: 4.9 },
+    { type: 'spikes', x: 53.2, y: 3.6, width: 5, down: true },
+    { type: 'sign', x: 14, y: 0, text: 'ride it still' },
+    { type: 'gem', x: 10, y: 0.6 },
+    { type: 'gem', x: 30.1, y: 1.4 },
+    { type: 'gem', x: 61.7, y: 0.6 },
+    // off the line: up the slope behind the start
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36];

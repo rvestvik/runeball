@@ -245,6 +245,13 @@
       "time": 9.23,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Long Ferry": {
+      "hash": "9e716ecf",
+      "plan": "R1 N7 R12 L8 N3 L3 N2 R9 N21 R1 L1 R12 N2 L1 N8",
+      "time": 9.08,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }
