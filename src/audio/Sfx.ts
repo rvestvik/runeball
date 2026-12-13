@@ -220,6 +220,15 @@ export class Sfx {
     this.tone(95, 70, 0.12, 'sine', 0.2 * v);
     this.noise(0.05, 0.14 * v, 900);
   }
+  /** freight lift arriving at a stop: a metallic clank with a latch tick; `up` arrivals ring a touch higher */
+  clunk(up: boolean, near: number) {
+    const v = 0.35 + 0.65 * near;
+    const f = up ? 180 : 140;
+    this.tone(f, f * 0.7, 0.18, 'square', 0.07 * v);
+    this.tone(f * 3.1, f * 2.9, 0.22, 'triangle', 0.05 * v, 0.01);
+    this.noise(0.06, 0.18 * v, 1500);
+    this.tone(1900, 1700, 0.04, 'square', 0.03 * v, 0.09);
+  }
   checkpoint() {
     [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.15, 'square', 0.06, i * 0.07));
   }

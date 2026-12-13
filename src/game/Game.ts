@@ -90,6 +90,8 @@ export class Game {
   private bumperCd = 0;
   /** feedback only: each seesaw's angular speed last step, to spot it slamming into its stop */
   private seesawSpin = new Map<object, number>();
+  /** feedback only: each lift's vertical speed last step, to clunk when it arrives at a stop */
+  private liftSpeed = new Map<object, number>();
   private boostCd = 0;
 
   /** pass canvas = null for a headless game: no rendering, no animation loop; drive it with step() */
@@ -117,7 +119,24 @@ export class Game {
   /** a seesaw that stops dead (it hit its limit) thunks and kicks dust off the end that went down.
    *  Reads the bodies only, so the simulation is untouched. */
   private seesawThunks(w: GameWorld) {
+    const bp = w.ball.getPosition();
     for (const e of w.ents) {
+      // lifts (vertical movers) clunk on arrival at either stop, if the ball is near enough to hear
+      if (e.kind === 'mover' && Math.abs(e.from[0] - e.to[0]) < 0.01) {
+        const vy = e.body.getLinearVelocity().y;
+        const prev = this.liftSpeed.get(e) ?? 0;
+        this.liftSpeed.set(e, vy);
+        if (Math.abs(prev) > 0.15 && Math.abs(vy) < 0.02) {
+          const p = e.body.getPosition();
+          const near = Math.hypot(bp.x - p.x, bp.y - p.y);
+          if (near < 22) {
+            this.sfx.clunk(prev > 0, 1 - near / 22);
+            for (const sx of [-1, 1]) this.particles.dust(p.x + sx * (e.width / 2 - 0.2), p.y - 0.3, 3, 0.5, '#c9c3b8');
+            if (near < 3) this.cam.shake = Math.max(this.cam.shake, 0.07);
+          }
+        }
+        continue;
+      }
       if (e.kind !== 'seesaw') continue;
       const spin = e.body.getAngularVelocity();
       const prev = this.seesawSpin.get(e) ?? 0;
@@ -155,6 +174,7 @@ export class Game {
     this.trampCd = 0;
     this.bumperCd = 0;
     this.seesawSpin.clear();
+    this.liftSpeed.clear();
     this.boostCd = 0;
     this.particles.list.length = 0;
     this.respawn = [...level.start];

@@ -338,3 +338,7 @@ Verified: build ✓ · tsc ✓ · verify 26/26 ✓ · check 26: OK (learner 3/3,
 ## 2026-12-13 · visuals · Vertical movers draw as freight lifts
 Level 26's lift was drawn as a grassy floating rock platform with a dotted track. Movers with a vertical path now draw as a freight lift: two steel guide rails with cross-ties running from below the bottom stop to a headframe above the top stop, a pulley wheel on the headframe, two cables from the pulley to the deck's corners, and a steel deck with a yellow-and-black hazard-striped edge and a tapered steel underside. Horizontal movers keep their old look. Visual only.
 Verified: build ✓ · tsc ✓ · verify 26/26 ✓ · browser: the L26 lift rides up its rails with the cables following the deck; no console errors
+
+## 2026-12-13 · effects · Freight lifts clunk when they arrive at a stop
+Lifts (vertical movers) arrived silently. Game now tracks each lift's vertical speed from the previous step. When it drops from moving (>0.15 m/s) to stopped, it plays a metallic clank with a latch tick (pitched slightly higher on arriving at the top) and puffs dust off both ends of the deck. Volume scales with the ball's distance, and it's silent beyond 22 m so far-off lifts don't nag. Riding the lift adds a slight shake on arrival. It only reads the bodies, and the map is cleared in load().
+Verified: build ✓ · tsc ✓ · verify 26/26 ✓ · browser: the L26 run clunks at t=3, 6 and 9 s (top, bottom, top) at volumes 0.14 → 0.50 → 0.92 as the ball approaches; no console errors
