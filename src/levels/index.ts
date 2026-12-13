@@ -1450,4 +1450,35 @@ const level44: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43, level44];
+// 45: two capped kickers with ice between. You can't push or brake on the ice, and the icy dip adds the
+// same speed whatever you bring: so the speed you jump the first gap with must stay under its thorn beam
+// and still, after the dip, carry you over the wider second gap.
+const level45: LevelDef = {
+  name: 'Ice Relay',
+  subtitle: 'One speed for two jumps',
+  theme: 'snow',
+  start: [2, 0.6],
+  star: [67.5, -2.4],
+  bounds: { x0: -12, x1: 75.5 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(19, 0).easeIn(24, 1.2).to(24.2, -12).solid(-30, 'grass'),
+    surf(30, -12).to(30.2, 0).to(36, 0).curve(44, -3).to(43, -3).easeIn(48, -1.8).to(48.2, -12).solid(-30, 'ice'),
+    surf(55.5, -12).to(55.7, -3).to(87.5, -3).solid(-30, 'stone'),
+    beam(24.5, 29.5, 3.2, 3.8),
+    beam(48.5, 53.5, 0.8, 1.4),
+  ],
+  objects: [
+    { type: 'spikes', x: 27, y: -12, width: 5.4 },
+    { type: 'spikes', x: 27, y: 3.2, width: 5, down: true },
+    { type: 'spikes', x: 51.75, y: -12, width: 6.9 },
+    { type: 'spikes', x: 51, y: 0.8, width: 5, down: true },
+    { type: 'sign', x: 10, y: 0, text: 'one speed, two jumps' },
+    { type: 'gem', x: 14, y: 0.6 },
+    { type: 'gem', x: 40, y: -0.9 },
+    { type: 'gem', x: 60.5, y: -2.4 },
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43, level44, level45];

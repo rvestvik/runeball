@@ -308,6 +308,13 @@
       "time": 6.57,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Ice Relay": {
+      "hash": "6bd35112",
+      "plan": "R9 N3 R17 L3 R19 N17 R29 L2",
+      "time": 9.85,
+      "deaths": 1,
+      "verdict": "OK"
     }
   }
 }
