@@ -343,6 +343,13 @@
       "time": 12.95,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Last Light": {
+      "hash": "3055dda7",
+      "plan": "R28 N1 R11 N2",
+      "time": 5.38,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

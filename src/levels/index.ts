@@ -1599,4 +1599,35 @@ const level49: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43, level44, level45, level46, level47, level48, level49];
+// 50: the finale. Drive hard enough to clear the first capped kicker's pit, then brake right down: the
+// second beam hangs low over a short gap and only a gentle kick slips under it. Then build speed all
+// over again to smash the glass wall in front of the star. (The glass comes last on purpose: broken
+// panes stay broken after a respawn, so a pane before a gate could be smashed once and then skipped.)
+const level50: LevelDef = {
+  name: 'Last Light',
+  subtitle: 'Shove, ease off, smash',
+  theme: 'night',
+  start: [2, 0.6],
+  star: [67, 0.6],
+  bounds: { x0: -12, x1: 75 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(19, 0).easeIn(24, 1.2).to(24.2, -12).to(30, -12).to(30.2, 0).to(35, 0).easeIn(40, 1.2).to(40.2, -12).to(45, -12).to(45.2, 0).to(87, 0).solid(-30, 'grass'),
+    beam(24.5, 29.5, 3.4, 4),
+    beam(40.5, 45.5, 3.05, 3.65),
+  ],
+  objects: [
+    { type: 'spikes', x: 27, y: -12, width: 5.4 },
+    { type: 'spikes', x: 27, y: 3.4, width: 5, down: true },
+    { type: 'glass', x: 59, y: 0, width: 0.4, height: 3, strength: 14 },
+    { type: 'spikes', x: 42.5, y: -12, width: 4.4 },
+    { type: 'spikes', x: 43, y: 3.05, width: 5, down: true },
+    { type: 'sign', x: 10, y: 0, text: 'shove, ease off, smash' },
+    { type: 'gem', x: 14, y: 0.6 },
+    { type: 'gem', x: 34, y: 0.6 },
+    { type: 'gem', x: 62, y: 0.6 },
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43, level44, level45, level46, level47, level48, level49, level50];
