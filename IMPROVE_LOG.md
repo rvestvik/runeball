@@ -377,3 +377,7 @@ Verified: build ✓ · tsc ✓ · verify 29/29 ✓ · browser: L29 sock on the l
 ## 2026-12-13 · polish · Level select fits 29+ levels on wide screens again
 At 29 levels the desktop grid (7 columns) had grown a fifth row and scrolled, with level 29 just peeking in. Wide screens now use 8 columns from 1240 px (cards min 124 px, gap 12) and 9 from 1500 px (panel up to 1440 px). That keeps the whole list in view (4 rows of 9 at 1600×800; 8 columns at 1300×760, scrolling only 14 px on that short window). No card name overflows. Phones and the small-height layout are unchanged.
 Verified: build ✓ · verify 29/29 ✓ · browser: 1600-wide fits with no scroll; 1300×760 iframe shows 8 columns; no overflowing names; no console errors
+
+## 2026-12-13 · new-level · 30 Glass Lantern (glass + low gravity)
+Night, stone. Two bubble jumps over thorn pits, each landing against a tall (8 m) glass pane on the far ledge. Too slow and you bounce off the pane into the pit; too fast and the floaty arc rises into the thorns hanging from the bubble's ceiling. So the speed window's lower bound comes from the glass, not the gap. The second gate is wider (16 m) with a lower ceiling (4.6) and a weaker pane (9.5), so it wants a different speed. A short pane (4 m) was skimmed over at full speed; a single gate was TOO_EASY or a 0% margin knife-edge; the second gate fixed both.
+Verified: build ✓ · tsc ✓ · verify 30/30 ✓ · check 30: OK (learner 3/3, replays [35, 55, 40], hold→ fails x=30.3, casual 0/40) · margin 30: ±0.1 s 83% · bot run 4/5 gems; rolling left reaches the fifth

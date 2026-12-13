@@ -203,6 +203,13 @@
       "time": 10.23,
       "deaths": 1,
       "verdict": "OK"
+    },
+    "Glass Lantern": {
+      "hash": "ebb43627",
+      "plan": "R10 N10 R14 N6 R13 N9",
+      "time": 8.65,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

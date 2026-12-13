@@ -999,4 +999,39 @@ const level29: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29];
+// 30: glass + low gravity. A bubble floats you across a thorn pit to a glass pane standing on the far
+// ledge. Too slow and you bounce off the pane into the thorns; too fast and the floaty arc rises into
+// the thorns hanging from the bubble's ceiling. Find the speed that smashes the pane but stays low.
+const level30: LevelDef = {
+  name: 'Glass Lantern',
+  subtitle: 'Hard enough, low enough',
+  theme: 'night',
+  start: [2, 0.6],
+  star: [92, 0.6],
+  bounds: { x0: -12, x1: 100 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(19, 0).easeIn(24, 1.5).to(24.2, -12).to(42, -12).to(42.2, 0).to(55, 0).easeIn(60, 1.5).to(60.2, -12).to(76, -12).to(76.2, 0).to(116, 0).solid(-30, 'stone'),
+    beam(28, 37, 5.67, 6.27),
+    beam(63, 71, 5.07, 5.67),
+  ],
+  objects: [
+    { type: 'lowgrav', x0: 23, x1: 41.5, y0: -11, y1: 6.8, scale: 0.3 },
+    { type: 'spikes', x: 33, y: -12, width: 17.4 },
+    { type: 'spikes', x: 32.5, y: 5.67, width: 9, down: true },
+    { type: 'glass', x: 42.6, y: 0, width: 0.4, height: 8, strength: 10 },
+    { type: 'lowgrav', x0: 59, x1: 75.5, y0: -11, y1: 6.2, scale: 0.3 },
+    { type: 'spikes', x: 68, y: -12, width: 15.4 },
+    { type: 'spikes', x: 67, y: 5.07, width: 8, down: true },
+    { type: 'glass', x: 76.6, y: 0, width: 0.4, height: 8, strength: 9.5 },
+    { type: 'sign', x: 10, y: 0, text: 'smash it, but stay low' },
+    { type: 'gem', x: 14, y: 0.6 },
+    { type: 'gem', x: 32.1, y: 4 },
+    { type: 'gem', x: 48, y: 0.6 },
+    { type: 'gem', x: 82, y: 0.6 },
+    // off the line: up the slope behind the start
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30];
