@@ -786,4 +786,32 @@ const level22: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22];
+// 23: mushroom + gusting wind. The mushroom only throws you straight up (|vx| ≤ 7), nowhere near far
+// enough to clear the thorn field. A gusting tailwind blows above it: bounce in a lull and you drop
+// onto the thorns; bounce as a gust starts and it carries you across. Watch the windsock, then go.
+const level23: LevelDef = {
+  name: 'Spore Drift',
+  subtitle: 'Bounce into the gust',
+  theme: 'forest',
+  start: [2, 0.6],
+  star: [63, 0.6],
+  bounds: { x0: -14, x1: 71 },
+  killY: -14,
+  terrain: [
+    surf(-20, 4).curve(-6, 0).to(79, 0).solid(-30),
+  ],
+  objects: [
+    { type: 'mushroom', x: 11, y: 0, power: 20 },
+    { type: 'spikes', x: 25.5, y: 0, width: 23 },
+    { type: 'wind', x0: 12, x1: 37, y0: 3, y1: 13, force: 19, period: 6, on: 0.23, phase: 0.85 },
+    { type: 'sign', x: 5, y: 0, text: 'bounce into the gust ↑→' },
+    { type: 'gem', x: 11, y: 5 },
+    { type: 'gem', x: 25.5, y: 7.5 },
+    { type: 'gem', x: 46.5, y: 3 },
+    // off the line: up the slope behind the start, and high in the gust
+    { type: 'gem', x: -12, y: 2.4 },
+    { type: 'gem', x: 21, y: 9 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23];

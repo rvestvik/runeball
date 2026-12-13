@@ -154,6 +154,13 @@
       "time": 7.25,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Spore Drift": {
+      "hash": "a5684119",
+      "plan": "N20 R13 N16 L10 N3 L10 R13 N21 R20 N5 L1 N4 R1 N1 R1 N1 R20 N4 R21 N1 R11 N1 R15 N1",
+      "time": 21.38,
+      "deaths": 3,
+      "verdict": "OK"
     }
   }
 }
