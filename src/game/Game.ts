@@ -103,6 +103,8 @@ export class Game {
   private thornGap = new Map<object, { min: number; deaths: number; fired: boolean }>();
   /** feedback only: which side of its anchor each pendulum was on last frame, to hear it sweep through */
   private pendSide = new Map<object, number>();
+  /** feedback only: which plank of each rope bridge the ball last rolled over (-1 = off it) */
+  private bridgePlank = new Map<object, number>();
   private boostCd = 0;
 
   /** pass canvas = null for a headless game: no rendering, no animation loop; drive it with step() */
@@ -134,6 +136,29 @@ export class Game {
     for (const e of w.ents) {
       // pendulums: a whoosh each time one sweeps through the bottom of its swing, louder the faster it
       // goes and the closer the ball is, so you can hear the rhythm you're timing
+      // rope bridges: a wooden clack for every plank rolled onto (louder and higher with speed), and a rope
+      // creak as you step on
+      if (e.kind === 'bridge') {
+        let idx = -1;
+        if (bp.x > e.x0 && bp.x < e.x1 && w.ball.isActive()) {
+          const k = Math.min(e.planks.length - 1, Math.floor((bp.x - e.x0) / e.plankW));
+          const py = e.planks[k].getPosition().y;
+          if (bp.y > py && bp.y - py < BALL_R + 0.45) idx = k;
+        }
+        const was = this.bridgePlank.get(e) ?? -1;
+        if (idx !== was) {
+          this.bridgePlank.set(e, idx);
+          if (idx >= 0 && this.mode !== 'demo') {
+            const sp = Math.abs(w.ball.getLinearVelocity().x);
+            // creak only when stepping on at an end, not when landing again after a hop mid-bridge
+            if (was < 0) {
+              if (bp.x - e.x0 < 1.5 || e.x1 - bp.x < 1.5) this.sfx.creak(Math.min(1, sp / 12));
+            }
+            else if (sp > 0.8) this.sfx.plank(Math.min(1, sp / 14));
+          }
+        }
+        continue;
+      }
       if (e.kind === 'pendulum') {
         const a = e.body.getAngle();
         const side = Math.sign(Math.sin(a));
@@ -272,6 +297,7 @@ export class Game {
     this.loopSweep.clear();
     this.thornGap.clear();
     this.pendSide.clear();
+    this.bridgePlank.clear();
     this.boostCd = 0;
     this.particles.list.length = 0;
     this.respawn = [...level.start];

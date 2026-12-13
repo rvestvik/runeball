@@ -243,6 +243,16 @@ export class Sfx {
     this.noise(0.16, 0.06 + 0.06 * k, 3200 + 1800 * k);
     this.tone(1400 + 500 * k, 2100 + 600 * k, 0.08, 'sine', 0.035 + 0.03 * k, 0.05);
   }
+  /** rolling onto a bridge plank: a short hollow wooden clack, k 0..1 with speed */
+  plank(k: number) {
+    this.tone(260 + 160 * k, 180 + 90 * k, 0.05, 'triangle', 0.025 + 0.04 * k);
+    this.noise(0.03, 0.02 + 0.03 * k, 1400 + 900 * k);
+  }
+  /** stepping onto a rope bridge: a low stretching creak of rope */
+  creak(k: number) {
+    this.tone(120, 175, 0.22, 'sawtooth', 0.018 + 0.02 * k);
+    this.tone(240, 300, 0.18, 'triangle', 0.012 + 0.012 * k, 0.05);
+  }
   /** a pendulum sweeping past: a low airy whoosh with a dull swish of rope, k 0..1 (speed and closeness) */
   swing(k: number) {
     this.noise(0.28, 0.04 + 0.12 * k, 500 + 500 * k);
