@@ -19,6 +19,7 @@
 //   gems   <n|all>                                           which gems are reachable: those the saved line takes, then
 //                                                            probe runs (hold→, roll back left first, casual play) for
 //                                                            the rest; gems nothing reaches are flagged for a look by hand
+//                                                            (and pumping: the saved line cut every second, then rocks)
 //   rehash <n|all>                                           after a cosmetic edit (gem, sign, theme): re-stamp a
 //                                                            stale saved solution with the level's new hash, only if
 //                                                            its plan still wins. Not for physics changes: re-run check
@@ -368,7 +369,8 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
   }
 
   if (cmd === 'gems') {
-    // probes for gems off the saved line: hold→, roll back left for a while first, and casual play
+    // probes for gems off the saved line: hold→, roll back left for a while first, and casual play; then,
+    // per level, pumping: the saved line cut every second, followed by four full rocks (L k R k)
     const probes: [string, string][] = [['hold→', '']];
     for (const k of [20, 40, 70, 110]) probes.push([`L${k} R300`, `L${k} R300`]);
     for (let k = 0; k < DIFFICULTY.casualTrials; k++) probes.push([`casual #${k + 1}`, encodePlan(casualPlan(k + 1))]);
@@ -389,7 +391,18 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
       const saved = store.levels[lv.name]?.plan;
       const line = saved !== undefined ? gemsOf(saved) : new Set<number>();
       const by = new Map<number, string>();
-      for (const [name, plan] of probes) {
+      const pumps: [string, string][] = [];
+      if (saved !== undefined) {
+        const acts = decodePlan(saved);
+        for (let cut = 0; cut <= acts.length; cut += 10) {
+          const head = encodePlan(acts.slice(0, cut));
+          for (const k of [8, 10, 12, 14]) {
+            const rock = Array(4).fill(`L${k} R${k}`).join(' ');
+            pumps.push([`pumping (${head || 'start'} then ${rock})`, `${head} ${rock}`.trim()]);
+          }
+        }
+      }
+      for (const [name, plan] of [...probes, ...pumps]) {
         if (line.size + by.size >= all.length) break;
         for (const k of gemsOf(plan)) if (!line.has(k) && !by.has(k)) by.set(k, name);
       }
