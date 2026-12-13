@@ -26,6 +26,7 @@ npm run bot -- trace 7 --from 80 --to 130   # replay (saved plan by default) and
 npm run bot -- quick all      # fast baselines only: hold→, casual wins, and where naive play gets stuck
 npm run bot -- margin all     # forgiveness of each saved line: input changes nudged ±0.1/0.2 s, % that still win,
                               # and where the failed nudges die (add --why after the level for each tight spot)
+npm run bot -- rehash 22       # after a cosmetic edit (gem, sign): re-stamp a stale solution if its plan still wins
 ```
 
 A level is **OK** when the learner beats it but naive play doesn't: holding → must fail, random "casual" play must win less than 15% of the time, and the learner must need at least 25 replays. Levels marked `tutorial` may be easy.

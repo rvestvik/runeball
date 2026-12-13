@@ -12,6 +12,9 @@
 //                                                            nudged ±0.1 s / ±0.2 s, how many still win, and the
 //                                                            tight spots where both 0.1 s nudges fail, plus where
 //                                                            the failed nudges die (`--why`: one line per tight spot)
+//   rehash <n|all>                                           after a cosmetic edit (gem, sign, theme): re-stamp a
+//                                                            stale saved solution with the level's new hash, only if
+//                                                            its plan still wins. Not for physics changes: re-run check
 //
 // Levels are numbered from 1 like the in-game HUD. Solutions live in src/levels/solutions.json.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -185,13 +188,48 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
         return;
       }
       const r = runPlan(lv, decodePlan(s.plan));
-      const stale = s.hash !== levelHash(lv) ? ' [level changed since solved]' : '';
+      const stale = s.hash !== levelHash(lv) ? ` [level changed since solved; cosmetic edit? npm run bot -- rehash ${i + 1}]` : '';
       if (r.won) console.log(`✓ ${name}: ${fmt(r.steps / 60)}s, ${r.deaths} deaths${stale}`);
       else {
         bad++;
         console.log(`✗ ${name}: saved plan no longer wins (x=${fmt(r.maxX)}, ${r.end})${stale} (run: npm run bot -- learn ${i + 1})`);
       }
     });
+    return bad ? 1 : 0;
+  }
+
+  if (cmd === 'rehash') {
+    let bad = 0;
+    let changed = 0;
+    for (const i of levelsFor(pos[1])) {
+      const lv = LEVELS[i];
+      const name = `${i + 1} · ${lv.name}`;
+      const s = store.levels[lv.name];
+      const h = levelHash(lv);
+      if (!s) {
+        if (pos[1] !== 'all') {
+          bad++;
+          console.log(`✗ ${name}: no saved solution`);
+        }
+        continue;
+      }
+      if (s.hash === h) {
+        if (pos[1] !== 'all') console.log(`· ${name}: already current`);
+        continue;
+      }
+      const r = runPlan(lv, decodePlan(s.plan));
+      if (!r.won) {
+        bad++;
+        console.log(`✗ ${name}: saved plan no longer wins (x=${fmt(r.maxX)}, ${r.end}), so the edit changed the play: run check ${i + 1}`);
+        continue;
+      }
+      console.log(`✓ ${name}: ${s.hash} → ${h} (plan still wins in ${fmt(r.steps / 60)}s, ${r.deaths} deaths)`);
+      s.hash = h;
+      s.time = +(r.steps / 60).toFixed(2);
+      s.deaths = r.deaths;
+      changed++;
+    }
+    if (changed) save();
     return bad ? 1 : 0;
   }
 
