@@ -97,6 +97,8 @@ export class Game {
   private seesawSpin = new Map<object, number>();
   /** feedback only: each lift's vertical speed last step, to clunk when it arrives at a stop */
   private liftSpeed = new Map<object, number>();
+  /** feedback only: each ferry's landing dip (age, strength), which the renderer draws as a springy sag */
+  private dips = new Map<object, { age: number; a: number }>();
   /** feedback only: whether the ball was inside each low-gravity bubble last step */
   private inBubble = new Map<object, boolean>();
   /** feedback only: ball's unwrapped angle swept round each loop while near it, and whether it already cheered */
@@ -295,6 +297,7 @@ export class Game {
     this.bumperCd = 0;
     this.seesawSpin.clear();
     this.liftSpeed.clear();
+    this.dips.clear();
     this.inBubble.clear();
     this.loopSweep.clear();
     this.thornGap.clear();
@@ -374,6 +377,15 @@ export class Game {
       }
       this.starMiss = Math.max(0, this.starMiss - dt * 1.4);
       renderer.starWobble = this.starMiss;
+    }
+    // ferry landing dips (set in the fixed step on impact), decayed and handed to the renderer
+    {
+      renderer.moverDip.clear();
+      for (const [b, d] of this.dips) {
+        d.age += dt;
+        if (d.age > 1.2) this.dips.delete(b);
+        else renderer.moverDip.set(b, -0.22 * d.a * Math.exp(-d.age * 5) * Math.cos(d.age * 17));
+      }
     }
     this.sfx.rush(live ? Math.hypot(v.x, v.y) : 0, this.ctrl.grounded);
     if (live) this.ambience(bx.x, bx.y);
@@ -598,6 +610,17 @@ export class Game {
         this.particles.dust(ix, iy, Math.min(14, Math.floor(imp)), 0.6 + imp / 20, look.dust);
         if (imp > 7) this.particles.debris(ix, iy, Math.min(12, Math.floor(imp / 2)), 0.5 + imp / 30, look.chips);
         if (imp > 12) this.cam.shake = Math.min(0.35, imp / 60);
+        // a ferry (horizontal mover) hit hard enough to thud sags and springs back, shedding crumbs
+        if (this.renderer) {
+          const gb = w.ballGround();
+          const e = gb?.body.isKinematic() ? w.ents.find((o) => o.kind === 'mover' && o.body === gb.body) : undefined;
+          if (e && e.kind === 'mover' && Math.abs(e.from[0] - e.to[0]) > 0.01) {
+            const a = Math.min(1, Math.max(0.3, imp / 12));
+            this.dips.set(e.body, { age: 0, a });
+            const bp = e.body.getPosition();
+            this.particles.debris(bp.x, bp.y - 0.7, Math.round(2 + a * 4), 0.3, SURFACE_FX.grass.chips);
+          }
+        }
       }
       this.prevV = { x: v.x, y: v.y };
 

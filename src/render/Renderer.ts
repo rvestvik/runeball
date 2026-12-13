@@ -985,7 +985,7 @@ export class Renderer {
     const { x, y } = this.bodyXf(e.body, alpha);
     const hw = e.width / 2;
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(x, y + (this.moverDip.get(e.body) ?? 0));
     // underside rock
     ctx.fillStyle = '#9b6a43';
     ctx.strokeStyle = OUTLINE;
@@ -2264,6 +2264,8 @@ export class Renderer {
 
   /** set by the game when the ball overshoots the star: 1 → 0, shakes it side to side */
   starWobble = 0;
+  /** feedback only: a ferry's springy sag after the ball lands on it (metres, by body) */
+  moverDip = new Map<object, number>();
 
   private drawStar([x, y]: P, time: number) {
     const ctx = this.ctx;
