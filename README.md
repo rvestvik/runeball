@@ -3,7 +3,7 @@
 A 2D physics side-scroller with no jump button: you only control the ball's momentum. Use slopes, bounces and mushrooms to get a rune-etched ball from the left side of each level to the golden star.
 
 - **Physics:** [Planck.js](https://piqnt.com/planck.js/) (Box2D). The ball really rolls, driven by torque and friction.
-- **Controls:** ← → / A D build momentum (hold the opposite way to brake) · R restart · Esc pause. Touch buttons ◀ ▶ appear on phones and tablets.
+- **Controls:** ← → / A D build momentum (hold the opposite way to brake) · R restart · Esc pause. Touch buttons ◀ ▶ appear on phones and tablets. Gamepads work too: d-pad or left stick to roll, Start to pause, Back or Y to restart, A to confirm.
 - **Accessibility:** with the system "reduce motion" setting on, screen shake is turned off.
 - **Levels:** 39 levels in `src/levels/index.ts`, built with the `surf()` / `island()` / `block()` helpers (`curve`, `easeIn` for ramp lips, `easeOut` for landings, `notch` for flush trampolines). They span 40+ m of height, with ski-jump flights of about 30 m.
 - **Toys:** loop-the-loops, trampolines (return 1.12× your fall speed), boost pads, ice (`style: 'ice'`, no brakes), mushrooms, movers, seesaws, bridges, pendulums, gusting wind zones, pinball bumpers, conveyor belts, sticky mud (drags you to a crawl and swallows bounces), breakable glass (smash panes with speed, and a pane glows green as you approach once you are fast enough; glass floors crack under a hard landing), low-gravity bubbles (gravity drops to a third inside, so you float across wide gaps). The camera zooms out with speed and height.
