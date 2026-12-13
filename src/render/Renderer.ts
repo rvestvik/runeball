@@ -6,6 +6,9 @@ import type { Particles } from './Particles';
 import { drawBackground, THEMES } from './background';
 import type { P, TerrainDef } from '../levels/types';
 
+// desert sand pools (mud objects in the desert theme)
+const SAND_TOP = '#ecca8a';
+const SAND_LOW = '#c99a58';
 const OUTLINE = '#2d2a26';
 const WIND_BUCKETS = 4;
 const SIGN_FONT = '600 22px Fredoka, "Baloo 2", system-ui, sans-serif';
@@ -377,7 +380,7 @@ export class Renderer {
           if (!e.broken && e.x + e.width / 2 > viewX0 && e.x - e.width / 2 < viewX1) this.drawGlass(e, world, time);
           break;
         case 'mud':
-          if (e.x + e.width / 2 > viewX0 && e.x - e.width / 2 < viewX1) this.drawMud(e, time);
+          if (e.x + e.width / 2 > viewX0 && e.x - e.width / 2 < viewX1) this.drawMud(e, time, world.level.theme === 'desert');
           break;
       }
     }
@@ -1478,13 +1481,14 @@ export class Renderer {
       ctx.lineTo(b, e.y);
       ctx.closePath();
       // the pool's own gradient, so the lip blends into it without seams
+      const sand = world.level.theme === 'desert';
       const g = ctx.createLinearGradient(0, top, 0, e.y - 0.3);
-      g.addColorStop(0, '#7a5434');
-      g.addColorStop(1, '#4a2f1a');
+      g.addColorStop(0, sand ? SAND_TOP : '#7a5434');
+      g.addColorStop(1, sand ? SAND_LOW : '#4a2f1a');
       ctx.fillStyle = g;
       ctx.fill();
-      // a glossy line along the lip, and the outline only across the ball's width so it blends into the pool
-      ctx.strokeStyle = 'rgba(255,236,200,0.45)';
+      // a glossy line along the lip (a dry highlight in sand), only across the ball's width so it blends in
+      ctx.strokeStyle = sand ? 'rgba(255,248,225,0.55)' : 'rgba(255,236,200,0.45)';
       ctx.lineWidth = 0.05;
       ctx.beginPath();
       for (let i = 2; i <= n - 2; i++) {
@@ -1499,7 +1503,8 @@ export class Renderer {
     }
   }
 
-  private drawMud(e: Extract<Ent, { kind: 'mud' }>, time: number) {
+  /** `sand`: the desert's dry version: golden, rippled by the wind, grains drifting off the crests, no gloss */
+  private drawMud(e: Extract<Ent, { kind: 'mud' }>, time: number, sand = false) {
     const ctx = this.ctx;
     const x0 = e.x - e.width / 2;
     const x1 = e.x + e.width / 2;
@@ -1507,14 +1512,14 @@ export class Renderer {
     // wet ground soaking out past both ends, so a pool reads from afar even on dark dirt
     for (const [ex, dir] of [[x0, -1], [x1, 1]] as const) {
       const wg = ctx.createLinearGradient(ex, 0, ex + dir * 0.8, 0);
-      wg.addColorStop(0, 'rgba(50,32,16,0.55)');
-      wg.addColorStop(1, 'rgba(50,32,16,0)');
+      wg.addColorStop(0, sand ? 'rgba(240,205,140,0.7)' : 'rgba(50,32,16,0.55)');
+      wg.addColorStop(1, sand ? 'rgba(240,205,140,0)' : 'rgba(50,32,16,0)');
       ctx.fillStyle = wg;
       ctx.fillRect(Math.min(ex, ex + dir * 0.8), e.y - 0.06, 0.8, 0.14);
     }
     // splatter: clods flung onto the ground just past the edges
-    ctx.fillStyle = '#6b4729';
-    ctx.strokeStyle = 'rgba(45,30,18,0.8)';
+    ctx.fillStyle = sand ? '#e6bf7c' : '#6b4729';
+    ctx.strokeStyle = sand ? 'rgba(150,105,50,0.6)' : 'rgba(45,30,18,0.8)';
     ctx.lineWidth = 0.03;
     for (let k = 0; k < 6; k++) {
       const h = hash(e.x * 5.7 + k * 13.1);
@@ -1540,13 +1545,37 @@ export class Renderer {
     ctx.lineTo(x0 - 0.05, e.y - 0.3);
     ctx.closePath();
     const g = ctx.createLinearGradient(0, top, 0, e.y - 0.3);
-    g.addColorStop(0, '#7a5434');
-    g.addColorStop(1, '#4a2f1a');
+    g.addColorStop(0, sand ? SAND_TOP : '#7a5434');
+    g.addColorStop(1, sand ? SAND_LOW : '#4a2f1a');
     ctx.fillStyle = g;
     ctx.fill();
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 0.06;
     ctx.stroke();
+    if (sand) {
+      // wind ripples: short shallow arcs in rows, and a few grains drifting off the surface downwind
+      ctx.strokeStyle = 'rgba(150,100,45,0.45)';
+      ctx.lineWidth = 0.035;
+      ctx.beginPath();
+      for (let row = 0; row < 2; row++) {
+        const ry = top - 0.12 - row * 0.15;
+        for (let x = x0 + 0.35 + row * 0.25; x < x1 - 0.45; x += 0.55) {
+          ctx.moveTo(x, ry);
+          ctx.quadraticCurveTo(x + 0.15, ry + 0.06, x + 0.3, ry);
+        }
+      }
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,240,205,0.85)';
+      for (let k = 0; k < Math.max(2, Math.round(e.width / 1.5)); k++) {
+        const h = hash(e.x * 2.3 + k * 9.7);
+        const ph = (time * (0.5 + h * 0.4) + h * 5) % 1;
+        const gx = x0 + 0.3 + ((h * 0.8 + ph * 0.25) % 1) * (e.width - 0.6);
+        ctx.beginPath();
+        ctx.arc(gx, top + 0.04 + Math.sin(ph * Math.PI) * 0.25, 0.035 * (1 - ph), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return;
+    }
     // wet sheen: a bright glossy band with a slow-drifting glint
     ctx.strokeStyle = 'rgba(255,236,200,0.5)';
     ctx.lineWidth = 0.07;

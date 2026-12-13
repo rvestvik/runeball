@@ -32,6 +32,8 @@ const SURFACE_FX = {
   stone: { dust: '#d9d4cc', chips: ['#8d8a86', '#b8b3ab', '#6c6966'] },
   ice: { dust: '#eef8ff', chips: ['#ffffff', '#cdeeff', '#9fd6f5'] },
   mud: { dust: '#8a6440', chips: ['#5e3f22', '#7a5532', '#a07a4e'] },
+  // desert levels' mud pools are drawn as sand: pale puffs and golden grains instead of wet clods
+  sand: { dust: '#f3dcae', chips: ['#e2b871', '#c9964f', '#f0d39a'] },
   none: { dust: '#e9dcc0', chips: ['#d8c9a8', '#b5a585'] },
 } as const;
 
@@ -585,9 +587,11 @@ export class Game {
         const surf = !this.renderer
           ? null
           : w.ballMud()
-            ? 'mud'
+            ? w.level.theme === 'desert'
+              ? 'sand'
+              : 'mud'
             : (w.ballSurface() ?? w.surfaceAlong(p.x, p.y, -Math.cos(ang) * 1.5, -Math.sin(ang) * 1.5));
-        this.sfx.land(imp, surf);
+        this.sfx.land(imp, surf === 'sand' ? 'mud' : surf);
         const ix = p.x - Math.cos(ang) * BALL_R;
         const iy = p.y - Math.sin(ang) * BALL_R;
         const look = SURFACE_FX[surf ?? 'none'];
@@ -602,7 +606,12 @@ export class Game {
         this.rollDust += dt * (Math.abs(v.x) + 2);
         if (this.rollDust > 0.7) {
           this.rollDust = 0;
-          this.particles.debris(p.x - Math.sign(v.x) * 0.35, p.y - BALL_R + 0.1, 1, 0.5, SURFACE_FX.mud.chips);
+          const bx = p.x - Math.sign(v.x) * 0.35;
+          if (w.level.theme === 'desert') {
+            // sand sprays and drifts rather than flicking up in sticky clods
+            this.particles.dust(bx, p.y - BALL_R + 0.15, 1, 0.5 + Math.abs(v.x) * 0.04, SURFACE_FX.sand.dust);
+            this.particles.debris(bx, p.y - BALL_R + 0.1, 1, 0.4, SURFACE_FX.sand.chips);
+          } else this.particles.debris(bx, p.y - BALL_R + 0.1, 1, 0.5, SURFACE_FX.mud.chips);
         }
       } else if (this.ctrl.grounded && Math.abs(v.x) > 7) {
         // rolling dust
