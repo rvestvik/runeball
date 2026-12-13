@@ -255,48 +255,60 @@ function willow(ctx: CanvasRenderingContext2D, x: number, base: number, s: numbe
   ctx.lineCap = 'round';
   ctx.lineWidth = s * 0.22;
   const sway = Math.sin(time * 0.7 + seed) * s * 0.12;
+  // all seven fronds in one stroke (same colour and width)
+  ctx.beginPath();
   for (let i = 0; i < 7; i++) {
     const fx = x - s * 1.2 + (i * s * 2.4) / 6;
     const len = h * (0.55 + hash(seed + i * 1.3) * 0.3) * (1 - Math.abs(i - 3) / 6);
-    ctx.beginPath();
     ctx.moveTo(fx, base - h);
     ctx.quadraticCurveTo(fx + sway * 0.5, base - h + len * 0.5, fx + sway, base - h + len);
-    ctx.stroke();
   }
+  ctx.stroke();
 }
 
 /** a clump of cattails: thin leaning stems with brown seed heads */
 function reeds(ctx: CanvasRenderingContext2D, x: number, base: number, s: number, leaf: string, head: string, seed: number, time: number) {
   const n = 3 + Math.floor(hash(seed) * 3);
   ctx.lineCap = 'round';
+  // batched by style: all stems, then all blade leaves, then all seed heads (heads still draw on top)
+  const lean = (i: number, r: number) => (r - 0.5) * s * 0.5 + Math.sin(time * 1.1 + seed + i) * s * 0.05;
+  ctx.strokeStyle = leaf;
+  ctx.lineWidth = s * 0.07;
+  ctx.beginPath();
   for (let i = 0; i < n; i++) {
     const r = hash(seed + i * 2.7);
     const bx = x + (i - n / 2) * s * 0.18;
     const h = s * (1.1 + r * 1.1);
-    const lean = (r - 0.5) * s * 0.5 + Math.sin(time * 1.1 + seed + i) * s * 0.05;
-    ctx.strokeStyle = leaf;
-    ctx.lineWidth = s * 0.07;
-    ctx.beginPath();
+    const l = lean(i, r);
     ctx.moveTo(bx, base);
-    ctx.quadraticCurveTo(bx, base - h * 0.6, bx + lean, base - h);
-    ctx.stroke();
-    if (r > 0.35) {
-      ctx.strokeStyle = head;
-      ctx.lineWidth = s * 0.16;
-      ctx.beginPath();
-      ctx.moveTo(bx + lean * 0.93, base - h * 0.88);
-      ctx.lineTo(bx + lean, base - h * 1.02);
-      ctx.stroke();
-    } else {
-      // a blade leaf
-      ctx.strokeStyle = leaf;
-      ctx.lineWidth = s * 0.1;
-      ctx.beginPath();
-      ctx.moveTo(bx, base);
-      ctx.quadraticCurveTo(bx - lean, base - h * 0.4, bx - lean * 1.6, base - h * 0.55);
-      ctx.stroke();
-    }
+    ctx.quadraticCurveTo(bx, base - h * 0.6, bx + l, base - h);
   }
+  ctx.stroke();
+  ctx.lineWidth = s * 0.1;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const r = hash(seed + i * 2.7);
+    if (r > 0.35) continue;
+    const bx = x + (i - n / 2) * s * 0.18;
+    const h = s * (1.1 + r * 1.1);
+    const l = lean(i, r);
+    ctx.moveTo(bx, base);
+    ctx.quadraticCurveTo(bx - l, base - h * 0.4, bx - l * 1.6, base - h * 0.55);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = head;
+  ctx.lineWidth = s * 0.16;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const r = hash(seed + i * 2.7);
+    if (r <= 0.35) continue;
+    const bx = x + (i - n / 2) * s * 0.18;
+    const h = s * (1.1 + r * 1.1);
+    const l = lean(i, r);
+    ctx.moveTo(bx + l * 0.93, base - h * 0.88);
+    ctx.lineTo(bx + l, base - h * 1.02);
+  }
+  ctx.stroke();
 }
 
 /** one soft firefly glow (core + halo), drawn once and stamped with drawImage */
