@@ -378,7 +378,7 @@ export class Renderer {
     this.drawStar(world.level.star, time);
     if (ball.visible) this.drawBall(world, ball);
     for (const e of world.ents) if (e.kind === 'loop') this.drawLoop(e, true);
-    for (const e of world.ents) if (e.kind === 'water') this.drawWater(e, time);
+    for (const e of world.ents) if (e.kind === 'water' && e.x1 > viewX0 && e.x0 < viewX1) this.drawWater(e, time, viewX0, viewX1);
     particles.draw(ctx);
 
     // soft vignette
@@ -1383,29 +1383,74 @@ export class Renderer {
     ctx.fill();
   }
 
-  private drawWater(e: Extract<Ent, { kind: 'water' }>, time: number) {
+  private drawWater(e: Extract<Ent, { kind: 'water' }>, time: number, viewX0: number, viewX1: number) {
     const ctx = this.ctx;
+    // only the visible stretch: wide lakes were drawn edge to edge every frame
+    const xs = Math.max(e.x0, Math.floor(viewX0 / 0.2) * 0.2);
+    const xe = Math.min(e.x1, viewX1);
+    const depth = e.y1 - e.y0;
     const g = ctx.createLinearGradient(0, e.y1, 0, e.y0);
     g.addColorStop(0, 'rgba(79,195,247,0.8)');
+    g.addColorStop(Math.min(0.6, 2.5 / depth), 'rgba(24,138,214,0.86)');
     g.addColorStop(1, 'rgba(2,96,170,0.92)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(e.x0, e.y0);
+    ctx.moveTo(xs, e.y0);
     const top = (x: number) => e.y1 + Math.sin(x * 2.2 + time * 2.5) * 0.06 + Math.sin(x * 0.9 - time * 1.7) * 0.05;
-    for (let x = e.x0; x <= e.x1 + 0.001; x += 0.2) ctx.lineTo(x, top(x));
-    ctx.lineTo(e.x1, e.y0);
+    for (let x = xs; x <= xe + 0.001; x += 0.2) ctx.lineTo(x, top(x));
+    ctx.lineTo(xe, top(xe));
+    ctx.lineTo(xe, e.y0);
     ctx.closePath();
     ctx.fill();
+    // pale shallows just under the surface
+    ctx.strokeStyle = 'rgba(190,240,255,0.28)';
+    ctx.lineWidth = 0.3;
+    ctx.beginPath();
+    for (let x = xs; x <= xe + 0.001; x += 0.2) (x === xs ? ctx.moveTo(x, top(x) - 0.22) : ctx.lineTo(x, top(x) - 0.22));
+    ctx.stroke();
+    // surface line
     ctx.strokeStyle = '#e1f7ff';
     ctx.lineWidth = 0.1;
     ctx.beginPath();
-    for (let x = e.x0; x <= e.x1 + 0.001; x += 0.2) (x === e.x0 ? ctx.moveTo(x, top(x)) : ctx.lineTo(x, top(x)));
+    for (let x = xs; x <= xe + 0.001; x += 0.2) (x === xs ? ctx.moveTo(x, top(x)) : ctx.lineTo(x, top(x)));
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    for (let i = 0; i < 6; i++) {
-      const x = e.x0 + ((i * 1.7 + time * 0.4) % (e.x1 - e.x0));
-      ctx.fillRect(x, e.y1 - 0.35 - (i % 3) * 0.4, 0.5, 0.05);
+    // drifting light ripples: rows of short wavy dashes, fainter and slower with depth
+    ctx.lineCap = 'round';
+    for (let row = 0; row < 3; row++) {
+      const d = 0.55 + row * 0.85;
+      if (d > depth - 0.3) break;
+      const spacing = 2.4 + row * 0.6;
+      const drift = (row % 2 ? -1 : 1) * time * (0.5 - row * 0.12);
+      const k0 = Math.floor((xs - drift) / spacing) - 1;
+      ctx.strokeStyle = `rgba(255,255,255,${(0.26 - row * 0.07).toFixed(2)})`;
+      ctx.lineWidth = 0.06;
+      ctx.beginPath();
+      for (let k = k0; ; k++) {
+        const x = k * spacing + drift + hash(k * 3.1 + row) * 0.8;
+        if (x > xe) break;
+        if (x < xs || x + 0.9 > xe) continue;
+        const y = e.y1 - d + Math.sin(time * 1.3 + k * 1.9) * 0.08;
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + 0.45, y + 0.1, x + 0.9, y);
+      }
+      ctx.stroke();
     }
+    // glints winking on the surface
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath();
+    for (let k = Math.ceil(xs / 1.3); k * 1.3 < xe; k++) {
+      const tw = Math.sin(time * 2.6 + k * 7.3);
+      if (tw < 0.9) continue;
+      const x = k * 1.3 + hash(k) * 0.6;
+      const y = top(x) - 0.04;
+      const r = (tw - 0.9) * 2.4;
+      ctx.moveTo(x - r, y);
+      ctx.lineTo(x, y + r * 0.35);
+      ctx.lineTo(x + r, y);
+      ctx.lineTo(x, y - r * 0.35);
+      ctx.closePath();
+    }
+    ctx.fill();
   }
 
   private drawGem(e: Extract<Ent, { kind: 'gem' }>, time: number) {
