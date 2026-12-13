@@ -564,3 +564,7 @@ Verified: reverted · verify 43/43 ✓
 ## 2026-12-13 · polish · Level select fits all 50 levels on wide, short screens
 At 43 levels the grid scrolled again on a 1600×800 window (9 columns × 5 rows of 124 px cards; only 4 rows in view). A new `(min-width: 1240px) and (max-height: 900px)` rule uses ten columns of shorter cards (number 34→26 px, tighter padding, smaller name and stars; 124→94 px tall), so the full 50-level cap is 5 rows that all fit. Tall wide screens keep the roomier cards.
 Verified: build ✓ · verify 43/43 ✓ · browser 1600×798: 43 cards scrollHeight 528 = clientHeight 528; with 7 cloned cards (50) still 528 = 528; names fit, no console errors
+
+## 2026-12-13 · new-level · 44 Sand Trap (ease off for a low capped kicker, then push through sand for a higher one)
+Desert, stone. Two thorn-capped kickers with a sand (mud) pool between: the first beam (2.0 m, gap 6) wants a modest jump, then 5 m of sand bleeds speed and the second beam (2.4 m, gap 6) after an 8 m run-up wants a harder push. The trick is braking early and then landing and driving hard. Tuning: a 7 m second gap after the sand was unsolvable (best x≈53–56). 5 m gaps with 4 m of sand let casual play win 4/40.
+Verified: build ✓ · tsc ✓ · verify 44/44 ✓ · check 44: OK (learner 3/3, replays [254, 220, 296], hold→ fails x=25.5, casual 0/40) · margin 44: ±0.1 s 69% · gems 44: all reachable (3 on the line, 1 by probes) · browser: wading the sand between the two beams, no console errors

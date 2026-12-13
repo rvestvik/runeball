@@ -1419,4 +1419,35 @@ const level43: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43];
+// 44: two capped kickers with sand between. The first thorn beam wants a modest jump; the sand pool
+// after it bleeds speed, and the second, higher beam over a wider gap wants more. Ease off for the
+// first, then land running and push hard through the sand.
+const level44: LevelDef = {
+  name: 'Sand Trap',
+  subtitle: 'Easy jump, hard sand',
+  theme: 'desert',
+  start: [2, 0.6],
+  star: [65, 0.6],
+  bounds: { x0: -12, x1: 73 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(19, 0).easeIn(24, 1.2).to(24.2, -12).to(30, -12).to(30.2, 0).to(42, 0).easeIn(47, 1.2).to(47.2, -12).to(53, -12).to(53.2, 0).to(85, 0).solid(-30, 'stone'),
+    beam(24.5, 29.5, 3.2, 3.8),
+    beam(47.5, 52.5, 3.6, 4.2),
+  ],
+  objects: [
+    { type: 'spikes', x: 27, y: -12, width: 5.4 },
+    { type: 'spikes', x: 27, y: 3.2, width: 5, down: true },
+    { type: 'mud', x: 36.5, y: 0, width: 5 },
+    { type: 'spikes', x: 50, y: -12, width: 5.4 },
+    { type: 'spikes', x: 50, y: 3.6, width: 5, down: true },
+    { type: 'sign', x: 10, y: 0, text: 'ease off…' },
+    { type: 'sign', x: 33.2, y: 0, text: '…push through' },
+    { type: 'gem', x: 14, y: 0.6 },
+    { type: 'gem', x: 36.5, y: 0.6 },
+    { type: 'gem', x: 58, y: 0.6 },
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43, level44];

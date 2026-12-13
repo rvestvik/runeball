@@ -301,6 +301,13 @@
       "time": 6.38,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Sand Trap": {
+      "hash": "573731bb",
+      "plan": "R15 N7 R3 N1 R6 N1 R32 N1",
+      "time": 6.57,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }
