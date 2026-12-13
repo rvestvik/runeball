@@ -207,12 +207,15 @@ export class Renderer {
   /** windsock spot per wind zone: just upwind of it, stepped clear of launchers so the pole never stands on one */
   private sock = new Map<Ent, { x: number; y: number }>();
   private signCache = new Map<string, { canvas: HTMLCanvasElement; bw: number; k: number }>();
+  /** ground height under each wind zone, sampled every 0.5 m on first draw (sandstorm grains skim it) */
+  private windGround = new Map<Ent, Float32Array>();
   /** reusable per-bucket streak lists for drawWind: [index, x, tail, len] × n */
   private windPaths: number[][] = Array.from({ length: WIND_BUCKETS }, () => []);
 
   setWorld(world: GameWorld) {
     this.world = world;
     this.sock.clear();
+    this.windGround.clear();
     for (const e of world.ents) {
       if (e.kind !== 'wind') continue;
       let x = e.x0 - 1.2;
@@ -1207,14 +1210,17 @@ export class Renderer {
     const h = e.y1 - e.y0;
     const dir = Math.sign(e.force) || 1;
     const lv = e.level;
+    // in the desert the wind is a sandstorm: a dusty tint, warm streaks and grains skimming the ground
+    const sand = this.world?.level.theme === 'desert';
+    const tint = sand ? '236,200,140' : '220,240,255';
     ctx.save();
     ctx.beginPath();
     ctx.rect(e.x0, e.y0, w, h);
     ctx.clip();
     // soft fill, fading in from the upwind edge
     const g = ctx.createLinearGradient(dir > 0 ? e.x0 : e.x1, 0, dir > 0 ? e.x1 : e.x0, 0);
-    g.addColorStop(0, `rgba(220,240,255,${0.04 + 0.12 * lv})`);
-    g.addColorStop(1, `rgba(220,240,255,${0.02 + 0.04 * lv})`);
+    g.addColorStop(0, `rgba(${tint},${(sand ? 0.08 : 0.04) + 0.12 * lv})`);
+    g.addColorStop(1, `rgba(${tint},${0.02 + 0.04 * lv})`);
     ctx.fillStyle = g;
     // drawn in horizontal bands that fade out toward the top and bottom, so the zone reads as a
     // current of air rather than a pale box with hard edges (ground-level edges stay hidden anyway)
@@ -1264,12 +1270,39 @@ export class Renderer {
       }
       const op = (0.15 + 0.6 * lv) * (0.5 + ((b + 0.5) / WIND_BUCKETS) * 0.5);
       // a soft blue under-stroke keeps white streaks readable on pale skies
-      ctx.strokeStyle = `rgba(70,120,170,${(op * 0.45).toFixed(3)})`;
+      ctx.strokeStyle = sand ? `rgba(150,100,50,${(op * 0.5).toFixed(3)})` : `rgba(70,120,170,${(op * 0.45).toFixed(3)})`;
       ctx.lineWidth = 0.16 + 0.06 * lv;
       ctx.stroke();
-      ctx.strokeStyle = `rgba(255,255,255,${op.toFixed(3)})`;
+      ctx.strokeStyle = sand ? `rgba(255,238,205,${op.toFixed(3)})` : `rgba(255,255,255,${op.toFixed(3)})`;
       ctx.lineWidth = 0.07 + 0.05 * lv;
       ctx.stroke();
+    }
+    // sandstorm: grains hopping downwind along the ground (the zone's lowest metre and a half), quicker
+    // than the streaks, all in one fill
+    if (sand && lv > 0.05 && this.world) {
+      let gy = this.windGround.get(e);
+      if (!gy) {
+        gy = new Float32Array(Math.ceil(w / 0.5) + 1);
+        for (let k = 0; k < gy.length; k++) gy[k] = this.world.groundY(e.x0 + k * 0.5, e.y1);
+        this.windGround.set(e, gy);
+      }
+      const grains = Math.round(w * 2.2);
+      const gs = speed * 1.6;
+      ctx.fillStyle = `rgba(214,165,95,${(0.35 + 0.5 * lv).toFixed(3)})`;
+      ctx.beginPath();
+      for (let i = 0; i < grains; i++) {
+        const r1 = hash(i * 3.7 + e.x0);
+        const r2 = hash(i * 9.1 + e.y0);
+        const t = (time * gs * (0.6 + r2 * 0.8) + r1 * w) % w;
+        const x = dir > 0 ? e.x0 + t : e.x1 - t;
+        if (x < viewX0 - 0.2 || x > viewX1 + 0.2) continue;
+        const hop = Math.abs(Math.sin(time * (5 + r2 * 4) + i)) * (0.15 + r1 * 0.5);
+        const y = gy[Math.min(gy.length - 1, Math.round((x - e.x0) / 0.5))] + 0.04 + r2 * 0.9 + hop;
+        const r = 0.035 + r1 * 0.04;
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+      }
+      ctx.fill();
     }
     // a few birds riding the wind (tall zones only): they glide downwind at a steady pace and flap
     // harder while it gusts, so the zone reads as moving air even when its streaks fade
