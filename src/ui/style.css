@@ -329,7 +329,7 @@ body.playing #btn-mute {
   }
 }
 /* wide screens: a wider panel and more columns, so the whole list fits without scrolling
-   (24 levels = 4 rows of 7) */
+   (29 levels = 4 rows of 8, or of 9 on very wide screens) */
 @media (min-width: 900px) {
   #levels .panel {
     max-width: min(1000px, 96vw);
@@ -343,7 +343,17 @@ body.playing #btn-mute {
     max-width: min(1240px, 96vw);
   }
   #levels .grid {
-    grid-template-columns: repeat(7, minmax(140px, 1fr));
+    grid-template-columns: repeat(8, minmax(124px, 1fr));
+    gap: 12px;
+  }
+}
+/* very wide: a ninth column keeps the whole list in view a while longer as levels are added */
+@media (min-width: 1500px) {
+  #levels .panel {
+    max-width: min(1440px, 96vw);
+  }
+  #levels .grid {
+    grid-template-columns: repeat(9, minmax(124px, 1fr));
   }
 }
 .lvl {
