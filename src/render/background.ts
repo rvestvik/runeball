@@ -4,7 +4,7 @@ export interface Theme {
   sky: [string, string, string];
   sun: string;
   sunPos: [number, number]; // fraction of screen
-  layers: { color: string; tree: string; trunk: string; f: number; base: number; amp: number; freq: number; trees: 'round' | 'pine' | 'factory' | 'willow' | 'reeds' | 'cactus' | 'none'; spacing: number; scale: number }[];
+  layers: { color: string; tree: string; trunk: string; f: number; base: number; amp: number; freq: number; trees: 'round' | 'pine' | 'factory' | 'willow' | 'reeds' | 'cactus' | 'none'; spacing: number; scale: number; mesa?: boolean }[];
   haze: string;
   cloud: string;
   /** night themes: a moon instead of the sun, a starfield, and a tint laid over the world */
@@ -115,9 +115,9 @@ export const THEMES: Record<LevelDef['theme'], Theme> = {
     haze: 'rgba(251,232,196,0.38)',
     cloud: '#fffaf0',
     layers: [
-      { color: '#d9a07a', tree: '#d9a07a', trunk: '#d9a07a', f: 0.1, base: 0.6, amp: 4, freq: 0.035, trees: 'none', spacing: 9, scale: 0.7 },
-      { color: '#e4b47c', tree: '#8fa86a', trunk: '#8fa86a', f: 0.26, base: 0.72, amp: 1.6, freq: 0.08, trees: 'cactus', spacing: 8, scale: 0.75 },
-      { color: '#e9c48a', tree: '#5f8f4a', trunk: '#4c7a3c', f: 0.5, base: 0.82, amp: 1.1, freq: 0.12, trees: 'cactus', spacing: 10, scale: 1.1 },
+      { color: '#d9a07a', tree: '#d9a07a', trunk: '#d9a07a', f: 0.1, base: 0.62, amp: 5, freq: 0.035, trees: 'none', spacing: 9, scale: 0.7, mesa: true },
+      { color: '#e4b47c', tree: '#8fa86a', trunk: '#8fa86a', f: 0.26, base: 0.72, amp: 1.6, freq: 0.08, trees: 'cactus', spacing: 5.5, scale: 0.75 },
+      { color: '#e9c48a', tree: '#5f8f4a', trunk: '#4c7a3c', f: 0.5, base: 0.82, amp: 1.1, freq: 0.12, trees: 'cactus', spacing: 6.5, scale: 1.1 },
     ],
   },
   sunset: {
@@ -137,6 +137,16 @@ export const THEMES: Record<LevelDef['theme'], Theme> = {
 function hash(n: number): number {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);
+}
+
+/** mesas: terrace a hill height into flat tops joined by steep risers (a smoothstep over the last fifth of
+ *  each step), so a far range reads as table-topped buttes rather than rolling hills */
+function mesaH(hgt: number): number {
+  const steps = 2.6;
+  const v = hgt * steps;
+  const base = Math.floor(v);
+  const t = Math.min(1, Math.max(0, (v - base - 0.8) / 0.2));
+  return (base + t * t * (3 - 2 * t)) / steps;
 }
 
 function hillH(u: number, freq: number, seed: number): number {
@@ -207,7 +217,7 @@ export function drawBackground(
     const baseY = h * L.base + Math.min(h * 0.25, Math.max(-h * 0.3, camY * ppm * L.f * 0.6));
     const ox = camX * L.f;
     const toU = (px: number) => ox + (px - w / 2) / unit;
-    const yAt = (u: number) => baseY - hillH(u, L.freq, seed) * L.amp * unit;
+    const yAt = L.mesa ? (u: number) => baseY - mesaH(hillH(u, L.freq, seed)) * L.amp * unit : (u: number) => baseY - hillH(u, L.freq, seed) * L.amp * unit;
 
     // trees behind the hill silhouette line
     if (L.trees !== 'none') {

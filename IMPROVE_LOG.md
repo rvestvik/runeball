@@ -617,3 +617,7 @@ Profiled everything; nothing gave a measurable win, so no code change.
 - **Tried:** skipping `seesawThunks` (feedback only) when headless. `check 31/27/47` timings were unchanged within noise (19–20 s, ~23 s, ~3 s). Reverted.
 - **Next time:** a real gain needs GPU-side work (fewer large gradient fills, or caching static layers to offscreen canvases) or fewer planck TOI events, which would change physics.
 Verified: reverted · verify 47/47 ✓
+
+## 2026-12-13 · visuals · Desert backdrop: real flat-topped mesas, more saguaros
+The desert's "mesa" layer was just smooth rolling hills. Hill layers gain a `mesa` option: `mesaH` terraces the hill height into flat plateaus joined by steep risers (a smoothstep over the last fifth of each of ~2.6 steps), so the far range reads as table-topped buttes. The desert's far layer uses it (amp 4 → 5). Cactus spacing on the two dune layers tightened (8 → 5.5, 10 → 6.5), fixing the "cacti a little sparse" note from the theme's debut.
+Verified: build ✓ · tsc ✓ · verify 47/47 ✓ · browser: L42 shows a plateau with a stepped edge behind the glass ceiling and denser cacti; L44 OK; no console errors
