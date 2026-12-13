@@ -891,20 +891,33 @@ export class Renderer {
       this.drawLift(e, alpha);
       return;
     }
-    // track
-    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-    ctx.lineWidth = 0.08;
-    ctx.setLineDash([0.15, 0.3]);
+    // track: a two-tone cable (dark under light) that reads on any sky, snow included
+    ctx.setLineDash([0.18, 0.22]);
+    ctx.strokeStyle = 'rgba(40,48,60,0.45)';
+    ctx.lineWidth = 0.14;
     ctx.beginPath();
     ctx.moveTo(e.from[0], e.from[1]);
     ctx.lineTo(e.to[0], e.to[1]);
     ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 0.06;
+    ctx.stroke();
     ctx.setLineDash([]);
+    // where it stops: a faint dashed ghost of the platform and a bracket at each end of the run
+    const ghw = e.width / 2;
     for (const p of [e.from, e.to]) {
-      ctx.fillStyle = 'rgba(255,255,255,0.6)';
-      ctx.beginPath();
-      ctx.arc(p[0], p[1], 0.1, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(40,48,60,0.28)';
+      ctx.lineWidth = 0.06;
+      ctx.setLineDash([0.2, 0.18]);
+      this.roundRect(p[0] - ghw, p[1] - 0.25, e.width, 0.5, 0.18);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#5b6573';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.05;
+      this.roundRect(p[0] - 0.09, p[1] - 0.22, 0.18, 0.44, 0.06);
       ctx.fill();
+      ctx.stroke();
     }
     const { x, y } = this.bodyXf(e.body, alpha);
     const hw = e.width / 2;
