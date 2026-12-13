@@ -26,6 +26,8 @@ interface TerrainVis {
   runs: P[][];
   tufts: { x: number; y: number; a: number; h: number; c: number }[];
   flowers: { x: number; y: number; c: string; s: number }[];
+  /** depth-shading gradient, made once (it depends only on topY and style) */
+  shade?: CanvasGradient;
 }
 
 function hash(n: number) {
@@ -294,6 +296,7 @@ export class Renderer {
     const maxX = Math.max(...xs);
     const inset = Math.min(0.6, (maxX - minX) * 0.2);
     const hang: P[] | undefined = t.hang ? [[minX + inset, topY], [maxX - inset, topY]] : undefined;
+    flowers.sort((a, b) => (a.c < b.c ? -1 : a.c > b.c ? 1 : a.x - b.x));
     return { path, style: t.style ?? 'grass', topY, minX, maxX, hang, runs, tufts, flowers };
   }
 
@@ -521,13 +524,16 @@ export class Renderer {
       // depth shading
       ctx.save();
       ctx.clip(t.path);
-      const g = ctx.createLinearGradient(0, t.topY, 0, t.topY - 9);
-      if (t.style === 'ice') {
-        g.addColorStop(0, 'rgba(40,90,140,0)');
-        g.addColorStop(1, 'rgba(30,70,120,0.45)');
-      } else {
-        g.addColorStop(0, 'rgba(60,30,10,0)');
-        g.addColorStop(1, 'rgba(50,25,10,0.55)');
+      let g = t.shade;
+      if (!g) {
+        g = t.shade = ctx.createLinearGradient(0, t.topY, 0, t.topY - 9);
+        if (t.style === 'ice') {
+          g.addColorStop(0, 'rgba(40,90,140,0)');
+          g.addColorStop(1, 'rgba(30,70,120,0.45)');
+        } else {
+          g.addColorStop(0, 'rgba(60,30,10,0)');
+          g.addColorStop(1, 'rgba(50,25,10,0.55)');
+        }
       }
       ctx.fillStyle = g;
       ctx.fillRect(x0, t.topY - 200, x1 - x0, 201);
@@ -574,20 +580,29 @@ export class Renderer {
           }
           ctx.stroke();
         }
-        for (const f of t.flowers) {
+        // flowers batched: all stems in one stroke, petals in one fill per colour (flowers are sorted by
+        // colour), then all centres in one fill. Each flower's petals are separate subpaths, as before.
+        const fl = t.flowers;
+        ctx.strokeStyle = '#3a8f35';
+        ctx.lineWidth = 0.05;
+        ctx.beginPath();
+        for (const f of fl) {
           if (f.x < x0 || f.x > x1) continue;
-          const s = Math.sin(sway * 0.7 + f.x) * 0.04;
-          ctx.strokeStyle = '#3a8f35';
-          ctx.lineWidth = 0.05;
-          ctx.beginPath();
           ctx.moveTo(f.x, f.y);
-          ctx.lineTo(f.x + s, f.y + 0.35 * f.s);
-          ctx.stroke();
-          ctx.fillStyle = f.c;
-          const fx = f.x + s;
+          ctx.lineTo(f.x + Math.sin(sway * 0.7 + f.x) * 0.04, f.y + 0.35 * f.s);
+        }
+        ctx.stroke();
+        let colour = '';
+        for (const f of fl) {
+          if (f.x < x0 || f.x > x1) continue;
+          if (f.c !== colour) {
+            if (colour) ctx.fill();
+            colour = f.c;
+            ctx.fillStyle = colour;
+            ctx.beginPath();
+          }
+          const fx = f.x + Math.sin(sway * 0.7 + f.x) * 0.04;
           const fy = f.y + 0.35 * f.s;
-          // five petals in one path (separate subpaths, so overlaps fill the same as before)
-          ctx.beginPath();
           for (let i = 0; i < 5; i++) {
             const a = (i / 5) * Math.PI * 2;
             const px = fx + Math.cos(a) * 0.08 * f.s;
@@ -595,12 +610,18 @@ export class Renderer {
             ctx.moveTo(px + 0.065 * f.s, py);
             ctx.arc(px, py, 0.065 * f.s, 0, Math.PI * 2);
           }
-          ctx.fill();
-          ctx.fillStyle = '#ffb703';
-          ctx.beginPath();
-          ctx.arc(fx, fy, 0.05 * f.s, 0, Math.PI * 2);
-          ctx.fill();
         }
+        if (colour) ctx.fill();
+        ctx.fillStyle = '#ffb703';
+        ctx.beginPath();
+        for (const f of fl) {
+          if (f.x < x0 || f.x > x1) continue;
+          const fx = f.x + Math.sin(sway * 0.7 + f.x) * 0.04;
+          const fy = f.y + 0.35 * f.s;
+          ctx.moveTo(fx + 0.05 * f.s, fy);
+          ctx.arc(fx, fy, 0.05 * f.s, 0, Math.PI * 2);
+        }
+        ctx.fill();
       } else if (t.style === 'ice') {
         // snow-dusted, glossy cap
         for (const run of t.runs) {
