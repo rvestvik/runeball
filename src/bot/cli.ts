@@ -15,6 +15,9 @@
 //                                                            nudged ±0.1 s / ±0.2 s, how many still win, and the
 //                                                            tight spots where both 0.1 s nudges fail, plus where
 //                                                            the failed nudges die (`--why`: one line per tight spot)
+//   gems   <n|all>                                           which gems are reachable: those the saved line takes, then
+//                                                            probe runs (hold→, roll back left first, casual play) for
+//                                                            the rest; gems nothing reaches are flagged for a look by hand
 //   rehash <n|all>                                           after a cosmetic edit (gem, sign, theme): re-stamp a
 //                                                            stale saved solution with the level's new hash, only if
 //                                                            its plan still wins. Not for physics changes: re-run check
@@ -316,6 +319,47 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
           (top ? ` · stuck at ${top}` : ''),
       );
     }
+    return 0;
+  }
+
+  if (cmd === 'gems') {
+    // probes for gems off the saved line: hold→, roll back left for a while first, and casual play
+    const probes: [string, string][] = [['hold→', '']];
+    for (const k of [20, 40, 70, 110]) probes.push([`L${k} R300`, `L${k} R300`]);
+    for (let k = 0; k < DIFFICULTY.casualTrials; k++) probes.push([`casual #${k + 1}`, encodePlan(casualPlan(k + 1))]);
+    let flagged = 0;
+    for (const i of levelsFor(pos[1])) {
+      const lv = LEVELS[i];
+      const gemsOf = (plan: string) => {
+        const got = new Set<number>();
+        runPlan(lv, decodePlan(plan), {
+          onStep(g) {
+            let k = 0;
+            for (const e of g.world.ents) if (e.kind === 'gem') (e.taken && got.add(k), k++);
+          },
+        });
+        return got;
+      };
+      const all = lv.objects.filter((o) => o.type === 'gem') as { x: number; y: number }[];
+      const saved = store.levels[lv.name]?.plan;
+      const line = saved !== undefined ? gemsOf(saved) : new Set<number>();
+      const by = new Map<number, string>();
+      for (const [name, plan] of probes) {
+        if (line.size + by.size >= all.length) break;
+        for (const k of gemsOf(plan)) if (!line.has(k) && !by.has(k)) by.set(k, name);
+      }
+      const lost = all.map((_, k) => k).filter((k) => !line.has(k) && !by.has(k));
+      flagged += lost.length;
+      console.log(
+        `${lost.length ? '!' : '✓'} ${i + 1} · ${lv.name}: ${line.size}/${all.length} on the saved line` +
+          (saved === undefined ? ' (no saved solution)' : '') +
+          (by.size ? ` · ${by.size} by probes` : '') +
+          (lost.length ? ` · ${lost.length} not reached by any probe` : ''),
+      );
+      for (const [k, name] of by) console.log(`    ◆ (${fmt(all[k].x)}, ${fmt(all[k].y)}) by ${name}`);
+      for (const k of lost) console.log(`    ? (${fmt(all[k].x)}, ${fmt(all[k].y)}) not reached: check it by hand`);
+    }
+    if (pos[1] === 'all') console.log(`${flagged} gem(s) not reached by the saved line or any probe`);
     return 0;
   }
 
