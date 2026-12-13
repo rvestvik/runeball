@@ -65,6 +65,19 @@ export class Particles {
     }
   }
 
+  /** leaving a ramp lip at speed: grit flung off the lip, trailing the ball (dir ±1), plus a soft puff */
+  takeoff(x: number, y: number, dir: number, n: number, colors: readonly string[], dust: string) {
+    if (!this.enabled) return;
+    for (let i = 0; i < n; i++) {
+      const life = 0.35 + Math.random() * 0.35;
+      this.add({ kind: 'confetti', x: x + (Math.random() - 0.5) * 0.4, y: y + 0.05, vx: dir * (0.5 + Math.random() * 4), vy: 1.5 + Math.random() * 4.5, life, max: life, size: 0.06 + Math.random() * 0.07, color: colors[i % colors.length], rot: Math.random() * 6, vr: (Math.random() - 0.5) * 24, g: -22 });
+    }
+    for (let i = 0; i < Math.ceil(n / 2); i++) {
+      const life = 0.4 + Math.random() * 0.4;
+      this.add({ kind: 'dust', x: x - dir * Math.random() * 0.6, y: y + Math.random() * 0.2, vx: -dir * (0.3 + Math.random() * 1.2), vy: 0.3 + Math.random() * 0.8, life, max: life, size: 0.14 + Math.random() * 0.2, color: dust, g: -1 });
+    }
+  }
+
   /** a shattering ball: chunky spinning shards in every direction, biased along (vx, vy) */
   shatter(x: number, y: number, vx: number, vy: number, n: number, colors: readonly string[]) {
     if (!this.enabled) return;

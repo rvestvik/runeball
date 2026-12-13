@@ -253,6 +253,11 @@ export class Sfx {
     this.tone(120, 175, 0.22, 'sawtooth', 0.018 + 0.02 * k);
     this.tone(240, 300, 0.18, 'triangle', 0.012 + 0.012 * k, 0.05);
   }
+  /** leaving a ramp lip at speed: a quick airy lift with a soft rising tone, k 0..1 with launch speed */
+  takeoff(k: number) {
+    this.noise(0.22, 0.05 + 0.09 * k, 1600 + 1600 * k);
+    this.tone(280 + 80 * k, 620 + 260 * k, 0.18, 'sine', 0.025 + 0.035 * k);
+  }
   /** a pendulum sweeping past: a low airy whoosh with a dull swish of rope, k 0..1 (speed and closeness) */
   swing(k: number) {
     this.noise(0.28, 0.04 + 0.12 * k, 500 + 500 * k);

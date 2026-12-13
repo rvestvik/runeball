@@ -82,6 +82,10 @@ export class Game {
   /** visual only: red flash after a hazard hit, 1 → 0 */
   private hurt = 0;
   private prevV = { x: 0, y: 0 };
+  /** feedback only: grounded last step, and a cooldown so a bumpy run doesn't spray takeoff puffs */
+  private wasGrounded = false;
+  private takeoffCd = 0;
+  private lastSurf: keyof typeof SURFACE_FX = 'none';
   private trail: { x: number; y: number }[] = [];
   private rollDust = 0;
   private winTimer = 0;
@@ -291,6 +295,8 @@ export class Game {
     this.deaths = 0;
     this.acc = 0;
     this.prevV = { x: 0, y: 0 };
+    this.wasGrounded = false;
+    this.takeoffCd = 0;
     this.rollDust = 0;
     this.mushroomCd = 0;
     this.trampCd = 0;
@@ -623,6 +629,25 @@ export class Game {
         }
       }
       this.prevV = { x: v.x, y: v.y };
+
+      // takeoff: leaving the ground fast and rising (a ramp lip, a kicker) flings grit off the lip and
+      // gives a quick airy lift. Feedback only; grounded state comes from the controller, already stepped.
+      this.takeoffCd -= DT;
+      if (this.renderer) {
+        if (this.ctrl.grounded) {
+          const s = w.ballMud() ? (w.level.theme === 'desert' ? 'sand' : 'mud') : w.ballSurface();
+          this.lastSurf = s ?? 'none';
+        } else if (this.wasGrounded && this.takeoffCd <= 0 && v.y > 3.5 && sp > 9 && !this.ctrl.onLoop) {
+          this.takeoffCd = 0.6;
+          const k = Math.min(1, (sp - 9) / 12);
+          const look = SURFACE_FX[this.lastSurf];
+          const gx = p.x - this.ctrl.groundN.x * BALL_R;
+          const gy = p.y - this.ctrl.groundN.y * BALL_R;
+          this.particles.takeoff(gx, gy, Math.sign(v.x) || 1, Math.round(5 + k * 7), look.chips, look.dust);
+          this.sfx.takeoff(k);
+        }
+      }
+      this.wasGrounded = this.ctrl.grounded;
 
       // mud: sticky clods flicked up behind a ball churning through it
       if (this.ctrl.grounded && Math.abs(v.x) > 0.6 && w.ballMud()) {
