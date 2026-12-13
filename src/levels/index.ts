@@ -757,4 +757,33 @@ const level21: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21];
+// 22: wind + glass. A thick pane blocks the valley floor, tougher than you can hit on your own. A
+// gusting tailwind blows down the run: arrive with the gust at your back and you smash through;
+// arrive in a lull and you bounce off. Even a gust isn't enough from a standing start: back up the
+// hill behind you, then roll down into the next gust. Watch the windsock, wait, then go.
+const level22: LevelDef = {
+  name: 'Gust Breaker',
+  subtitle: 'Let the wind hit for you',
+  theme: 'sunset',
+  start: [2, 0.6],
+  star: [70, -2.4],
+  bounds: { x0: -16, x1: 78 },
+  killY: -16,
+  terrain: [
+    surf(-22, 6).curve(-6, 0).to(44, 0).to(44.2, -10).to(52, -10).to(52.2, -3).to(80, -3).solid(-30),
+  ],
+  objects: [
+    { type: 'wind', x0: 8, x1: 40, y0: -1, y1: 7, force: 14, period: 6, on: 0.3, phase: 0.3 },
+    { type: 'glass', x: 38, y: 0, width: 0.8, height: 3.5, strength: 24 },
+    { type: 'spikes', x: 48.1, y: -10, width: 7.6 },
+    { type: 'sign', x: 5, y: 0, text: 'wait for the tailwind →' },
+    { type: 'gem', x: 20, y: 0.6 },
+    { type: 'gem', x: 33, y: 0.6 },
+    { type: 'gem', x: 47, y: 0.2 },
+    { type: 'gem', x: 60, y: -2.4 },
+    // off the line: up the hill behind the start
+    { type: 'gem', x: -15, y: 5.2 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22];

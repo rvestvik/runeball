@@ -147,6 +147,13 @@
       "time": 12.25,
       "deaths": 1,
       "verdict": "OK"
+    },
+    "Gust Breaker": {
+      "hash": "df92697d",
+      "plan": "L3 R2 L13 R39 N14",
+      "time": 7.25,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }
