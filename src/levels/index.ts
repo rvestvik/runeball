@@ -1508,4 +1508,34 @@ const level46: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43, level44, level45, level46];
+// 47: two capped kickers with a glass pane between. Ease off for the first beam, then build speed to
+// smash the pane; the glass bleeds speed, so the second capped jump takes what's left. Too timid and the
+// pane holds; too wild and the first beam gets you.
+const level47: LevelDef = {
+  name: 'Pane Relay',
+  subtitle: 'Soft, hard, soft',
+  theme: 'factory',
+  start: [2, 0.6],
+  star: [64, 0.6],
+  bounds: { x0: -12, x1: 72 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(19, 0).easeIn(24, 1.2).to(24.2, -12).to(30, -12).to(30.2, 0).to(41, 0).easeIn(46, 1.2).to(46.2, -12).to(52, -12).to(52.2, 0).to(84, 0).solid(-30, 'stone'),
+    beam(24.5, 29.5, 3.2, 3.8),
+    beam(46.5, 51.5, 3.4, 4),
+  ],
+  objects: [
+    { type: 'spikes', x: 27, y: -12, width: 5.4 },
+    { type: 'spikes', x: 27, y: 3.2, width: 5, down: true },
+    { type: 'glass', x: 40, y: 0, width: 0.7, height: 3.5, strength: 13 },
+    { type: 'spikes', x: 49, y: -12, width: 5.4 },
+    { type: 'spikes', x: 49, y: 3.4, width: 5, down: true },
+    { type: 'sign', x: 10, y: 0, text: 'soft, hard, soft' },
+    { type: 'gem', x: 14, y: 0.6 },
+    { type: 'gem', x: 36, y: 0.6 },
+    { type: 'gem', x: 57, y: 0.6 },
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43, level44, level45, level46, level47];

@@ -322,6 +322,13 @@
       "time": 6.75,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Pane Relay": {
+      "hash": "e4414a04",
+      "plan": "R17 N1 R1 N5 R1 N1 R15 N3",
+      "time": 5.28,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }
