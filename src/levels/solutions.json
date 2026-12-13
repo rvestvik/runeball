@@ -238,6 +238,13 @@
       "time": 7.18,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Mire Pane": {
+      "hash": "51d53463",
+      "plan": "N11 L7 N16 R15 N17",
+      "time": 9.23,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

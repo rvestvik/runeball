@@ -1165,4 +1165,34 @@ const level34: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34];
+// 35: brake, then floor it. A kicker under a thorn beam wants you slow; right after it, a mud strip
+// bleeds your speed just before a glass pane that wants you fast. The runway between is short: ease
+// off for the jump, then push the moment you land.
+const level35: LevelDef = {
+  name: 'Mire Pane',
+  subtitle: 'Brake, then floor it',
+  theme: 'sunset',
+  start: [2, 0.6],
+  star: [61.1, 0.6],
+  bounds: { x0: -12, x1: 69.1 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(19, 0).easeIn(24, 1.4).to(24.2, -12).to(29.5, -12).to(29.7, 0).to(87.1, 0).solid(-30, 'grass'),
+    beam(24.5, 29.5, 3.4, 4),
+  ],
+  objects: [
+    { type: 'spikes', x: 26.75, y: -12, width: 4.9 },
+    { type: 'spikes', x: 27, y: 3.4, width: 5, down: true },
+    { type: 'mud', x: 45, y: 0, width: 3 },
+    { type: 'glass', x: 47.1, y: 0, width: 0.7, height: 3.5, strength: 6.8 },
+    { type: 'sign', x: 14, y: 0, text: 'ease off…' },
+    { type: 'sign', x: 32.5, y: 0, text: '…then push!' },
+    { type: 'gem', x: 12, y: 0.6 },
+    { type: 'gem', x: 36.5, y: 0.6 },
+    { type: 'gem', x: 53.1, y: 0.6 },
+    // off the line: up the slope behind the start
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35];
