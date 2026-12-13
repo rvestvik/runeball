@@ -374,7 +374,7 @@ export class Renderer {
           if (e.x + e.width / 2 > viewX0 && e.x - e.width / 2 < viewX1) this.drawConveyor(e, world.time);
           break;
         case 'glass':
-          if (!e.broken && e.x + e.width / 2 > viewX0 && e.x - e.width / 2 < viewX1) this.drawGlass(e);
+          if (!e.broken && e.x + e.width / 2 > viewX0 && e.x - e.width / 2 < viewX1) this.drawGlass(e, world, time);
           break;
         case 'mud':
           if (e.x + e.width / 2 > viewX0 && e.x - e.width / 2 < viewX1) this.drawMud(e, time);
@@ -1321,11 +1321,48 @@ export class Renderer {
   }
 
   /** glass pane: a pale translucent slab with a frame, diagonal glints, and a white flash when tapped */
-  private drawGlass(e: Extract<Ent, { kind: 'glass' }>) {
+  /**
+   * readiness glow: while the ball heads for a pane, its rim glows amber, turning green once the ball is
+   * fast enough to break it (speed along the pane's face normal ≥ strength, as the world checks).
+   * Upright panes read horizontal speed, floor panes falling speed.
+   */
+  private drawGlassReady(e: Extract<Ent, { kind: 'glass' }>, world: GameWorld, time: number) {
+    if (!world.ball.isActive()) return;
+    const p = world.ball.getPosition();
+    const v = world.ball.getLinearVelocity();
+    const upright = e.height >= e.width;
+    let dist: number;
+    let vn: number;
+    if (upright) {
+      if (p.y < e.y - 1 || p.y > e.y + e.height + 1) return;
+      dist = Math.abs(p.x - e.x) - e.width / 2 - BALL_R;
+      vn = (e.x - p.x) * v.x > 0 ? Math.abs(v.x) : 0;
+    } else {
+      if (Math.abs(p.x - e.x) > e.width / 2 + 0.5 || p.y < e.y) return;
+      dist = p.y - BALL_R - (e.y + e.height);
+      vn = v.y < 0 ? -v.y : 0;
+    }
+    if (dist > 9 || dist < -0.2 || vn < 2) return;
+    const near = 1 - Math.max(0, dist) / 9;
+    const ready = vn >= e.strength;
+    const r = Math.min(1, vn / e.strength);
+    const ctx = this.ctx;
+    const pulse = ready ? 0.75 + 0.25 * Math.sin(time * 18) : 1;
+    ctx.save();
+    ctx.globalAlpha = near * (0.35 + 0.5 * r) * pulse;
+    ctx.strokeStyle = ready ? '#6dff8f' : '#ffb347';
+    ctx.lineWidth = ready ? 0.32 : 0.22;
+    ctx.lineJoin = 'round';
+    ctx.strokeRect(e.x - e.width / 2 - 0.16, e.y - 0.16, e.width + 0.32, e.height + 0.32);
+    ctx.restore();
+  }
+
+  private drawGlass(e: Extract<Ent, { kind: 'glass' }>, world: GameWorld, time: number) {
     const ctx = this.ctx;
     const x0 = e.x - e.width / 2;
     const w = e.width;
     const h = e.height;
+    this.drawGlassReady(e, world, time);
     ctx.save();
     // tall thin panes read as a stray line, especially at night: give them a soft halo behind
     const tall = h > w * 4;
