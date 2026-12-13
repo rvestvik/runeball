@@ -238,6 +238,11 @@ export class Sfx {
     this.noise(0.06, 0.18 * v, 1500);
     this.tone(1900, 1700, 0.04, 'square', 0.03 * v, 0.09);
   }
+  /** a near miss over (or under) thorns: an airy swish with a little bright tick, crisper the closer it was */
+  whew(k: number) {
+    this.noise(0.16, 0.06 + 0.06 * k, 3200 + 1800 * k);
+    this.tone(1400 + 500 * k, 2100 + 600 * k, 0.08, 'sine', 0.035 + 0.03 * k, 0.05);
+  }
   /** made it round a loop: a whoosh sweeping up, capped with a bright two-note chime */
   loopDone() {
     this.noise(0.35, 0.16, 1800);

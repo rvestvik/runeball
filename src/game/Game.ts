@@ -96,6 +96,8 @@ export class Game {
   private inBubble = new Map<object, boolean>();
   /** feedback only: ball's unwrapped angle swept round each loop while near it, and whether it already cheered */
   private loopSweep = new Map<object, { last: number; swept: number; done: boolean }>();
+  /** feedback only: closest the ball's surface came to each thorn strip's tips during the current pass */
+  private thornGap = new Map<object, { min: number; deaths: number; fired: boolean }>();
   private boostCd = 0;
 
   /** pass canvas = null for a headless game: no rendering, no animation loop; drive it with step() */
@@ -125,6 +127,32 @@ export class Game {
   private seesawThunks(w: GameWorld) {
     const bp = w.ball.getPosition();
     for (const e of w.ents) {
+      // thorns: skim past the tips (within 0.3 m) and live, and you get a little "whew"
+      if (e.kind === 'spikes') {
+        const half = e.width / 2 - 0.12;
+        const over = Math.abs(bp.x - e.x) < half && w.ball.isActive();
+        const gap = e.down ? e.y - 0.47 - (bp.y + BALL_R) : bp.y - BALL_R - (e.y + 0.47);
+        let st = this.thornGap.get(e);
+        // a new life re-arms every strip
+        if (st && st.deaths !== this.deaths) {
+          this.thornGap.delete(e);
+          st = undefined;
+        }
+        if (over) {
+          if (!st) this.thornGap.set(e, (st = { min: Infinity, deaths: this.deaths, fired: false }));
+          if (gap > -0.05) st.min = Math.min(st.min, gap);
+        } else if (st && st.min < Infinity) {
+          // the pass ends when the ball leaves the strip sideways; one cheer per strip per life
+          const min = st.min;
+          st.min = Infinity;
+          if (min < 0.3 && !st.fired && this.deadTimer <= 0 && this.mode === 'play') {
+            st.fired = true;
+            this.sfx.whew(1 - Math.max(0, min) / 0.3);
+            this.particles.sparkle(bp.x, bp.y + (e.down ? BALL_R : -BALL_R), 5, '#c9f7ff', 2.5);
+          }
+        }
+        continue;
+      }
       // loops: once the ball has swept most of the way round, a rising whoosh and a ring of sparks on the rim
       if (e.kind === 'loop') {
         const dx = bp.x - e.cx;
@@ -220,6 +248,7 @@ export class Game {
     this.liftSpeed.clear();
     this.inBubble.clear();
     this.loopSweep.clear();
+    this.thornGap.clear();
     this.boostCd = 0;
     this.particles.list.length = 0;
     this.respawn = [...level.start];
