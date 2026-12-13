@@ -1278,4 +1278,32 @@ const level38: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38];
+// 39: a boost pad, a capped kicker and a glass pane, pulling against each other. The pad flings you far
+// faster than the kicker allows (its thorn beam catches you), so brake on the run-in, but the pane
+// 8 m past the landing needs real speed to break: brake just enough, then push hard off the landing.
+const level39: LevelDef = {
+  name: 'Brake and Break',
+  subtitle: 'Slow for the jump, fast for the glass',
+  theme: 'factory',
+  start: [2, 0.6],
+  star: [60, 0.6],
+  bounds: { x0: -12, x1: 68 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(25, 0).easeIn(30, 1.2).to(30.2, -12).to(36, -12).to(36.2, 0).to(74, 0).solid(-30, 'stone'),
+    beam(30.5, 35.5, 3.4, 4),
+  ],
+  objects: [
+    { type: 'boost', x: 10, y: 0, power: 24 },
+    { type: 'spikes', x: 33, y: -12, width: 5.4 },
+    { type: 'spikes', x: 33, y: 3.4, width: 5, down: true },
+    { type: 'glass', x: 44, y: 0, width: 0.7, height: 3.5, strength: 13.8 },
+    { type: 'sign', x: 6, y: 0, text: 'brake, then smash' },
+    { type: 'gem', x: 18, y: 0.6 },
+    { type: 'gem', x: 33, y: 2.6 },
+    { type: 'gem', x: 50, y: 0.6 },
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39];

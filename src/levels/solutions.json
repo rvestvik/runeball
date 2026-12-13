@@ -266,6 +266,13 @@
       "time": 7.35,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Brake and Break": {
+      "hash": "544fdcdb",
+      "plan": "R18 L4 R8 N2",
+      "time": 4.27,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }
