@@ -30,6 +30,11 @@ Never repeat the previous iteration's category, and favour categories the log sh
 | **bot** | 5% | Make the learner faster or smarter (`src/bot/learn.ts`), better difficulty metrics, tooling |
 | **rework** | — | Make a non-tutorial level that `npm run bot -- check all` marks TOO_EASY genuinely require skill |
 
+**Level cap: 50.** Count the entries in `LEVELS` (`src/levels/index.ts`). Once there are 50, stop adding levels and improve the existing game instead:
+- Drop **new-level** and share its weight among the other categories.
+- A **mechanic** goes into an existing level (reworked), never a new one.
+- Reworking existing levels becomes a full category: retune difficulty or the margin, fix TOO_EASY or knife-edge spots, move unreachable or dull gems, and refresh signs and themes. The geometry rule below is lifted for this.
+
 Keep the scope finishable in one iteration.
 
 ## 3. Rules
@@ -44,7 +49,7 @@ Keep the scope finishable in one iteration.
   - Built with the helpers in `src/levels/helpers.ts`. Read the design notes at the top of `src/levels/index.ts` first.
   - They progress left → right with the star at the far right, because the bot measures progress by x.
   - Give every level a unique `name`: saved solutions are keyed by it.
-  - Append new levels to `LEVELS`. Never mark a new level `tutorial`.
+  - Append new levels to `LEVELS`. Never mark a new level `tutorial`. Never go past 50 levels (see the level cap above).
   - Don't change the geometry of an existing level unless that is the task.
   - Gems should be reachable, and some should sit off the obvious line.
 - **Code:**
