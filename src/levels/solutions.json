@@ -252,6 +252,13 @@
       "time": 9.08,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Bubble Bounce": {
+      "hash": "f4a175de",
+      "plan": "R12 N1 R14 N19 R6 N4",
+      "time": 8.18,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

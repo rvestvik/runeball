@@ -1224,4 +1224,32 @@ const level36: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36];
+// 37: a trampoline inside a low-gravity bubble. Each bounce returns a little more than it took, and in
+// thin air the heights balloon: pump until the bounces clear the 8 m wall, then drift right onto it,
+// before they grow into the thorns hanging from the bubble's ceiling. Hold → and you hit the wall.
+const level37: LevelDef = {
+  name: 'Bubble Bounce',
+  subtitle: 'High enough, not too high',
+  theme: 'sky',
+  start: [2, 0.6],
+  star: [43, 8.6],
+  bounds: { x0: -12, x1: 53 },
+  killY: -10,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(11.8, 0).notch(14, 4.2).to(19, 0).to(19.2, 8).to(49, 8).solid(-8, 'stone'),
+    beam(11, 19.2, 11.5, 12.1),
+  ],
+  objects: [
+    { type: 'trampoline', x: 14, y: -0.6, width: 4, power: 10 },
+    { type: 'lowgrav', x0: 11, x1: 19.2, y0: -0.6, y1: 11.5, scale: 0.5 },
+    { type: 'spikes', x: 15.1, y: 11.5, width: 8.2, down: true },
+    { type: 'sign', x: 7, y: 0, text: 'pump, then hop' },
+    { type: 'gem', x: 9, y: 0.6 },
+    { type: 'gem', x: 14, y: 7 },
+    { type: 'gem', x: 25, y: 8.6 },
+    // off the line: up the slope behind the start
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37];
