@@ -789,8 +789,99 @@ export class Renderer {
     ctx.stroke();
   }
 
+  /** vertical mover: a freight lift with guide rails, a headframe with a pulley, and cables to the deck */
+  private drawLift(e: Extract<Ent, { kind: 'mover' }>, alpha: number) {
+    const ctx = this.ctx;
+    const cx = e.from[0];
+    const hw = e.width / 2;
+    const y0 = Math.min(e.from[1], e.to[1]) - 3;
+    const top = Math.max(e.from[1], e.to[1]) + 3.2;
+    const { y } = this.bodyXf(e.body, alpha);
+    // guide rails (behind the deck), with cross-ties
+    for (const pass of [0, 1]) {
+      ctx.strokeStyle = pass ? '#7d858e' : OUTLINE;
+      ctx.lineWidth = pass ? 0.1 : 0.18;
+      ctx.beginPath();
+      for (const sx of [-1, 1]) {
+        ctx.moveTo(cx + sx * (hw - 0.15), y0);
+        ctx.lineTo(cx + sx * (hw - 0.15), top);
+      }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(60,66,74,0.55)';
+    ctx.lineWidth = 0.06;
+    ctx.beginPath();
+    for (let ty = y0 + 0.6; ty < top - 0.4; ty += 1.4) {
+      ctx.moveTo(cx - hw + 0.15, ty);
+      ctx.lineTo(cx + hw - 0.15, ty + 0.7);
+    }
+    ctx.stroke();
+    // headframe beam and pulley
+    ctx.fillStyle = '#5d646c';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.08;
+    this.roundRect(cx - hw - 0.2, top - 0.1, e.width + 0.4, 0.45, 0.1);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#9aa2ab';
+    ctx.beginPath();
+    ctx.arc(cx, top - 0.35, 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = OUTLINE;
+    ctx.beginPath();
+    ctx.arc(cx, top - 0.35, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    // cables from the pulley to the deck's corners
+    ctx.strokeStyle = '#3b3f45';
+    ctx.lineWidth = 0.06;
+    ctx.beginPath();
+    for (const sx of [-1, 1]) {
+      ctx.moveTo(cx + sx * 0.38, top - 0.35);
+      ctx.lineTo(cx + sx * (hw - 0.35), y + 0.25);
+    }
+    ctx.stroke();
+    // deck: steel plate with hazard stripes on its edge
+    ctx.save();
+    ctx.translate(cx, y);
+    ctx.fillStyle = '#6f7882';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.08;
+    ctx.beginPath();
+    ctx.moveTo(-hw + 0.2, -0.25);
+    ctx.lineTo(-hw * 0.5, -0.75);
+    ctx.lineTo(hw * 0.5, -0.75);
+    ctx.lineTo(hw - 0.2, -0.25);
+    ctx.fill();
+    ctx.stroke();
+    this.roundRect(-hw, -0.25, e.width, 0.5, 0.08);
+    ctx.fillStyle = '#ffc93c';
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = '#2b2b30';
+    ctx.beginPath();
+    for (let sx = -hw - 0.5; sx < hw + 0.5; sx += 0.5) {
+      ctx.moveTo(sx, -0.25);
+      ctx.lineTo(sx + 0.25, -0.25);
+      ctx.lineTo(sx + 0.5, 0.25);
+      ctx.lineTo(sx + 0.25, 0.25);
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.restore();
+    ctx.stroke();
+    ctx.fillStyle = '#c3cad1';
+    ctx.fillRect(-hw + 0.05, 0.13, e.width - 0.1, 0.08);
+    ctx.restore();
+  }
+
   private drawMover(e: Extract<Ent, { kind: 'mover' }>, alpha: number) {
     const ctx = this.ctx;
+    if (Math.abs(e.from[0] - e.to[0]) < 0.01) {
+      this.drawLift(e, alpha);
+      return;
+    }
     // track
     ctx.strokeStyle = 'rgba(255,255,255,0.55)';
     ctx.lineWidth = 0.08;
