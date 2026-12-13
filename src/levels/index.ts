@@ -1,4 +1,4 @@
-import { surf, block } from './helpers';
+import { surf, block, beam } from './helpers';
 import type { LevelDef } from './types';
 
 export type { LevelDef } from './types';
@@ -855,9 +855,9 @@ const level25: LevelDef = {
   killY: -16,
   terrain: [
     surf(-16, 6).curve(4, 0).to(16, 0).to(19.6, -1.03).to(19.8, -10).to(23.72, -10).to(23.82, -0.30).to(24.42, -0.30).to(24.52, -10).to(28.24, -10).to(28.34, -1.03).to(30.74, -1.03).to(30.84, -10).to(34.46, -10).to(34.56, -0.30).to(35.16, -0.30).to(35.26, -10).to(38.99, -10).to(39.09, -1.03).to(41.49, -1.03).to(41.59, -10).to(45.21, -10).to(45.31, -0.30).to(45.91, -0.30).to(46.01, -10).to(49.73, -10).to(49.83, -1.03).to(52.23, -1.03).to(82.23, -1.03).solid(-30, 'stone'),
-    block(28.04, 31.34, 0.3, 0.9),
-    block(38.79, 42.09, 0.3, 0.9),
-    block(49.53, 52.83, 0.3, 0.9),
+    beam(28.04, 31.34, 0.3, 0.9),
+    beam(38.79, 42.09, 0.3, 0.9),
+    beam(49.53, 52.83, 0.3, 0.9),
   ],
   objects: [
     { type: 'spikes', x: 36.01, y: -10, width: 32.03 },

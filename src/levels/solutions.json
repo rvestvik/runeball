@@ -170,7 +170,7 @@
       "verdict": "OK"
     },
     "Teeter Steps": {
-      "hash": "20294773",
+      "hash": "9bad1da5",
       "plan": "N7 L5 R16 N16 R11 L5 R9 L9 R14 N12 R8 N3 R6 N3 R19 N2",
       "time": 14.47,
       "deaths": 0,

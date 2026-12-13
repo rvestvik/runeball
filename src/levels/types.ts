@@ -6,6 +6,8 @@ export interface TerrainDef {
   /** number of leading vertices that form the top surface polyline */
   topCount: number;
   style?: 'grass' | 'stone' | 'ice';
+  /** art only: a floating piece hung on two chains running up out of view */
+  hang?: boolean;
 }
 
 export type ObjDef =

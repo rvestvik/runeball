@@ -83,6 +83,11 @@ export function island(x0: number, x1: number, y: number, depth = 1.6, style: Te
   return { poly: [...top, [x1, y - 0.25], ...under, [x0, y - 0.25]], topCount: 2, style };
 }
 
+/** Stone beam hanging in mid-air on two chains (the chains are art only). */
+export function beam(x0: number, x1: number, y0: number, y1: number, style: TerrainDef['style'] = 'stone'): TerrainDef {
+  return { ...block(x0, x1, y0, y1, style), hang: true };
+}
+
 /** Rectangular stone pillar/block. */
 export function block(x0: number, x1: number, y0: number, y1: number, style: TerrainDef['style'] = 'stone'): TerrainDef {
   return {

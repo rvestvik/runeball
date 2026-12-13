@@ -21,6 +21,8 @@ interface TerrainVis {
   /** snow levels: icicles under floating pieces (overhangs), plus a snow cap on top */
   icicles?: { x: number; y: number; len: number; w: number }[];
   cap?: P[];
+  /** chain anchor points on top of a hung piece */
+  hang?: P[];
   runs: P[][];
   tufts: { x: number; y: number; a: number; h: number; c: number }[];
   flowers: { x: number; y: number; c: string; s: number }[];
@@ -282,7 +284,12 @@ export class Renderer {
       }
     }
     const xs = t.poly.map((p) => p[0]);
-    return { path, style: t.style ?? 'grass', topY: Math.max(...top.map((p) => p[1])), minX: Math.min(...xs), maxX: Math.max(...xs), runs, tufts, flowers };
+    const topY = Math.max(...top.map((p) => p[1]));
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const inset = Math.min(0.6, (maxX - minX) * 0.2);
+    const hang: P[] | undefined = t.hang ? [[minX + inset, topY], [maxX - inset, topY]] : undefined;
+    return { path, style: t.style ?? 'grass', topY, minX, maxX, hang, runs, tufts, flowers };
   }
 
   render(world: GameWorld, cam: Camera, particles: Particles, ball: BallVis, alpha: number, time: number) {
@@ -311,6 +318,7 @@ export class Renderer {
     // wind sits behind the terrain so it only reads in open air
     for (const e of world.ents) if (e.kind === 'wind' && e.x1 > viewX0 && e.x0 < viewX1) this.drawWind(e, time, viewX0, viewX1);
     for (const e of world.ents) if (e.kind === 'loop') this.drawLoop(e, false);
+    this.drawChains(viewX0, viewX1, cy + h / 2 / ppm + 1);
     this.drawTerrain(time, viewX0, viewX1);
 
     for (const e of world.ents) {
@@ -446,6 +454,43 @@ export class Renderer {
       ctx.strokeStyle = '#f6fbff';
       ctx.lineWidth = 0.3;
       this.polyline(t.cap, 0, 0.1);
+    }
+  }
+
+  /** chains holding up hung terrain pieces: links from each anchor up past the top of the view */
+  private drawChains(x0: number, x1: number, top: number) {
+    const ctx = this.ctx;
+    const step = 0.36;
+    for (const t of this.terrain) {
+      if (!t.hang || t.maxX < x0 || t.minX > x1) continue;
+      for (const [ax, ay] of t.hang) {
+        const yEnd = Math.min(top, ay + 60);
+        // links alternate face-on (ovals) and edge-on (bars); outline pass then steel pass
+        for (const pass of [0, 1]) {
+          ctx.strokeStyle = pass ? '#9aa2ab' : OUTLINE;
+          ctx.lineWidth = pass ? 0.06 : 0.13;
+          ctx.beginPath();
+          let k = 0;
+          for (let y = ay + 0.15; y < yEnd; y += step, k++) {
+            if (k % 2 === 0) {
+              ctx.moveTo(ax + 0.1, y + step / 2);
+              ctx.ellipse(ax, y + step / 2, 0.1, step * 0.62, 0, 0, Math.PI * 2);
+            } else {
+              ctx.moveTo(ax, y - 0.04);
+              ctx.lineTo(ax, y + step + 0.04);
+            }
+          }
+          ctx.stroke();
+        }
+        // bracket bolted to the beam
+        ctx.fillStyle = '#5d646c';
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 0.06;
+        ctx.beginPath();
+        ctx.roundRect(ax - 0.16, ay - 0.04, 0.32, 0.22, 0.05);
+        ctx.fill();
+        ctx.stroke();
+      }
     }
   }
 
