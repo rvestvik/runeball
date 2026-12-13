@@ -207,6 +207,11 @@ export class Renderer {
     for (const e of world.ents) {
       if (e.kind !== 'wind') continue;
       let x = e.x0 - 1.2;
+      // over a pit (ground far below the ground a metre upwind)? step back onto the lip so the sock is seen
+      for (let k = 0; k < 16; k++) {
+        if (world.groundY(x - 1, e.y1) - world.groundY(x, e.y1) > 3) x -= 1;
+        else break;
+      }
       for (let k = 0; k < 8; k++) {
         // left edge of the clearance around any launcher the pole would stand on
         let edge = Infinity;
@@ -1063,10 +1068,17 @@ export class Renderer {
     ctx.beginPath();
     ctx.roundRect(e.x0, e.y0, w, h, r);
     const g = ctx.createLinearGradient(0, e.y0, 0, e.y1);
-    g.addColorStop(0, `rgba(190,160,255,${e.inside ? 0.26 : 0.18})`);
-    g.addColorStop(1, 'rgba(150,200,255,0.08)');
+    g.addColorStop(0, `rgba(170,140,255,${e.inside ? 0.32 : 0.24})`);
+    g.addColorStop(1, 'rgba(140,190,255,0.12)');
     ctx.fillStyle = g;
     ctx.fill();
+    // soft glowing rim so the edge reads on warm skies too (sunset, factory)
+    ctx.strokeStyle = 'rgba(120,90,220,0.22)';
+    ctx.lineWidth = 0.4;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = 0.18;
+    ctx.stroke();
     ctx.setLineDash([0.5, 0.35]);
     ctx.lineDashOffset = -time * 0.6;
     ctx.strokeStyle = 'rgba(225,210,255,0.75)';
