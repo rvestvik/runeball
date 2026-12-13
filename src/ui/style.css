@@ -152,6 +152,20 @@ body.touch .touch-only {
 body.touch .desktop-only {
   display: none;
 }
+/* keyboard shortcut chips on menu buttons (desktop only) */
+.btn kbd {
+  display: inline-block;
+  font: inherit;
+  font-size: 0.62em;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 6px 2px;
+  margin-left: 4px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  opacity: 0.55;
+  vertical-align: 0.15em;
+}
 
 .menu {
   display: flex;

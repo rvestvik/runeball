@@ -120,7 +120,7 @@ const game = new Game($<HTMLCanvasElement>('game'), input, sfx, {
         ? 'Replay: not saved'
         : isBest && prev ? 'New best!' : prev ? `Best: ${fmt(prev.time)}` : '';
       const last = i === LEVELS.length - 1;
-      $('btn-next').textContent = last ? 'All done! 🎉' : 'Next level';
+      $('btn-next-label').textContent = last ? 'All done! 🎉' : 'Next level';
       $('win').querySelector('h2')!.textContent = last ? 'You beat Runeball!' : 'Level complete!';
       const unlock = $('win-unlock');
       unlock.classList.remove('show');

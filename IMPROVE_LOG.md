@@ -271,3 +271,7 @@ Verified: build ✓ · tsc ✓ · verify 23/23 ✓ · rehash 19/23 ✓ (plans st
 ## 2026-12-13 · effects · Mushrooms burst into spores
 A mushroom launch used the generic pink sparkle shared with other pickups. Now it bursts into spores (`Particles.spores`): a ring of soft pink and cream puffs shooting sideways from the cap and settling, plus golden and pink specks that drift upward for 1–1.8 s. The launch reads as the mushroom exhaling, and it fits the new forest level Spore Drift. Visual only, disabled in headless runs like all particles.
 Verified: build ✓ · tsc ✓ · verify 23/23 ✓ · browser: L23 first launch shows the pink puff ring at the cap, with spores still drifting 0.5 s later; no console errors
+
+## 2026-12-13 · polish · Menu buttons show their keyboard shortcuts
+The game has handy keys: R restarts or replays, Esc pauses, resumes or leaves the win screen, and Enter goes to the next level. But they were only listed once in a hint line on the title screen. Pause and win buttons now carry small outlined key chips: Resume Esc, Restart R, Next level ⏎, Replay R, Levels Esc. They're hidden on touch devices (desktop-only). The Next button's dynamic label ("All done! 🎉" on the last level) now goes into its own span, so the chip survives.
+Verified: build ✓ · tsc ✓ · verify 23/23 ✓ · browser: win and pause panels show the chips; pressing R on the win screen replayed, and Esc paused; no console errors
