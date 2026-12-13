@@ -287,6 +287,13 @@
       "time": 15.92,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Glass Ceiling": {
+      "hash": "479acbd7",
+      "plan": "R4 N2 R8 N6 R9 N17 R14 N6 R14 N6 R14 N6 R1",
+      "time": 10.65,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

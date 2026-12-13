@@ -1366,4 +1366,29 @@ const level41: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41];
+// 42: a glass ceiling over a trampoline, beside a 8 m wall. Under the pane the bounces can't get
+// high enough to clear the wall, and soft hits just knock you back down: pump until a bounce strikes the
+// glass hard enough to shatter it, then sail up and drift right onto the wall.
+const level42: LevelDef = {
+  name: 'Glass Ceiling',
+  subtitle: 'Bounce through it',
+  theme: 'day',
+  start: [2, 0.6],
+  star: [42.5, 8.6],
+  bounds: { x0: -12, x1: 52.5 },
+  killY: -10,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(11.8, 0).notch(14, 4.2).to(18.5, 0).to(18.7, 8).to(48.5, 8).solid(-8, 'stone'),
+  ],
+  objects: [
+    { type: 'trampoline', x: 14, y: -0.6, width: 4, power: 14 },
+    { type: 'glass', x: 14.75, y: 7, width: 7.5, height: 0.4, strength: 10 },
+    { type: 'sign', x: 7, y: 0, text: 'bounce through it' },
+    { type: 'gem', x: 9, y: 0.6 },
+    { type: 'gem', x: 14, y: 5.5 },
+    { type: 'gem', x: 24.5, y: 8.6 },
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42];
