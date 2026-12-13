@@ -1377,6 +1377,28 @@ export class Renderer {
     const x0 = e.x - e.width / 2;
     const x1 = e.x + e.width / 2;
     const top = e.y + 0.36; // high enough to bury the grass tufts
+    // wet ground soaking out past both ends, so a pool reads from afar even on dark dirt
+    for (const [ex, dir] of [[x0, -1], [x1, 1]] as const) {
+      const wg = ctx.createLinearGradient(ex, 0, ex + dir * 0.8, 0);
+      wg.addColorStop(0, 'rgba(50,32,16,0.55)');
+      wg.addColorStop(1, 'rgba(50,32,16,0)');
+      ctx.fillStyle = wg;
+      ctx.fillRect(Math.min(ex, ex + dir * 0.8), e.y - 0.06, 0.8, 0.14);
+    }
+    // splatter: clods flung onto the ground just past the edges
+    ctx.fillStyle = '#6b4729';
+    ctx.strokeStyle = 'rgba(45,30,18,0.8)';
+    ctx.lineWidth = 0.03;
+    for (let k = 0; k < 6; k++) {
+      const h = hash(e.x * 5.7 + k * 13.1);
+      const side = k % 2 ? 1 : -1;
+      const cx = (side > 0 ? x1 : x0) + side * (0.15 + h * 0.6);
+      const r = 0.05 + hash(k * 3.7 + e.x) * 0.06;
+      ctx.beginPath();
+      ctx.ellipse(cx, e.y + r * 0.5, r * 1.4, r, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
     // body: slightly rounded ends, wobbling surface
     ctx.beginPath();
     ctx.moveTo(x0 - 0.05, e.y - 0.05);
@@ -1398,12 +1420,19 @@ export class Renderer {
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 0.06;
     ctx.stroke();
-    // sheen
-    ctx.strokeStyle = 'rgba(255,230,190,0.35)';
-    ctx.lineWidth = 0.05;
+    // wet sheen: a bright glossy band with a slow-drifting glint
+    ctx.strokeStyle = 'rgba(255,236,200,0.5)';
+    ctx.lineWidth = 0.07;
     ctx.beginPath();
-    ctx.moveTo(x0 + 0.4, top - 0.06);
-    ctx.lineTo(x1 - 0.4, top - 0.06);
+    ctx.moveTo(x0 + 0.35, top - 0.07);
+    ctx.lineTo(x1 - 0.35, top - 0.07);
+    ctx.stroke();
+    const gl = x0 + 0.5 + (((time * 0.4 + hash(e.x)) % 1) * Math.max(0.1, e.width - 1));
+    ctx.strokeStyle = 'rgba(255,250,235,0.8)';
+    ctx.lineWidth = 0.08;
+    ctx.beginPath();
+    ctx.moveTo(gl, top - 0.07);
+    ctx.lineTo(gl + 0.35, top - 0.07);
     ctx.stroke();
     // darker speckles in the body
     ctx.fillStyle = 'rgba(40,24,10,0.35)';
