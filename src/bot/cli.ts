@@ -365,6 +365,8 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
   }
 
   if (cmd === 'margin') {
+    // for `margin all`: every level's ±0.1 s score, ranked at the end so knife-edges stand out
+    const scores: { i: number; name: string; p1: number }[] = [];
     for (const i of levelsFor(pos[1])) {
       const lv = LEVELS[i];
       const text = store.levels[lv.name]?.plan;
@@ -447,6 +449,7 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
       }
       const n = cuts.length * 2;
       const pct = (w: number) => `${Math.round((100 * w) / Math.max(1, n))}%`;
+      if (cuts.length) scores.push({ i, name: lv.name, p1: Math.round((100 * wins[1]) / n) });
       console.log(
         `${tight.length ? '!' : '·'} ${i + 1} · ${lv.name}: ${cuts.length} input changes · ±0.1s wins ${pct(wins[1])} · ±0.2s wins ${pct(wins[2])}` +
           (tight.length ? ` · tight at ${tight.slice(0, 6).join(', ')}${tight.length > 6 ? ' …' : ''}` : ''),
@@ -456,6 +459,16 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
         console.log(`    failed nudges end at: ${top.map(([k, n]) => `${k} ×${n}`).join(' · ')}`);
       }
       if (flags.why) for (const l of why) console.log(l);
+    }
+    if (pos[1] === 'all' && scores.length) {
+      scores.sort((a, b) => a.p1 - b.p1);
+      const edge = scores.filter((s) => s.p1 < 30);
+      console.log(`\nlowest margins (±0.1 s): ${scores.slice(0, 6).map((s) => `${s.i + 1} ${s.name} ${s.p1}%`).join(' · ')}`);
+      console.log(
+        edge.length
+          ? `${edge.length} knife-edge level(s) under 30%: ${edge.map((s) => `${s.i + 1} ${s.name}`).join(', ')}`
+          : `no knife-edge levels (all ≥ 30%); median ${scores[scores.length >> 1].p1}%`,
+      );
     }
     return 0;
   }

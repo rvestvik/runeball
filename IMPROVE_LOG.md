@@ -497,3 +497,7 @@ Verified: build ✓ · tsc ✓ · verify 39/39 ✓ · check 39: OK (learner 3/3,
 ## 2026-12-13 · visuals · Glass panes glow amber or green as you approach: are you fast enough?
 Pane strength was invisible, so L35 and L39 ("fast for the glass") were guesswork. While the ball heads for an unbroken pane (within 9 m, moving toward it at ≥ 2 m/s), the pane's rim glows amber, brightening with speed, and turns a pulsing green once the speed along its face normal reaches its strength (the same test the world uses to break it). Upright panes read horizontal speed, floor panes falling speed. Drawing only.
 Verified: build ✓ · tsc ✓ · verify 39/39 ✓ · browser: L39 just after landing amber (13.3 vs strength 13.8), then green at 13.9 before it shatters; L30 tall pane green (11 vs 10); no console errors
+
+## 2026-12-13 · bot · `margin all` ranks every level and flags knife-edges
+`margin all` printed 39 separate blocks, and spotting the weak levels meant sorting them by hand. It now ends with a summary: the six lowest ±0.1 s scores, then either the levels under 30% (knife-edges, rework candidates) or "no knife-edge levels" with the median. Single-level output is unchanged. First full survey (18.6 s): no knife-edges; lowest are 33 Belt Toss 36%, 25 Teeter Steps 38%, 17 Bog Run 39%, 3 Timber Woods 40%, 27 Rope Run 41%, 10 Bumper Bay 45%; median 58%.
+Verified: build ✓ · tsc ✓ · verify 39/39 ✓ · margin all summary checked against the per-level lines
