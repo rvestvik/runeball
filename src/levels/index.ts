@@ -1252,4 +1252,30 @@ const level37: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37];
+// 38: a swinging log over a kicker's gap, then a belt running back from a ramp. Hold → and the log swats you
+// into the thorn pit: wait at the top and go as it swings away. Past it, a belt runs against you toward a steep
+// ramp: land with speed and keep pushing, or it carries you back.
+const level38: LevelDef = {
+  name: 'Log Swing',
+  subtitle: 'Go when it swings away',
+  theme: 'forest',
+  start: [2, 0.6],
+  star: [63, 5.2],
+  bounds: { x0: -12, x1: 71 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(19, 0).easeIn(24, 1.2).to(24.2, -12).to(31, -12).to(31.2, 0).to(41, 0).to(45, 4.6).to(75, 4.6).solid(-30, 'stone'),
+  ],
+  objects: [
+    { type: 'pendulum', x: 27.5, y: 10.2, length: 8, radius: 1.2, angle: -0.6 },
+    { type: 'spikes', x: 27.6, y: -12, width: 6.4 },
+    { type: 'conveyor', x: 36.25, y: 0, width: 8.5, speed: -10 },
+    { type: 'sign', x: 12, y: 0, text: 'wait for it' },
+    { type: 'gem', x: 9, y: 0.6 },
+    { type: 'gem', x: 27.5, y: 2.0 },
+    { type: 'gem', x: 57, y: 5.2 },
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38];
