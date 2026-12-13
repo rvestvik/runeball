@@ -188,13 +188,20 @@ function buildLevelGrid() {
       stars += b.stars;
     }
   }
-  $('level-tally').textContent = `★ ${stars} / ${LEVELS.length * 3}  ·  ${cleared} of ${LEVELS.length} levels cleared`;
+  const tally = $('level-tally');
+  tally.textContent = `★ ${stars} / ${LEVELS.length * 3}  ·  ${cleared} of ${LEVELS.length} levels cleared`;
+  tally.classList.toggle('complete', cleared === LEVELS.length);
+  tally.classList.toggle('perfect', stars === LEVELS.length * 3);
+  // the card to play next glows (only while something is left to clear)
+  const next = cleared < LEVELS.length && !progress.best[nextLevel()] ? nextLevel() : -1;
   LEVELS.forEach((lv, i) => {
     const b = document.createElement('button');
     const locked = i > progress.unlocked;
     const best = progress.best[i];
     const stars = best?.stars ?? 0;
-    b.className = `lvl t-${lv.theme}${locked ? ' locked' : ''}`;
+    b.className =
+      `lvl t-${lv.theme}${locked ? ' locked' : ''}${stars === 3 ? ' perfect' : ''}` +
+      `${i === next ? ' next' : ''}${i === LEVELS.length - 1 ? ' finale' : ''}`;
     b.innerHTML = `<span class="num">${i + 1}</span><span class="name">${lv.name}</span><span class="mini-stars">${[0, 1, 2]
       .map((k) => (k < stars ? '<b>★</b>' : '★'))
       .join('')}</span><span class="best-time">${best ? fmt(best.time) : locked ? '' : 'new!'}</span>`;

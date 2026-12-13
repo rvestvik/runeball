@@ -477,6 +477,80 @@ body.playing #btn-mute {
   background: linear-gradient(#5d6078, #c98f63 45%, #f0cf9c 58%, #79666f 58%, #54474f);
 }
 
+/* card states: three stars earn a gold frame with a slow glint; the next level to play breathes a
+   soft glow; the last level wears a "finale" ribbon */
+.lvl {
+  position: relative;
+  overflow: hidden;
+}
+.lvl.perfect {
+  border-color: var(--yellow-d);
+  box-shadow: 0 5px 0 var(--ink), inset 0 0 0 3px var(--yellow);
+}
+.lvl.perfect::after {
+  content: '';
+  position: absolute;
+  inset: -40% auto -40% -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 250, 220, 0.55), transparent);
+  transform: rotate(18deg);
+  animation: glint 5s ease-in-out infinite;
+  pointer-events: none;
+}
+.lvl.next {
+  animation: nextGlow 1.8s ease-in-out infinite;
+}
+.lvl.finale::before {
+  content: 'finale';
+  position: absolute;
+  top: 9px;
+  right: -26px;
+  width: 92px;
+  transform: rotate(38deg);
+  background: var(--yellow);
+  border-block: 2px solid var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink);
+  pointer-events: none;
+}
+.tally.complete {
+  color: var(--yellow-d);
+}
+.tally.perfect::after {
+  content: '  ✨';
+}
+@keyframes glint {
+  0%,
+  70% {
+    left: -60%;
+  }
+  100% {
+    left: 130%;
+  }
+}
+@keyframes nextGlow {
+  0%,
+  100% {
+    box-shadow: 0 5px 0 var(--ink), 0 0 0 0 rgba(255, 210, 63, 0);
+  }
+  50% {
+    box-shadow: 0 5px 0 var(--ink), 0 0 0 6px rgba(255, 210, 63, 0.75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lvl.perfect::after {
+    display: none;
+  }
+  .lvl.next {
+    animation: none;
+    box-shadow: 0 5px 0 var(--ink), 0 0 0 5px rgba(255, 210, 63, 0.75);
+  }
+}
+
 /* win */
 .stars {
   display: flex;
