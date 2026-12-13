@@ -1,4 +1,9 @@
+/** honour the OS "reduce motion" setting: no screen shake (absent in Node, so headless bots are unaffected) */
+const motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+
 export class Camera {
+  /** when true, camera shake is suppressed; follows the OS setting live, and can be set directly */
+  static reducedMotion = motionQuery?.matches ?? false;
   x = 0;
   y = 0;
   ppm = 50; // pixels per meter (base * zoom)
@@ -55,7 +60,10 @@ export class Camera {
     this.x += (gx - this.x) * kx;
     this.y += (gy - this.y) * ky;
     this.shake *= Math.exp(-dt * 9);
+    if (Camera.reducedMotion) this.shake = 0;
     this.ox = (Math.random() * 2 - 1) * this.shake;
     this.oy = (Math.random() * 2 - 1) * this.shake;
   }
 }
+
+motionQuery?.addEventListener('change', (e) => (Camera.reducedMotion = e.matches));
