@@ -273,6 +273,13 @@
       "time": 4.27,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Gust Leap": {
+      "hash": "01ecab3e",
+      "plan": "R10 L19 R27 N1 R1 N3 R1 N1 R2 N1",
+      "time": 7.62,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

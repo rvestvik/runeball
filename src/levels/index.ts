@@ -1306,4 +1306,31 @@ const level39: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39];
+// 40: a capped kicker over a pit too wide to clear at the speed the cap allows, unless a tailwind gust is
+// blowing across it. The gust comes and goes: leave the lip below full speed (or the hanging thorns get
+// you) and just as the gust rises, and it carries you over.
+const level40: LevelDef = {
+  name: 'Gust Leap',
+  subtitle: 'Jump with the wind',
+  theme: 'sky',
+  start: [2, 0.6],
+  star: [51.5, 0.6],
+  bounds: { x0: -12, x1: 59.5 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(21, 0).easeIn(26, 1.2).to(26.2, -12).to(35.5, -12).to(35.7, 0).to(65.5, 0).solid(-30, 'stone'),
+    beam(26.5, 31.5, 3.25, 3.85),
+  ],
+  objects: [
+    { type: 'wind', x0: 26.3, x1: 35.5, y0: -12, y1: 9, force: 18, period: 6, on: 0.25, phase: 0 },
+    { type: 'spikes', x: 30.75, y: -12, width: 8.9 },
+    { type: 'spikes', x: 29, y: 3.25, width: 5, down: true },
+    { type: 'sign', x: 14, y: 0, text: 'jump with the wind' },
+    { type: 'gem', x: 9, y: 0.6 },
+    { type: 'gem', x: 32.75, y: 2.2 },
+    { type: 'gem', x: 47.5, y: 0.6 },
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40];
