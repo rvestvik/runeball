@@ -119,6 +119,15 @@ export class Sfx {
     return this.bed;
   }
 
+  /** per-frame parameter glide, skipped when the target hardly moved: avoids piling an automation event onto every param each frame */
+  private glide(p: AudioParam, v: number, t: number, tc: number) {
+    const last = this.glides.get(p);
+    if (last !== undefined && Math.abs(v - last) <= Math.max(1e-4, Math.abs(last) * 0.01)) return;
+    this.glides.set(p, v);
+    p.setTargetAtTime(v, t, tc);
+  }
+  private glides = new Map<AudioParam, number>();
+
   /**
    * call every frame: `gust` 0..1 is the nearest wind zone's strength scaled by closeness, `belt` 0..1
    * how close a conveyor is (1 = riding it). Both 0 fades the ambience out
@@ -127,10 +136,10 @@ export class Sfx {
     const bed = this.ensureBed();
     if (!bed || !this.ctx) return;
     const t = this.ctx.currentTime;
-    bed.gust.gain.setTargetAtTime(0.5 * gust * gust, t, 0.12);
+    this.glide(bed.gust.gain, 0.5 * gust * gust, t, 0.12);
     // the howl rises in pitch as the gust fills
-    bed.gustF.frequency.setTargetAtTime(260 + 260 * gust, t, 0.2);
-    bed.hum.gain.setTargetAtTime(0.11 * belt, t, 0.15);
+    this.glide(bed.gustF.frequency, 260 + 260 * gust, t, 0.2);
+    this.glide(bed.hum.gain, 0.11 * belt, t, 0.15);
   }
 
   /** call every frame: speed in m/s, grounded or not; speed 0 fades everything out */
@@ -144,9 +153,9 @@ export class Sfx {
     const roll = onGround ? Math.min(1, speed / 15) : 0;
     // wind only picks up past cruising speed, and louder in the air
     const gust = Math.max(0, (speed - 12) / 28);
-    bed.rumble.gain.setTargetAtTime(0.22 * roll * roll, t, 0.08);
-    bed.wind.gain.setTargetAtTime(Math.min(0.32, gust * gust * (onGround ? 0.18 : 0.4)), t, 0.15);
-    bed.windF.frequency.setTargetAtTime(450 + 2200 * s, t, 0.1);
+    this.glide(bed.rumble.gain, 0.22 * roll * roll, t, 0.08);
+    this.glide(bed.wind.gain, Math.min(0.32, gust * gust * (onGround ? 0.18 : 0.4)), t, 0.15);
+    this.glide(bed.windF.frequency, 450 + 2200 * s, t, 0.1);
   }
 
   /** thud on impact, voiced by the surface: soft on grass, a sharp click on stone, a glassy tick on ice */

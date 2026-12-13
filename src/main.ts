@@ -79,13 +79,20 @@ window.addEventListener(
 
 let lastGems = 0;
 let winTimer = 0;
+// HUD text is rewritten only when it changes (onHud runs every frame; the timer only ticks each 0.1 s)
+let hudTime = '';
+let hudGems = '';
+let hudOver = false;
 const game = new Game($<HTMLCanvasElement>('game'), input, sfx, {
   onHud(time, gems, total) {
-    $('hud-time-v').textContent = fmt(time);
+    const tt = fmt(time);
+    if (tt !== hudTime) $('hud-time-v').textContent = hudTime = tt;
     // past your best time on this level: the timer turns warm so you know this run won't beat it
     const best = progress.best[game.levelIndex];
-    $('hud-time').classList.toggle('over', !!best && time > best.time);
-    $('hud-gems').textContent = `${gems}/${total}`;
+    const over = !!best && time > best.time;
+    if (over !== hudOver) $('hud-time').classList.toggle('over', (hudOver = over));
+    const gt = `${gems}/${total}`;
+    if (gt !== hudGems) $('hud-gems').textContent = hudGems = gt;
     if (gems !== lastGems) {
       const pill = $('hud-gems').parentElement!;
       pill.classList.remove('bump');
