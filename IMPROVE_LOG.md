@@ -423,3 +423,7 @@ Verified: build ✓ · tsc ✓ · verify 32/32 ✓ · check 32: OK (learner 3/3,
 ## 2026-12-13 · polish · Honour "reduce motion": no screen shake
 About 15 effects now shake the camera (landings, glass, bells, loops, lifts, seesaws, deaths, the win), but only the CSS intro honoured prefers-reduced-motion. Camera now has a static `reducedMotion` that reads the media query and follows it live; when on, shake is zeroed each frame. matchMedia doesn't exist in Node, so headless bots are untouched, and the shake was never part of the sim. README notes it.
 Verified: build ✓ · tsc ✓ · verify 32/32 ✓ · browser: L20 replay's largest shake offset 0.155 m with the flag off, 0 with it on; no console errors
+
+## 2026-12-13 · visuals · Mushrooms show their strength
+Mushrooms in use range from power 13 to 21 but all looked the same, and L32 now asks for different run-ups at power 16 and 13. The cap colour now runs from golden (13) through the classic red (around 16–17) to crimson (21), and the stem carries 1–3 upward chevrons by tier (under 15, under 19, 19 and up). Drawing only; the collision shape is unchanged.
+Verified: build ✓ · tsc ✓ · verify 32/32 ✓ · browser: L32 power-13 golden, L23 power-20 crimson with three chevrons (zoomed); no console errors

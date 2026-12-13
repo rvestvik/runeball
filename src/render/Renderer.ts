@@ -943,13 +943,32 @@ export class Renderer {
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 0.07;
     ctx.stroke();
+    // strength reads at a glance: 1–3 upward chevrons on the stem, and a cap from golden (soft) to crimson (strong)
+    const k = Math.max(0, Math.min(1, (e.power - 13) / 8));
+    const tiers = e.power < 15 ? 1 : e.power < 19 ? 2 : 3;
+    ctx.strokeStyle = '#d9a86a';
+    ctx.lineWidth = 0.06;
+    ctx.beginPath();
+    for (let i = 0; i < tiers; i++) {
+      const cy = 0.14 + i * 0.13;
+      ctx.moveTo(-0.12, cy);
+      ctx.lineTo(0, cy + 0.07);
+      ctx.lineTo(0.12, cy);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.07;
     // cap
     ctx.translate(0, 0.55 - sq * 0.2);
     ctx.scale(1 + sq * 0.35, 1 - sq * 0.45);
     ctx.beginPath();
     ctx.ellipse(0, 0, 0.92, 0.52, 0, 0, Math.PI);
     ctx.quadraticCurveTo(0, -0.12, 0.92, 0);
-    ctx.fillStyle = '#ff4d5a';
+    // golden (255,170,60) → red (255,77,90) at the classic power 16–17 → crimson (205,30,85)
+    const r = k < 0.45 ? 255 : Math.round(255 - (k - 0.45) / 0.55 * 50);
+    const gg = k < 0.45 ? Math.round(170 - (k / 0.45) * 93) : Math.round(77 - (k - 0.45) / 0.55 * 47);
+    const b = k < 0.45 ? Math.round(60 + (k / 0.45) * 30) : Math.round(90 - (k - 0.45) / 0.55 * 5);
+    ctx.fillStyle = `rgb(${r},${gg},${b})`;
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#ffffff';
