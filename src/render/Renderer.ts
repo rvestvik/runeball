@@ -315,7 +315,7 @@ export class Renderer {
           this.drawMushroom(e);
           break;
         case 'spikes':
-          this.drawSpikes(e);
+          if (e.x + e.width / 2 > viewX0 && e.x - e.width / 2 < viewX1) this.drawSpikes(e, viewX0, viewX1);
           break;
         case 'gem':
           if (!e.taken) this.drawGem(e, time);
@@ -1284,7 +1284,7 @@ export class Renderer {
     }
   }
 
-  private drawSpikes(e: Extract<Ent, { kind: 'spikes' }>) {
+  private drawSpikes(e: Extract<Ent, { kind: 'spikes' }>, viewX0: number, viewX1: number) {
     const ctx = this.ctx;
     const n = Math.max(2, Math.round(e.width / 0.4));
     const sw = e.width / n;
@@ -1295,23 +1295,32 @@ export class Renderer {
     this.roundRect(x0 - 0.05, e.y - 0.05, e.width + 0.1, 0.16, 0.05);
     ctx.fill();
     ctx.stroke();
-    for (let i = 0; i < n; i++) {
+    // teeth in view only, batched: one path filled and stroked once, then one path for the shading
+    // (was three draw calls per tooth). The teeth don't overlap, so it looks the same.
+    const i0 = Math.max(0, Math.floor((viewX0 - x0) / sw));
+    const i1 = Math.min(n, Math.ceil((viewX1 - x0) / sw));
+    if (i1 <= i0) return;
+    ctx.beginPath();
+    for (let i = i0; i < i1; i++) {
       const bx = x0 + i * sw;
-      ctx.beginPath();
       ctx.moveTo(bx + 0.02, e.y + 0.1);
       ctx.lineTo(bx + sw / 2, e.y + 0.62);
       ctx.lineTo(bx + sw - 0.02, e.y + 0.1);
       ctx.closePath();
-      ctx.fillStyle = '#dfe6ea';
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
+    }
+    ctx.fillStyle = '#dfe6ea';
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    for (let i = i0; i < i1; i++) {
+      const bx = x0 + i * sw;
       ctx.moveTo(bx + sw / 2, e.y + 0.6);
       ctx.lineTo(bx + sw - 0.04, e.y + 0.12);
       ctx.lineTo(bx + sw / 2, e.y + 0.12);
-      ctx.fillStyle = '#9aa7b0';
-      ctx.fill();
+      ctx.closePath();
     }
+    ctx.fillStyle = '#9aa7b0';
+    ctx.fill();
   }
 
   private drawWater(e: Extract<Ent, { kind: 'water' }>, time: number) {
