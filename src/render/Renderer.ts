@@ -61,12 +61,15 @@ export class Renderer {
   private dirt: CanvasPattern | null = null;
   private stone: CanvasPattern | null = null;
   private ice: CanvasPattern | null = null;
+  /** desert stone: warm sandstone in long, low courses */
+  private sandstone: CanvasPattern | null = null;
   private world: GameWorld | null = null;
 
   constructor(public canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
     this.dirt = this.makeDirt();
     this.stone = this.makeStone();
+    this.sandstone = this.makeStone(['#d9a46c', '#b07a46', 'rgba(255,240,210,0.18)'], 12);
     this.ice = this.makeIce();
   }
 
@@ -170,16 +173,17 @@ export class Renderer {
     return p;
   }
 
-  private makeStone(): CanvasPattern | null {
+  private makeStone(colors = ['#9aa3ad', '#6b7480', 'rgba(255,255,255,0.12)'], course = 16): CanvasPattern | null {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
     const g = c.getContext('2d')!;
-    g.fillStyle = '#9aa3ad';
+    g.fillStyle = colors[0];
     g.fillRect(0, 0, 64, 64);
-    g.strokeStyle = '#6b7480';
+    g.strokeStyle = colors[1];
     g.lineWidth = 2;
-    for (let row = 0; row < 4; row++) {
-      const y = row * 16;
+    // `course`: row height; 64 must divide evenly so the tile repeats seamlessly
+    for (let row = 0; row < 64 / course; row++) {
+      const y = row * course;
       g.beginPath();
       g.moveTo(0, y);
       g.lineTo(64, y);
@@ -188,11 +192,11 @@ export class Renderer {
       for (let x = off; x < 64 + 16; x += 32) {
         g.beginPath();
         g.moveTo(x, y);
-        g.lineTo(x, y + 16);
+        g.lineTo(x, y + course);
         g.stroke();
       }
     }
-    g.fillStyle = 'rgba(255,255,255,0.12)';
+    g.fillStyle = colors[2];
     for (let i = 0; i < 20; i++) g.fillRect(hash(i) * 64, hash(i + 9) * 64, 3, 2);
     const p = this.ctx.createPattern(c, 'repeat');
     p?.setTransform(new DOMMatrix().scale(0.025, -0.025));
@@ -522,7 +526,8 @@ export class Renderer {
     for (const t of this.terrain) {
       if (t.maxX < x0 || t.minX > x1) continue;
       // fill
-      ctx.fillStyle = (t.style === 'stone' ? this.stone : t.style === 'ice' ? this.ice : this.dirt) ?? '#b5774a';
+      const desert = this.world?.level.theme === 'desert';
+      ctx.fillStyle = (t.style === 'stone' ? (desert ? this.sandstone : this.stone) : t.style === 'ice' ? this.ice : this.dirt) ?? '#b5774a';
       ctx.fill(t.path);
       // depth shading
       ctx.save();
@@ -653,6 +658,40 @@ export class Renderer {
           ctx.lineTo(tf.x, tf.y - r * 0.3);
           ctx.fill();
         }
+      } else if (desert) {
+        // sandstone under a drift of sand: a golden cap with soft heaps, and a few dry grass tufts
+        for (const run of t.runs) {
+          if (run[run.length - 1][0] < x0 || run[0][0] > x1) continue;
+          ctx.strokeStyle = OUTLINE;
+          ctx.lineWidth = 0.42;
+          this.polyline(run, 0, 0.04);
+          ctx.strokeStyle = '#ecca8a';
+          ctx.lineWidth = 0.3;
+          this.polyline(run, 0, 0.06);
+          ctx.strokeStyle = 'rgba(255,245,215,0.6)';
+          ctx.lineWidth = 0.06;
+          this.polyline(run, 0, 0.16);
+        }
+        ctx.fillStyle = '#ecca8a';
+        ctx.beginPath();
+        for (const tf of t.tufts) {
+          if (tf.x < x0 || tf.x > x1 || tf.c < 0.88) continue;
+          const r = 0.12 + tf.h * 0.6;
+          ctx.moveTo(tf.x + r, tf.y + 0.02);
+          ctx.ellipse(tf.x, tf.y + 0.02, r, r * 0.55, 0, 0, Math.PI, true);
+        }
+        ctx.fill();
+        ctx.strokeStyle = '#a8924e';
+        ctx.lineWidth = 0.05;
+        ctx.beginPath();
+        for (const tf of t.tufts) {
+          if (tf.x < x0 || tf.x > x1 || tf.c > 0.035) continue;
+          for (const k of [-1, 0, 1]) {
+            ctx.moveTo(tf.x, tf.y + 0.05);
+            ctx.lineTo(tf.x + k * 0.14, tf.y + 0.05 + tf.h * (k ? 1.1 : 1.5));
+          }
+        }
+        ctx.stroke();
       } else if (this.world?.level.theme === 'snow') {
         // stone under a soft snow cap with a few lumps, so snowy levels don't show bare masonry tops
         for (const run of t.runs) {
