@@ -800,6 +800,7 @@ export class Game {
     }
     this.prevV = { x: 0, y: 0 };
     this.ctrl.reset();
+    for (const g of this.world.restoreGlass(this.respawn[0])) this.particles.sparkle(g.cx, g.cy, 10, '#dff6ff', 2);
     this.particles.ring(this.respawn[0], this.respawn[1], '#ffffff');
     this.particles.sparkle(this.respawn[0], this.respawn[1], 12, '#ffffff', 3);
   }

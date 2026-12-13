@@ -1404,13 +1404,13 @@ const level43: LevelDef = {
   killY: -20,
   terrain: [
     surf(-14, 6).curve(0, 4).curve(18, -4).to(45, -4).easeIn(50, -2.8).to(50.2, -16).to(56, -16).to(56.2, -4).to(86, -4).solid(-30, 'stone'),
-    beam(50.5, 55.5, -0.8, -0.2),
+    beam(50.5, 55.5, -0.85, -0.25),
   ],
   objects: [
     { type: 'loop', x: 34, y: -4, r: 3.5 },
     { type: 'glass', x: 40, y: -4, width: 0.7, height: 3.5, strength: 17.8 },
     { type: 'spikes', x: 53, y: -16, width: 5.4 },
-    { type: 'spikes', x: 53, y: -0.8, width: 5, down: true },
+    { type: 'spikes', x: 53, y: -0.85, width: 5, down: true },
     { type: 'sign', x: 10, y: 1.8, text: 'flat out…' },
     { type: 'gem', x: 8.7, y: 0.9 },
     { type: 'gem', x: 34, y: 1.8 },

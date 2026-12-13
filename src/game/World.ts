@@ -344,7 +344,7 @@ export class GameWorld {
           kind: 'glass' as const, body, x: o.x, y: o.y, width: o.width, height: o.height,
           strength: o.strength ?? 13, broken: false, brokeAt: 0, hit: 0, crack: 0, cx: o.x, cy: o.y + o.height / 2,
         };
-        body.createFixture({ shape: pl.Box(o.width / 2, o.height / 2), friction: 0.4, userData: { kind: 'glass', ent } satisfies FxTag });
+        GameWorld.glassFixture(ent);
         this.ents.push(ent);
         break;
       }
@@ -578,6 +578,29 @@ export class GameWorld {
       this.ball.setLinearVelocity(pl.Vec2(v.x * GLASS_KEEP, v.y * GLASS_KEEP));
     }
     this.shattered.length = 0;
+  }
+
+  private static glassFixture(ent: Extract<Ent, { kind: 'glass' }>) {
+    ent.body.createFixture({ shape: pl.Box(ent.width / 2, ent.height / 2), friction: 0.4, userData: { kind: 'glass', ent } satisfies FxTag });
+  }
+
+  /**
+   * on respawn, panes broken ahead of the respawn point are whole again: otherwise a pane guarding a
+   * later gate could be smashed once, then skipped on the next life. Panes behind a checkpoint stay
+   * broken. Returns the restored panes (for a little sparkle).
+   */
+  restoreGlass(fromX: number) {
+    const out: Extract<Ent, { kind: 'glass' }>[] = [];
+    for (const e of this.ents) {
+      if (e.kind !== 'glass' || !e.broken || e.x < fromX) continue;
+      e.body = this.pw.createBody({ type: 'static', position: pl.Vec2(e.x, e.y + e.height / 2) });
+      GameWorld.glassFixture(e);
+      e.broken = false;
+      e.hit = 0;
+      e.crack = 0;
+      out.push(e);
+    }
+    return out;
   }
 
   /**

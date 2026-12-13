@@ -296,9 +296,9 @@
       "verdict": "OK"
     },
     "Loop and Pane": {
-      "hash": "83843bb6",
-      "plan": "R19 L1 N1 R20 N10 R13",
-      "time": 6.38,
+      "hash": "0160cb4f",
+      "plan": "R10 N1 R8 N1 L1 R21 L3 R2 N1 R5 N2 R1 N3",
+      "time": 6.72,
       "deaths": 0,
       "verdict": "OK"
     },
