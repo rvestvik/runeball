@@ -175,6 +175,13 @@
       "time": 14.47,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Freight Lift": {
+      "hash": "4448a869",
+      "plan": "N1 L6 R4 N1 R7 L14 N10 R18 N2 L7 N10 L2 R21 N9 R2 L6 N2",
+      "time": 12.18,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

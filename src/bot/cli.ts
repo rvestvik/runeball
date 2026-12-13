@@ -98,6 +98,14 @@ async function runPool(tasks: LearnTask[], self: string): Promise<LearnResult[]>
   return out;
 }
 
+/** hold→ outcome; a win that needed deaths is retry luck against a timing gate, so say where it died */
+function holdText(r: RunResult, win = 'WINS') {
+  if (!r.won) return `fails x=${fmt(r.maxX)}`;
+  if (!r.deaths) return `${win} clean`;
+  const at = [...new Set(r.deathAt.map((d) => Math.round(d.x)))].slice(0, 4).map((x) => `x≈${x}`).join(' ');
+  return `${win} after ${r.deaths} death${r.deaths > 1 ? 's' : ''} (${at}: retries beat a timing gate)`;
+}
+
 export async function main(argv: string[], self: string, solutionsPath: string) {
   const { pos, flags } = parseArgs(argv);
   const cmd = pos[0];
@@ -281,14 +289,6 @@ export async function main(argv: string[], self: string, solutionsPath: string) 
     console.log(`${r.won ? 'WON' : r.end.toUpperCase()} in ${fmt(r.steps / 60)}s · deaths ${r.deaths} · gems ${r.gems}/${r.gemTotal} · max x ${fmt(r.maxX)}`);
     return r.won ? 0 : 1;
   }
-
-  /** hold→ outcome; a win that needed deaths is retry luck against a timing gate, so say where it died */
-  const holdText = (r: RunResult, win = 'WINS') => {
-    if (!r.won) return `fails x=${fmt(r.maxX)}`;
-    if (!r.deaths) return `${win} clean`;
-    const at = [...new Set(r.deathAt.map((d) => Math.round(d.x)))].slice(0, 4).map((x) => `x≈${x}`).join(' ');
-    return `${win} after ${r.deaths} death${r.deaths > 1 ? 's' : ''} (${at}: retries beat a timing gate)`;
-  };
 
   if (cmd === 'quick') {
     const idx = levelsFor(pos[1]);

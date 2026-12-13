@@ -875,4 +875,31 @@ const level25: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25];
+// 26: freight lift in a thorn pit. Arrive fast and you roll straight across the lift and off its far
+// edge; brake to a stop on it, ride it up, and roll off onto the hanging ledge, then drop to the star.
+const level26: LevelDef = {
+  name: 'Freight Lift',
+  subtitle: 'Stop on the lift',
+  theme: 'factory',
+  start: [2, 0.6],
+  star: [62, 0.6],
+  bounds: { x0: -14, x1: 70 },
+  killY: -16,
+  terrain: [
+    surf(-16, 5).curve(2, 0).to(20, 0).to(20.2, -10).to(38, -10).to(38.2, 0).to(78, 0).solid(-30, 'stone'),
+    beam(23.3, 38, 9.2, 10),
+  ],
+  objects: [
+    { type: 'spikes', x: 29.1, y: -10, width: 17.4 },
+    { type: 'mover', from: [21.7, -0.25], to: [21.7, 9.75], width: 2.4, period: 6, phase: 0, dwell: 0.3 },
+    { type: 'sign', x: 12, y: 0, text: 'stop on the lift' },
+    { type: 'gem', x: 10, y: 0.6 },
+    { type: 'gem', x: 21.7, y: 5 },
+    { type: 'gem', x: 30.45, y: 10.6 },
+    { type: 'gem', x: 44, y: 0.6 },
+    // off the line: up the slope behind the start
+    { type: 'gem', x: -12, y: 5.2 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26];
