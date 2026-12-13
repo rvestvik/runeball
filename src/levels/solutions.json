@@ -231,6 +231,13 @@
       "time": 14.37,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Swing Valley": {
+      "hash": "7c74dbe3",
+      "plan": "N3 R1 N2 L15 R41 N3",
+      "time": 7.18,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

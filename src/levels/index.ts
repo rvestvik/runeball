@@ -1138,4 +1138,31 @@ const level33: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33];
+// 34: rocking for exactly enough. You start at the bottom of a valley whose right wall is too tall to
+// climb from a standstill: rock back and forth to build energy. But leave with too much and the lip
+// flings you up into the hanging thorns over the gap. Rock up to just enough, then go.
+const level34: LevelDef = {
+  name: 'Swing Valley',
+  subtitle: 'Rock, but not too much',
+  theme: 'day',
+  start: [14, 0.6],
+  star: [54, 8.6],
+  bounds: { x0: -6, x1: 62 },
+  killY: -16,
+  terrain: [
+    surf(-8, 12).to(0, 12).curve(12, 0).to(16, 0).curve(26, 8).easeIn(28, 9).to(28.2, -10).to(34, -10).to(34.2, 8).to(74, 8).solid(-30, 'grass'),
+    beam(28.5, 33.5, 11.4, 12),
+  ],
+  objects: [
+    { type: 'spikes', x: 31, y: -10, width: 5.4 },
+    { type: 'spikes', x: 31, y: 11.4, width: 5, down: true },
+    { type: 'sign', x: 10, y: 1.1, text: '← rock →' },
+    { type: 'gem', x: 21, y: 4.75 },
+    { type: 'gem', x: 3, y: 10.85 },
+    { type: 'gem', x: 40, y: 8.6 },
+    // off the line: high on the back wall, for a big rock
+    { type: 'gem', x: -4, y: 12.6 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34];
