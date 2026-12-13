@@ -193,15 +193,30 @@ export class Renderer {
   }
 
   /** ground height under each wind zone's windsock (left edge, where the player approaches) */
-  private sockY = new Map<Ent, number>();
+  /** windsock spot per wind zone: just upwind of it, stepped clear of launchers so the pole never stands on one */
+  private sock = new Map<Ent, { x: number; y: number }>();
   private signCache = new Map<string, { canvas: HTMLCanvasElement; bw: number; k: number }>();
   /** reusable per-bucket streak lists for drawWind: [index, x, tail, len] × n */
   private windPaths: number[][] = Array.from({ length: WIND_BUCKETS }, () => []);
 
   setWorld(world: GameWorld) {
     this.world = world;
-    this.sockY.clear();
-    for (const e of world.ents) if (e.kind === 'wind') this.sockY.set(e, world.groundY(e.x0 - 1.2, e.y1));
+    this.sock.clear();
+    for (const e of world.ents) {
+      if (e.kind !== 'wind') continue;
+      let x = e.x0 - 1.2;
+      for (let k = 0; k < 8; k++) {
+        // left edge of the clearance around any launcher the pole would stand on
+        let edge = Infinity;
+        for (const o of world.ents) {
+          const half = o.kind === 'mushroom' ? 1.4 : o.kind === 'trampoline' || o.kind === 'boost' ? o.width / 2 + 0.8 : -1;
+          if (half > 0 && 'x' in o && Math.abs(o.x - x) < half) edge = Math.min(edge, o.x - half - 0.1);
+        }
+        if (edge === Infinity) break;
+        x = edge;
+      }
+      this.sock.set(e, { x, y: world.groundY(x, e.y1) });
+    }
     this.terrain = world.level.terrain.map((t, i) => this.buildTerrain(t, i));
     if (world.level.theme === 'snow') {
       world.level.terrain.forEach((t, i) => {
@@ -962,15 +977,16 @@ export class Renderer {
    * about a second before the next one, so the player can time a launch
    */
   private drawWindsock(e: Extract<Ent, { kind: 'wind' }>, simTime: number, time: number) {
-    const gy = this.sockY.get(e);
-    if (gy === undefined) return;
+    const spot = this.sock.get(e);
+    if (!spot) return;
+    const gy = spot.y;
     const ctx = this.ctx;
     const dir = Math.sign(e.force) || 1;
     const now = e.level;
     const soon = windLevel(e, simTime + 0.9);
     // inflation: the live gust, plus a nervous lift when one is coming
     const fill = Math.max(now, soon * 0.45);
-    const x = e.x0 - 1.2;
+    const x = spot.x;
     const top = gy + 2.6;
     ctx.save();
     // pole
