@@ -386,30 +386,58 @@ function factory(ctx: CanvasRenderingContext2D, x: number, base: number, s: numb
   ctx.globalAlpha = 1;
 }
 
-/** twinkling stars in the upper sky; they drift very slightly with the camera */
+/** twinkling stars in the upper sky; they drift very slightly with the camera.
+ * Batched: brightness is quantised into a few levels and each level is one path (fill + glint stroke),
+ * so 140 stars cost ~16 draw calls instead of ~150. */
+const STAR_LEVELS = 8;
+// per-frame scratch, reused (visual only)
+let starX = new Float32Array(0);
+let starY = new Float32Array(0);
+let starL = new Int8Array(0);
 function drawStars(ctx: CanvasRenderingContext2D, n: number, w: number, h: number, camX: number, time: number) {
+  if (starX.length < n) {
+    starX = new Float32Array(n);
+    starY = new Float32Array(n);
+    starL = new Int8Array(n);
+  }
   const span = w * 1.5;
   const drift = camX * 0.6;
   for (let i = 0; i < n; i++) {
-    const x = ((((hash(i * 1.7) * span - drift) % span) + span) % span) - w * 0.25;
-    const y = hash(i * 3.3 + 1) ** 1.6 * h * 0.62;
+    starX[i] = ((((hash(i * 1.7) * span - drift) % span) + span) % span) - w * 0.25;
+    starY[i] = hash(i * 3.3 + 1) ** 1.6 * h * 0.62;
     const tw = 0.55 + 0.45 * Math.sin(time * (1.2 + hash(i * 5.1) * 2.5) + i);
-    const r = 1 + hash(i * 7.7) * 1.6;
-    ctx.fillStyle = `rgba(255,252,230,${(0.55 + 0.45 * hash(i * 9.1)) * tw})`;
+    starL[i] = Math.min(STAR_LEVELS - 1, Math.floor((0.55 + 0.45 * hash(i * 9.1)) * tw * STAR_LEVELS));
+  }
+  ctx.lineWidth = 0.8;
+  for (let lv = 0; lv < STAR_LEVELS; lv++) {
+    const a = (lv + 0.5) / STAR_LEVELS;
+    let glints = false;
     ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
+    for (let i = 0; i < n; i++) {
+      if (starL[i] !== lv) continue;
+      const r = 1 + hash(i * 7.7) * 1.6;
+      ctx.moveTo(starX[i] + r, starY[i]);
+      ctx.arc(starX[i], starY[i], r, 0, Math.PI * 2);
+      if (r > 2.2) glints = true;
+    }
+    ctx.fillStyle = `rgba(255,252,230,${a})`;
     ctx.fill();
-    if (r > 2.2) {
-      // the brightest get a cross glint
-      ctx.strokeStyle = `rgba(255,252,230,${0.5 * tw})`;
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
+    if (!glints) continue;
+    // the brightest get a cross glint
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      if (starL[i] !== lv) continue;
+      const r = 1 + hash(i * 7.7) * 1.6;
+      if (r <= 2.2) continue;
+      const x = starX[i];
+      const y = starY[i];
       ctx.moveTo(x - r * 3, y);
       ctx.lineTo(x + r * 3, y);
       ctx.moveTo(x, y - r * 3);
       ctx.lineTo(x, y + r * 3);
-      ctx.stroke();
     }
+    ctx.strokeStyle = `rgba(255,252,230,${Math.min(0.64, (0.5 * a) / 0.78)})`;
+    ctx.stroke();
   }
 }
 
