@@ -317,6 +317,7 @@ export class Renderer {
 
     // wind sits behind the terrain so it only reads in open air
     for (const e of world.ents) if (e.kind === 'wind' && e.x1 > viewX0 && e.x0 < viewX1) this.drawWind(e, time, viewX0, viewX1);
+    for (const e of world.ents) if (e.kind === 'lowgrav' && e.x1 > viewX0 && e.x0 < viewX1) this.drawLowGrav(e, time);
     for (const e of world.ents) if (e.kind === 'loop') this.drawLoop(e, false);
     this.drawChains(viewX0, viewX1, cy + h / 2 / ppm + 1);
     this.drawTerrain(time, viewX0, viewX1);
@@ -1052,6 +1053,44 @@ export class Renderer {
   }
 
   /** wind zone: a faint tinted box with streaks drifting downwind; everything fades with the gust */
+  /** low-gravity bubble: a soft violet glow with a wobbling rim and bubbles drifting slowly upward */
+  private drawLowGrav(e: Extract<Ent, { kind: 'lowgrav' }>, time: number) {
+    const ctx = this.ctx;
+    const w = e.x1 - e.x0;
+    const h = e.y1 - e.y0;
+    const r = Math.min(1.6, w / 4, h / 4);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(e.x0, e.y0, w, h, r);
+    const g = ctx.createLinearGradient(0, e.y0, 0, e.y1);
+    g.addColorStop(0, `rgba(190,160,255,${e.inside ? 0.26 : 0.18})`);
+    g.addColorStop(1, 'rgba(150,200,255,0.08)');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.setLineDash([0.5, 0.35]);
+    ctx.lineDashOffset = -time * 0.6;
+    ctx.strokeStyle = 'rgba(225,210,255,0.75)';
+    ctx.lineWidth = 0.08;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.clip();
+    // bubbles rising at a lazy pace, one batched path
+    ctx.strokeStyle = 'rgba(245,240,255,0.7)';
+    ctx.lineWidth = 0.05;
+    ctx.beginPath();
+    const n = Math.round((w * h) / 5);
+    for (let i = 0; i < n; i++) {
+      const bx = e.x0 + hash(i * 1.7 + e.x0) * w + Math.sin(time * 0.8 + i) * 0.25;
+      const rise = (hash(i * 2.3 + 0.5) * h + time * (0.5 + hash(i) * 0.6)) % h;
+      const by = e.y0 + rise;
+      const br = 0.08 + hash(i * 3.1) * 0.16;
+      ctx.moveTo(bx + br, by);
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   private drawWind(e: Extract<Ent, { kind: 'wind' }>, time: number, viewX0: number, viewX1: number) {
     const ctx = this.ctx;
     const w = e.x1 - e.x0;

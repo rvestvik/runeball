@@ -936,4 +936,38 @@ const level27: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27];
+// 28: low-gravity bubble. The thorn pit is far too wide to jump, but inside the violet bubble gravity
+// is a third, so a kicker floats you across. Thorns hang from the bubble's ceiling: launch at full speed
+// and the floaty arc rises into them. Brake for an arc that crosses but stays low.
+const level28: LevelDef = {
+  name: 'Float Gap',
+  subtitle: 'Float low, not high',
+  theme: 'night',
+  start: [2, 0.6],
+  star: [95.5, 0],
+  bounds: { x0: -12, x1: 103.5 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(19, 0).easeIn(24, 1.5).to(24.2, -12).to(45.5, -12).to(45.7, 0).easeOut(51.5, -0.6).to(58.5, -0.6).easeIn(63.5, 0.9).to(63.7, -12).to(79.5, -12).to(79.7, -0.6).to(119.5, -0.6).solid(-30, 'stone'),
+    beam(28, 38, 5.77, 6.37),
+    beam(66.5, 75.5, 4.67, 5.27),
+  ],
+  objects: [
+    { type: 'lowgrav', x0: 23, x1: 44.5, y0: -11, y1: 6.9, scale: 0.3 },
+    { type: 'spikes', x: 34.75, y: -12, width: 20.9 },
+    { type: 'lowgrav', x0: 62.5, x1: 78.5, y0: -11, y1: 5.8, scale: 0.3 },
+    { type: 'spikes', x: 71.5, y: -12, width: 15.4 },
+    { type: 'spikes', x: 71, y: 4.67, width: 9, down: true },
+    { type: 'spikes', x: 33, y: 5.77, width: 10, down: true },
+    { type: 'sign', x: 10, y: 0, text: 'float low…' },
+    { type: 'gem', x: 14, y: 0.6 },
+    { type: 'gem', x: 34.75, y: 4.2 },
+    { type: 'gem', x: 53.5, y: 0 },
+    { type: 'gem', x: 85.5, y: 0 },
+    // off the line: low on the first descent (a shorter float), and up the slope behind the start
+    { type: 'gem', x: 40.1, y: 3 },
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28];

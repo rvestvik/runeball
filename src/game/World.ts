@@ -36,6 +36,7 @@ export type Ent =
   | { kind: 'glass'; body: pl.Body; x: number; y: number; width: number; height: number; strength: number; broken: boolean; brokeAt: number; hit: number;
       /** visual only: hardest soft hit so far (0..1 of strength) and where it landed, for the crack pattern */
       crack: number; cx: number; cy: number }
+  | { kind: 'lowgrav'; x0: number; x1: number; y0: number; y1: number; scale: number; inside: boolean }
   | { kind: 'wind'; x0: number; x1: number; y0: number; y1: number; force: number; period: number; on: number; phase: number; level: number };
 
 export type LoopPart = 'in' | 'main' | 'out';
@@ -356,6 +357,9 @@ export class GameWorld {
           period: o.period ?? 0, on: o.on ?? 1, phase: o.phase ?? 0, level: 0,
         });
         break;
+      case 'lowgrav':
+        this.ents.push({ kind: 'lowgrav', x0: o.x0, x1: o.x1, y0: o.y0, y1: o.y1, scale: o.scale ?? 0.3, inside: false });
+        break;
       case 'sign':
         this.ents.push({ kind: 'sign', x: o.x, y: o.y, text: o.text });
         break;
@@ -556,6 +560,11 @@ export class GameWorld {
         if (e.level > 0 && p.x > e.x0 && p.x < e.x1 && p.y > e.y0 && p.y < e.y1) {
           this.ball.applyForceToCenter(pl.Vec2(e.force * e.level * this.ball.getMass(), 0), true);
         }
+      } else if (e.kind === 'lowgrav') {
+        // cancel (1 - scale) of gravity while the ball's centre is inside
+        const p = this.ball.getPosition();
+        e.inside = p.x > e.x0 && p.x < e.x1 && p.y > e.y0 && p.y < e.y1;
+        if (e.inside) this.ball.applyForceToCenter(pl.Vec2(0, -GRAVITY * (1 - e.scale) * this.ball.getMass()), true);
       }
     }
     this.driveConveyors();

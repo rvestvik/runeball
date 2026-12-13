@@ -34,6 +34,8 @@ export type ObjDef =
    * With `period`, it gusts: blows for the `on` share of each cycle (smooth 0.3 s ramps), offset by `phase` (0..1).
    */
   | { type: 'wind'; x0: number; x1: number; y0: number; y1: number; force: number; period?: number; on?: number; phase?: number }
+  /** low-gravity bubble: inside the box the ball feels only `scale` of normal gravity (default 0.3) */
+  | { type: 'lowgrav'; x0: number; x1: number; y0: number; y1: number; scale?: number }
   /** round pinball bumper: any touch kicks the ball straight away from its centre at `power` m/s */
   | { type: 'bumper'; x: number; y: number; r?: number; power?: number }
   /**

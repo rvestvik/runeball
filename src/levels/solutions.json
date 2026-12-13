@@ -189,6 +189,13 @@
       "time": 15.48,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Float Gap": {
+      "hash": "7e411c0f",
+      "plan": "R14 N6 R13 N4 R9 N1 R11 N6 R15 N1",
+      "time": 8.53,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }
