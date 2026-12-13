@@ -315,6 +315,13 @@
       "time": 6.75,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Catch the Ferry": {
+      "hash": "3aef1636",
+      "plan": "R1 L5 N1 L8 R18 N12",
+      "time": 6.75,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

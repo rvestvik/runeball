@@ -1481,4 +1481,31 @@ const level45: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43, level44, level45];
+// 46: a capped kicker onto a ferry. The thorn beam over the kicker keeps the jump short, and the only
+// thing to land on is a platform shuttling across the pit: leave the lip at an easy speed just as the
+// platform swings back toward you, then ride it to the far side.
+const level46: LevelDef = {
+  name: 'Catch the Ferry',
+  subtitle: 'Easy jump, good timing',
+  theme: 'swamp',
+  start: [2, 0.6],
+  star: [55, 0.6],
+  bounds: { x0: -12, x1: 63 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(19, 0).easeIn(24, 1.2).to(24.2, -12).to(41, -12).to(41.2, 0).to(75, 0).solid(-30, 'grass'),
+    beam(24.5, 29.5, 3.3, 3.9),
+  ],
+  objects: [
+    { type: 'mover', from: [31, 0], to: [39, 0], width: 4, period: 4, phase: 0, dwell: 0.3 },
+    { type: 'spikes', x: 32.5, y: -12, width: 16.4 },
+    { type: 'spikes', x: 27, y: 3.3, width: 5, down: true },
+    { type: 'sign', x: 10, y: 0, text: 'wait for the ferry' },
+    { type: 'gem', x: 14, y: 0.6 },
+    { type: 'gem', x: 35, y: 1.2 },
+    { type: 'gem', x: 46, y: 0.6 },
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43, level44, level45, level46];
