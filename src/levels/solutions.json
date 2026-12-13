@@ -210,6 +210,13 @@
       "time": 8.65,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Loop Ferry": {
+      "hash": "3080ca61",
+      "plan": "R35 N5 R13 N4 R9 N1 R10 L1 N1 R1 N2 L1 N1 R33",
+      "time": 11.62,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }

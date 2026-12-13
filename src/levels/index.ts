@@ -1034,4 +1034,39 @@ const level30: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30];
+// 31: rope bridge + loop + kicker under a thorn beam. The bridge eats your speed and the loop needs it
+// back: run down the hill flat out and through the loop, then brake before the kicker so the jump stays
+// under the hanging thorns.
+const level31: LevelDef = {
+  name: 'Loop Ferry',
+  subtitle: 'All in, then ease off',
+  theme: 'swamp',
+  start: [2, 0.6],
+  star: [104, -6],
+  bounds: { x0: -12, x1: 112 },
+  killY: -20,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(10, 0).to(10.2, -12).to(21.8, -12).to(22, 0).curve(36, -6).to(55, -6).easeIn(60, -4.6).to(60.2, -16).to(66, -16).to(66.2, -6).to(75, -6).easeIn(80, -4.6).to(80.2, -16).to(88, -16).to(88.2, -6).to(128, -6).solid(-30, 'grass'),
+    beam(60.5, 65.5, -2.2, -1.6),
+    beam(81, 87, -1.6, -1),
+  ],
+  objects: [
+    { type: 'bridge', x0: 10, x1: 22, y: 0, planks: 12 },
+    { type: 'spikes', x: 16, y: -12, width: 11.2 },
+    { type: 'loop', x: 44, y: -6, r: 3.5 },
+    { type: 'spikes', x: 63, y: -16, width: 5.4 },
+    { type: 'spikes', x: 63, y: -2.2, width: 5, down: true },
+    { type: 'spikes', x: 84, y: -16, width: 7.4 },
+    { type: 'spikes', x: 84, y: -1.6, width: 6, down: true },
+    { type: 'sign', x: 26, y: -0.5, text: 'all in for the loop…' },
+    { type: 'sign', x: 54, y: -6, text: '…then ease off' },
+    { type: 'gem', x: 16, y: -0.9 },
+    { type: 'gem', x: 44, y: 0.4 },
+    { type: 'gem', x: 72, y: -6 },
+    { type: 'gem', x: 94, y: -6 },
+    // off the line: up the slope behind the start
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31];
