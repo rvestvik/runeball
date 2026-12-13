@@ -450,6 +450,14 @@ export class Renderer {
   }
 
   private drawTerrain(time: number, x0: number, x1: number) {
+    this.cullX0 = x0;
+    this.cullX1 = x1;
+    this.drawTerrainInner(time, x0, x1);
+    this.cullX0 = -Infinity;
+    this.cullX1 = Infinity;
+  }
+
+  private drawTerrainInner(time: number, x0: number, x1: number) {
     const ctx = this.ctx;
     for (const t of this.terrain) {
       if (t.maxX < x0 || t.minX > x1) continue;
@@ -498,15 +506,18 @@ export class Renderer {
           this.polyline(run, 0, 0.2);
         }
         // tufts
+        // tufts: one batched path per shade
         const sway = time * 2;
         ctx.lineWidth = 0.06;
-        for (const tf of t.tufts) {
-          if (tf.x < x0 || tf.x > x1) continue;
-          const s = Math.sin(sway + tf.x * 0.8) * 0.05;
-          ctx.strokeStyle = tf.c > 0.5 ? '#4fb843' : '#79d65e';
+        for (const dark of [true, false]) {
+          ctx.strokeStyle = dark ? '#4fb843' : '#79d65e';
           ctx.beginPath();
-          ctx.moveTo(tf.x, tf.y);
-          ctx.quadraticCurveTo(tf.x + s, tf.y + tf.h * 0.6, tf.x + s * 2 + (tf.c - 0.5) * 0.12, tf.y + tf.h);
+          for (const tf of t.tufts) {
+            if (tf.x < x0 || tf.x > x1 || tf.c > 0.5 !== dark) continue;
+            const s = Math.sin(sway + tf.x * 0.8) * 0.05;
+            ctx.moveTo(tf.x, tf.y);
+            ctx.quadraticCurveTo(tf.x + s, tf.y + tf.h * 0.6, tf.x + s * 2 + (tf.c - 0.5) * 0.12, tf.y + tf.h);
+          }
           ctx.stroke();
         }
         for (const f of t.flowers) {
@@ -521,12 +532,16 @@ export class Renderer {
           ctx.fillStyle = f.c;
           const fx = f.x + s;
           const fy = f.y + 0.35 * f.s;
+          // five petals in one path (separate subpaths, so overlaps fill the same as before)
+          ctx.beginPath();
           for (let i = 0; i < 5; i++) {
             const a = (i / 5) * Math.PI * 2;
-            ctx.beginPath();
-            ctx.arc(fx + Math.cos(a) * 0.08 * f.s, fy + Math.sin(a) * 0.08 * f.s, 0.065 * f.s, 0, Math.PI * 2);
-            ctx.fill();
+            const px = fx + Math.cos(a) * 0.08 * f.s;
+            const py = fy + Math.sin(a) * 0.08 * f.s;
+            ctx.moveTo(px + 0.065 * f.s, py);
+            ctx.arc(px, py, 0.065 * f.s, 0, Math.PI * 2);
           }
+          ctx.fill();
           ctx.fillStyle = '#ffb703';
           ctx.beginPath();
           ctx.arc(fx, fy, 0.05 * f.s, 0, Math.PI * 2);
@@ -601,10 +616,38 @@ export class Renderer {
     }
   }
 
+  /** visible x range for polyline culling (set by drawTerrain; infinite elsewhere) */
+  private cullX0 = -Infinity;
+  private cullX1 = Infinity;
+
+  /** stroke a run of points; runs are x-sorted, so only the stretch inside the view (plus one point each
+   *  side) is drawn: long surfaces were stroked edge to edge several times a frame */
   private polyline(pts: P[], dx: number, dy: number) {
     const ctx = this.ctx;
+    const n = pts.length;
+    let i0 = 0;
+    let i1 = n - 1;
+    if (n > 8 && this.cullX0 > -Infinity) {
+      let lo = 0;
+      let hi = n - 1;
+      while (lo < hi) {
+        const m = (lo + hi) >> 1;
+        if (pts[m][0] < this.cullX0) lo = m + 1;
+        else hi = m;
+      }
+      i0 = Math.max(0, lo - 1);
+      lo = i0;
+      hi = n - 1;
+      while (lo < hi) {
+        const m = (lo + hi + 1) >> 1;
+        if (pts[m][0] > this.cullX1) hi = m - 1;
+        else lo = m;
+      }
+      i1 = Math.min(n - 1, lo + 1);
+    }
     ctx.beginPath();
-    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x + dx, y + dy) : ctx.moveTo(x + dx, y + dy)));
+    ctx.moveTo(pts[i0][0] + dx, pts[i0][1] + dy);
+    for (let i = i0 + 1; i <= i1; i++) ctx.lineTo(pts[i][0] + dx, pts[i][1] + dy);
     ctx.stroke();
   }
 
