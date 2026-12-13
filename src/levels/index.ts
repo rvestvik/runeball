@@ -1568,4 +1568,35 @@ const level48: LevelDef = {
   ],
 };
 
-export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43, level44, level45, level46, level47, level48];
+// 49: two capped kickers with a rope bridge between. Ease off for the first beam; the bridge after it
+// sags and soaks up speed, and the second, higher beam over the last gap wants a hard push once you're
+// across. Soft jump, a careful crossing, then everything you've got.
+const level49: LevelDef = {
+  name: 'Rope Relay',
+  subtitle: 'Soft, sway, shove',
+  theme: 'forest',
+  start: [2, 0.6],
+  star: [73.5, 0.6],
+  bounds: { x0: -12, x1: 81.5 },
+  killY: -16,
+  terrain: [
+    surf(-14, 4).curve(0, 0).to(19, 0).easeIn(24, 1.2).to(24.2, -12).to(30, -12).to(30.2, 0).to(33, 0).to(33.2, -12).to(44.8, -12).to(45, 0).to(50, 0).easeIn(55, 1.2).to(55.2, -12).to(61.5, -12).to(61.7, 0).to(93.5, 0).solid(-30, 'grass'),
+    beam(24.5, 29.5, 3.25, 3.85),
+    beam(55.5, 60.5, 3.6, 4.2),
+  ],
+  objects: [
+    { type: 'bridge', x0: 33, x1: 45, y: 0, planks: 12 },
+    { type: 'spikes', x: 27, y: -12, width: 5.4 },
+    { type: 'spikes', x: 27, y: 3.25, width: 5, down: true },
+    { type: 'spikes', x: 39, y: -12, width: 11.2 },
+    { type: 'spikes', x: 58.25, y: -12, width: 5.9 },
+    { type: 'spikes', x: 58, y: 3.6, width: 5, down: true },
+    { type: 'sign', x: 10, y: 0, text: 'soft, sway, shove' },
+    { type: 'gem', x: 14, y: 0.6 },
+    { type: 'gem', x: 39, y: 0.2 },
+    { type: 'gem', x: 66.5, y: 0.6 },
+    { type: 'gem', x: -10, y: 3.4 },
+  ],
+};
+
+export const LEVELS: LevelDef[] = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11, level12, level13, level14, level15, level16, level17, level18, level19, level20, level21, level22, level23, level24, level25, level26, level27, level28, level29, level30, level31, level32, level33, level34, level35, level36, level37, level38, level39, level40, level41, level42, level43, level44, level45, level46, level47, level48, level49];

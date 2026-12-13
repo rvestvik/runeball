@@ -336,6 +336,13 @@
       "time": 5.82,
       "deaths": 0,
       "verdict": "OK"
+    },
+    "Rope Relay": {
+      "hash": "c2903ebd",
+      "plan": "N23 L7 N15 R21 N8 L7 N3 R8 N3 R35",
+      "time": 12.95,
+      "deaths": 0,
+      "verdict": "OK"
     }
   }
 }
