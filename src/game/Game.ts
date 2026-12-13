@@ -98,6 +98,8 @@ export class Game {
   private loopSweep = new Map<object, { last: number; swept: number; done: boolean }>();
   /** feedback only: closest the ball's surface came to each thorn strip's tips during the current pass */
   private thornGap = new Map<object, { min: number; deaths: number; fired: boolean }>();
+  /** feedback only: which side of its anchor each pendulum was on last frame, to hear it sweep through */
+  private pendSide = new Map<object, number>();
   private boostCd = 0;
 
   /** pass canvas = null for a headless game: no rendering, no animation loop; drive it with step() */
@@ -127,6 +129,23 @@ export class Game {
   private seesawThunks(w: GameWorld) {
     const bp = w.ball.getPosition();
     for (const e of w.ents) {
+      // pendulums: a whoosh each time one sweeps through the bottom of its swing, louder the faster it
+      // goes and the closer the ball is, so you can hear the rhythm you're timing
+      if (e.kind === 'pendulum') {
+        const a = e.body.getAngle();
+        const side = Math.sign(Math.sin(a));
+        const was = this.pendSide.get(e);
+        this.pendSide.set(e, side);
+        if (was !== undefined && side !== 0 && was !== 0 && side !== was) {
+          const speed = Math.abs(e.body.getAngularVelocity()) * e.length;
+          const bx = e.anchor[0];
+          const by = e.anchor[1] - e.length;
+          const near = 1 - Math.min(1, Math.hypot(bp.x - bx, bp.y - by) / 24);
+          const k = Math.min(1, speed / 12) * near;
+          if (k > 0.05 && this.mode !== 'demo') this.sfx.swing(k);
+        }
+        continue;
+      }
       // thorns: skim past the tips (within 0.3 m) and live, and you get a little "whew"
       if (e.kind === 'spikes') {
         const half = e.width / 2 - 0.12;
@@ -249,6 +268,7 @@ export class Game {
     this.inBubble.clear();
     this.loopSweep.clear();
     this.thornGap.clear();
+    this.pendSide.clear();
     this.boostCd = 0;
     this.particles.list.length = 0;
     this.respawn = [...level.start];

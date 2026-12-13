@@ -243,6 +243,11 @@ export class Sfx {
     this.noise(0.16, 0.06 + 0.06 * k, 3200 + 1800 * k);
     this.tone(1400 + 500 * k, 2100 + 600 * k, 0.08, 'sine', 0.035 + 0.03 * k, 0.05);
   }
+  /** a pendulum sweeping past: a low airy whoosh with a dull swish of rope, k 0..1 (speed and closeness) */
+  swing(k: number) {
+    this.noise(0.28, 0.04 + 0.12 * k, 500 + 500 * k);
+    this.tone(150 + 60 * k, 95, 0.24, 'sine', 0.03 + 0.05 * k);
+  }
   /** made it round a loop: a whoosh sweeping up, capped with a bright two-note chime */
   loopDone() {
     this.noise(0.35, 0.16, 1800);
